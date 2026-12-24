@@ -33,7 +33,7 @@ npm run check-types && npm run lint && npm run build
 npm test                     # vitest run; on Node 26 prefix NODE_OPTIONS=--localstorage-file=/tmp/ls.json
 ```
 
-MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `{data, paging, error_message, error_detail}`. Playwright (`npm run test-e2e`) exists from upstream but is unused here; spot-check the live API once per slice instead.
+MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `{data, paging, error_message, error_detail}`. Live e2e (needs backend running): `npm run test:e2e:live` — Playwright spec in `e2e/live/`, config `playwright.live.config.ts`. Upstream `test-e2e` mock-server specs are stale demo tests and unused.
 
 ## Features
 
