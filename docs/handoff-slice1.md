@@ -1,23 +1,29 @@
-# Handoff — after Slice 1 (buyer frontend)
+# Handoff — after Slice 2 (seller frontend)
 
 ## State
 
-- Slice 1 committed: `feat(store): buyer frontend against live storee API`.
+- Commits: `feat(store)` buyer flow (`fcdfaa3`), `test: MSW` (`52882c4`), `feat(seller)` (`21914f1`).
 - Spec: `docs/superpowers/specs/2026-12-24-storee-frontend-design.md`.
-- Dev server: `npm run dev` on :5173 (vite.config port is 3000; override with `--port 5173`). Backend: `make run-all` in `../storee`, API `http://localhost:23001`, Swagger `/swagger/doc.json`.
-- Verified: `check-types`, `lint`, `vitest` (11/11; was 12/12 failing before), `build`, live curl smoke (register/login/current/products/search/cart/orders all 200). Full buy flow verified live earlier via curl (category→product→variant→address→cart→order→pay→confirm).
-- `.env.local` / `.env.example`: `VITE_APP_ENABLE_API_MOCKING=false`. Demo features (teams/discussions/comments) and MSW demo db deleted.
+- Dev: `npm run dev` (:3000 default, or `--port 5173`). Backend: `make run-all` in `../storee`, API `http://localhost:23001`, Swagger `/swagger/doc.json`.
+- Verified: typecheck, lint, build pass. Tests 25/25 (vitest exit 1 only from 2 known unhandled AbortSignal errors via MSW + react-router; assertions all pass). Live `curl` probes done for buy flow and seller endpoints (all 200). No real-browser click test.
+- MSW is the test gate: handlers in `src/testing/mocks/handlers/{auth,products,cart-orders,seller,promo,shared}.ts`, envelope `{data,paging,error_message,error_detail}`. Playwright exists in repo but unused.
+- `.env.local`: `VITE_APP_ENABLE_API_MOCKING=false` (real API in dev).
 
-## API facts to reuse
+## Built
 
-- Envelope `{data,paging,error_message,error_detail}`; lists `{items,next_cursor,has_more}`. Axios client unwraps `data`.
-- Token in localStorage `storee_token`, header `Bearer`. Login: `POST /api/users/_login {username,password}`.
-- Pay flow: `POST /api/orders/{id}/pay {method}` → PaymentResponse.token → `POST /api/payments/{id}/confirm?token=`.
+- Buyer: register/login (username), verify-email, storefront search/filter, product detail (variants, wishlist, reviews), cart, checkout (address + voucher + mock pay/confirm), orders/pay/cancel/complete, addresses, wishlist, notifications, profile.
+- Seller (`/app/seller/*`): products create/delete/image-upload/reindex, categories CRUD, flash sales list/create/delete, vouchers list/create/delete, ship-order form on paid order detail, follows on profile (list + follow/unfollow by seller ID).
+
+## API facts
+
+- Token: localStorage `storee_token` (memory fallback in tests), `Authorization: Bearer`.
+- Pay: `POST /api/orders/{id}/pay {method}` → token → `POST /api/payments/{id}/confirm?token=`.
 - Categories/flash-sales require auth. Money = integer IDR. Order statuses: pending_payment, paid, shipped, delivered, completed, cancelled, expired.
+- `ProductResponse` has no seller id; follow UI lives on profile by seller ID.
 
-## Next: Slice 2 (seller)
+## Next (polish)
 
-- Product CRUD + variants + image upload `POST /api/products/{id}/images`.
-- Categories CRUD, flash sales, vouchers.
-- Ship order `POST /api/orders/{id}/shipments`, reindex `POST /api/products/_reindex`.
-- Seller follows UI.
+1. Variant manager UI on seller product page (hooks ready in `src/features/seller/api/products.ts`).
+2. Edit forms for flash sales and vouchers (update hooks ready).
+3. Fix 2 noisy unhandled AbortSignal errors in vitest output.
+4. README update.
