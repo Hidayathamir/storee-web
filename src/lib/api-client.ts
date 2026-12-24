@@ -47,11 +47,20 @@ api.interceptors.response.use(
       url.includes('/_login') ||
       url.includes('/_current') ||
       url === '/api/users';
-    useNotifications.getState().addNotification({
-      type: 'error',
-      title: 'Error',
-      message,
-    });
+    // The reason guest 401s skip the toast is because AuthLoader calls _current on every mount, so a logged-out visit would otherwise show an unauthorized error on a public page. Login/register attempts keep the toast because the form has no inline error display.
+    const isLoginOrRegisterAttempt =
+      url.includes('/_login') || url === '/api/users';
+    const isGuest401 =
+      status === 401 &&
+      !isLoginOrRegisterAttempt &&
+      (url.includes('/_current') || !hasSession());
+    if (!isGuest401) {
+      useNotifications.getState().addNotification({
+        type: 'error',
+        title: 'Error',
+        message,
+      });
+    }
 
     // The reason auth endpoints skip the hard redirect is because a failed login has no valid token to clear, and redirecting would loop back to the login page the user is already on.
     if (status === 401 && hasSession() && !isAuthEndpoint) {
