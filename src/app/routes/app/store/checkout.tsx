@@ -1,0 +1,300 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { z } from 'zod';
+
+import { ContentLayout } from '@/components/layouts/content-layout';
+import { Head } from '@/components/seo';
+import { Button } from '@/components/ui/button';
+import { Form, Input, Textarea } from '@/components/ui/form';
+import { useNotifications } from '@/components/ui/notifications';
+import { paths } from '@/config/paths';
+import {
+  useAddresses,
+  useCreateAddress,
+} from '@/features/addresses/api/addresses';
+import { useCart, useCartPreview } from '@/features/cart/api/cart';
+import {
+  confirmPayment,
+  useCreateOrder,
+  usePayOrder,
+} from '@/features/orders/api/orders';
+import { cn } from '@/utils/cn';
+import { formatPrice } from '@/utils/format';
+
+const addressSchema = z.object({
+  recipient_name: z.string().min(1, 'Required'),
+  phone: z.string().min(1, 'Required'),
+  label: z.enum(['home', 'office', 'other']),
+  province: z.string().min(1, 'Required'),
+  city: z.string().min(1, 'Required'),
+  district: z.string().min(1, 'Required'),
+  postal_code: z.string().min(1, 'Required'),
+  detail: z.string().min(1, 'Required'),
+});
+
+const CheckoutRoute = () => {
+  const navigate = useNavigate();
+  const notify = useNotifications((s) => s.addNotification);
+  const cartQuery = useCart();
+  const addressesQuery = useAddresses();
+  const createAddress = useCreateAddress();
+  const createOrder = useCreateOrder();
+  const payOrder = usePayOrder();
+  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(
+    null,
+  );
+  const [voucherCode, setVoucherCode] = useState('');
+  const [paying, setPaying] = useState(false);
+  const [showAddressForm, setShowAddressForm] = useState(false);
+
+  const previewQuery = useCartPreview({
+    voucherCode: voucherCode || undefined,
+  });
+
+  const addresses = addressesQuery.data ?? [];
+  const effectiveAddressId =
+    selectedAddressId ??
+    addresses.find((a) => a.is_default)?.id ??
+    addresses[0]?.id;
+
+  const handlePlaceOrder = async () => {
+    if (!effectiveAddressId) {
+      setShowAddressForm(true);
+      return;
+    }
+    setPaying(true);
+    try {
+      const order = await createOrder.mutateAsync({
+        address_id: effectiveAddressId,
+        voucher_code: voucherCode || undefined,
+      });
+      const payment = await payOrder.mutateAsync({
+        id: order.id,
+        method: 'mock_card',
+      });
+      if (payment.token) {
+        await confirmPayment({ id: payment.id, token: payment.token });
+      }
+      notify({
+        type: 'success',
+        title: 'Order placed',
+        message: 'Payment confirmed.',
+      });
+      navigate(paths.app.order.getHref(order.id));
+    } catch {
+      // error toast already shown by api-client; order may exist as pending_payment
+      navigate(paths.app.orders.getHref());
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  return (
+    <ContentLayout title="Checkout">
+      <Head title="Checkout" />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-4 lg:col-span-2">
+          <section className="rounded border bg-white p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold">Delivery address</h2>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setShowAddressForm((v) => !v)}
+              >
+                {showAddressForm ? 'Close' : 'Add address'}
+              </Button>
+            </div>
+
+            {addressesQuery.isLoading && (
+              <p className="mt-2 text-sm">Loading addresses…</p>
+            )}
+            {addresses.length === 0 && !addressesQuery.isLoading && (
+              <p className="mt-2 text-sm text-gray-500">
+                No saved address yet. Add one to continue.
+              </p>
+            )}
+
+            <div className="mt-3 space-y-2">
+              {addresses.map((a) => (
+                <label
+                  key={a.id}
+                  className={cn(
+                    'flex cursor-pointer items-start gap-2 rounded border p-3 text-sm',
+                    effectiveAddressId === a.id && 'border-blue-600 bg-blue-50',
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="address"
+                    checked={effectiveAddressId === a.id}
+                    onChange={() => setSelectedAddressId(a.id)}
+                    className="mt-1"
+                  />
+                  <span>
+                    <strong>{a.recipient_name}</strong> · {a.phone} · {a.label}
+                    {a.is_default ? ' (default)' : ''}
+                    <br />
+                    {a.detail}, {a.district}, {a.city}, {a.province}{' '}
+                    {a.postal_code}
+                  </span>
+                </label>
+              ))}
+            </div>
+
+            {showAddressForm && (
+              <div className="mt-4 border-t pt-4">
+                <Form
+                  schema={addressSchema}
+                  onSubmit={(values) =>
+                    createAddress.mutate(
+                      { ...values },
+                      {
+                        onSuccess: (saved) => {
+                          setSelectedAddressId(saved.id);
+                          setShowAddressForm(false);
+                        },
+                      },
+                    )
+                  }
+                >
+                  {({ register, formState }) => (
+                    <>
+                      <Input
+                        label="Recipient name"
+                        registration={register('recipient_name')}
+                        error={formState.errors['recipient_name']}
+                      />
+                      <Input
+                        label="Phone"
+                        registration={register('phone')}
+                        error={formState.errors['phone']}
+                      />
+                      <Input
+                        label="Label (home/office/other)"
+                        registration={register('label')}
+                        error={formState.errors['label']}
+                      />
+                      <Input
+                        label="Province"
+                        registration={register('province')}
+                        error={formState.errors['province']}
+                      />
+                      <Input
+                        label="City"
+                        registration={register('city')}
+                        error={formState.errors['city']}
+                      />
+                      <Input
+                        label="District"
+                        registration={register('district')}
+                        error={formState.errors['district']}
+                      />
+                      <Input
+                        label="Postal code"
+                        registration={register('postal_code')}
+                        error={formState.errors['postal_code']}
+                      />
+                      <Textarea
+                        label="Full address detail"
+                        registration={register('detail')}
+                        error={formState.errors['detail']}
+                      />
+                      <Button
+                        type="submit"
+                        size="sm"
+                        isLoading={createAddress.isPending}
+                      >
+                        Save address
+                      </Button>
+                    </>
+                  )}
+                </Form>
+              </div>
+            )}
+          </section>
+
+          <section className="rounded border bg-white p-4">
+            <h2 className="font-semibold">Voucher</h2>
+            <div className="mt-2 flex gap-2">
+              <input
+                value={voucherCode}
+                onChange={(e) => setVoucherCode(e.target.value)}
+                placeholder="Voucher code (optional)"
+                className="h-9 flex-1 rounded-md border px-3 text-sm"
+              />
+            </div>
+            {previewQuery.data && (
+              <p className="mt-2 text-sm text-gray-600">
+                Subtotal {formatPrice(previewQuery.data.subtotal)} · Discount{' '}
+                {formatPrice(previewQuery.data.discount_amount)} · Total{' '}
+                {formatPrice(previewQuery.data.total)}
+              </p>
+            )}
+            {previewQuery.isError && (
+              <p className="mt-2 text-sm text-red-600">
+                Voucher invalid or cart empty.
+              </p>
+            )}
+          </section>
+        </div>
+
+        <aside className="h-fit rounded border bg-white p-4">
+          <h2 className="font-semibold">Order summary</h2>
+          <ul className="mt-3 space-y-2 text-sm">
+            {(cartQuery.data?.items ?? []).map((i) => (
+              <li key={i.id} className="flex justify-between">
+                <span>
+                  {i.product_name} × {i.quantity}
+                </span>
+                <span>{formatPrice(i.subtotal)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 border-t pt-3 text-sm">
+            <p className="flex justify-between">
+              <span>Subtotal</span>
+              <span>
+                {formatPrice(
+                  previewQuery.data?.subtotal ?? cartQuery.data?.total,
+                )}
+              </span>
+            </p>
+            <p className="flex justify-between">
+              <span>Discount</span>
+              <span>
+                -{formatPrice(previewQuery.data?.discount_amount ?? 0)}
+              </span>
+            </p>
+            <p className="mt-1 flex justify-between font-semibold">
+              <span>Total</span>
+              <span>
+                {formatPrice(previewQuery.data?.total ?? cartQuery.data?.total)}
+              </span>
+            </p>
+          </div>
+          <Button
+            className="mt-4 w-full"
+            isLoading={paying}
+            disabled={!cartQuery.data?.items.length || !effectiveAddressId}
+            onClick={handlePlaceOrder}
+          >
+            Place order & pay
+          </Button>
+          {!cartQuery.data?.items.length && (
+            <p className="mt-2 text-center text-sm">
+              <Link
+                to={paths.products.getHref()}
+                className="text-blue-600 hover:underline"
+              >
+                Cart is empty — browse products
+              </Link>
+            </p>
+          )}
+        </aside>
+      </div>
+    </ContentLayout>
+  );
+};
+
+export default CheckoutRoute;

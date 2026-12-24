@@ -1,0 +1,59 @@
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+
+import { AuthLayout } from '@/components/layouts/auth-layout';
+import { paths } from '@/config/paths';
+import { apiGet } from '@/lib/api-client';
+
+const VerifyEmailRoute = () => {
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get('token');
+  const [state, setState] = useState<'idle' | 'loading' | 'success' | 'error'>(
+    token ? 'loading' : 'idle',
+  );
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    apiGet<string>('/api/users/_verify_email', { token })
+      .then(() => {
+        if (!cancelled) {
+          setState('success');
+          setMessage('Email verified. You can now log in.');
+        }
+      })
+      .catch((e: Error) => {
+        if (!cancelled) {
+          setState('error');
+          setMessage(e.message || 'Verification failed.');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  return (
+    <AuthLayout title="Verify email">
+      {state === 'loading' && <p className="text-sm">Verifying…</p>}
+      {state === 'success' && (
+        <p className="text-sm text-green-700">{message}</p>
+      )}
+      {state === 'error' && <p className="text-sm text-red-600">{message}</p>}
+      {state === 'idle' && (
+        <p className="text-sm">Missing verification token.</p>
+      )}
+      <div className="mt-4 text-sm">
+        <Link
+          to={paths.auth.login.getHref()}
+          className="text-blue-600 hover:underline"
+        >
+          Go to login
+        </Link>
+      </div>
+    </AuthLayout>
+  );
+};
+
+export default VerifyEmailRoute;

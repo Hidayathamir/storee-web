@@ -15,6 +15,25 @@ export const paths = {
       getHref: (redirectTo?: string | null | undefined) =>
         `/auth/login${redirectTo ? `?redirectTo=${encodeURIComponent(redirectTo)}` : ''}`,
     },
+    verifyEmail: {
+      path: '/auth/verify-email',
+      getHref: () => '/auth/verify-email',
+    },
+  },
+
+  products: {
+    path: '/products',
+    getHref: (params?: { q?: string; category_id?: string }) => {
+      const qs = new URLSearchParams();
+      if (params?.q) qs.set('q', params.q);
+      if (params?.category_id) qs.set('category_id', params.category_id);
+      const s = qs.toString();
+      return `/products${s ? `?${s}` : ''}`;
+    },
+  },
+  product: {
+    path: '/products/:productId',
+    getHref: (id: string | number) => `/products/${id}`,
   },
 
   app: {
@@ -26,17 +45,33 @@ export const paths = {
       path: '',
       getHref: () => '/app',
     },
-    discussions: {
-      path: 'discussions',
-      getHref: () => '/app/discussions',
+    cart: {
+      path: 'cart',
+      getHref: () => '/app/cart',
     },
-    discussion: {
-      path: 'discussions/:discussionId',
-      getHref: (id: string) => `/app/discussions/${id}`,
+    checkout: {
+      path: 'checkout',
+      getHref: () => '/app/checkout',
     },
-    users: {
-      path: 'users',
-      getHref: () => '/app/users',
+    orders: {
+      path: 'orders',
+      getHref: () => '/app/orders',
+    },
+    order: {
+      path: 'orders/:orderId',
+      getHref: (id: string | number) => `/app/orders/${id}`,
+    },
+    addresses: {
+      path: 'addresses',
+      getHref: () => '/app/addresses',
+    },
+    wishlist: {
+      path: 'wishlist',
+      getHref: () => '/app/wishlist',
+    },
+    notifications: {
+      path: 'notifications',
+      getHref: () => '/app/notifications',
     },
     profile: {
       path: 'profile',

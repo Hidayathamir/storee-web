@@ -1,4 +1,13 @@
-import { Home, PanelLeft, Folder, Users, User2 } from 'lucide-react';
+import {
+  Bell,
+  Heart,
+  Home,
+  MapPin,
+  Package,
+  PanelLeft,
+  ShoppingCart,
+  User2,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, useNavigate, useNavigation } from 'react-router';
 
@@ -6,8 +15,9 @@ import logo from '@/assets/logo.svg';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerTrigger } from '@/components/ui/drawer';
 import { paths } from '@/config/paths';
-import { useLogout } from '@/lib/auth';
-import { ROLES, useAuthorization } from '@/lib/authorization';
+import { useCart } from '@/features/cart/api/cart'; // eslint-disable-line import/no-restricted-paths
+import { useUnreadCount } from '@/features/notifications/api/notifications'; // eslint-disable-line import/no-restricted-paths
+import { useLogout, useUser } from '@/lib/auth';
 import { cn } from '@/utils/cn';
 
 import {
@@ -22,23 +32,21 @@ import { Link } from '../ui/link';
 type SideNavigationItem = {
   name: string;
   to: string;
-  icon: (props: React.SVGProps<SVGSVGElement>) => JSX.Element;
+  icon: React.ElementType;
+  badge?: number;
 };
 
 const Logo = () => {
   return (
     <Link className="flex items-center text-white" to={paths.home.getHref()}>
-      <img className="h-8 w-auto" src={logo} alt="Workflow" />
-      <span className="text-sm font-semibold text-white">
-        Bulletproof React
-      </span>
+      <img className="h-8 w-auto" src={logo} alt="Storee" />
+      <span className="text-sm font-semibold text-white">Storee</span>
     </Link>
   );
 };
 
 const Progress = () => {
   const { state, location } = useNavigation();
-
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -78,50 +86,74 @@ const Progress = () => {
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
+  const user = useUser();
   const logout = useLogout({
-    onSuccess: () => navigate(paths.auth.login.getHref(location.pathname)),
+    onSuccess: () => navigate(paths.auth.login.getHref('/')),
   });
-  const { checkAccess } = useAuthorization();
-  const navigation = [
-    { name: 'Dashboard', to: paths.app.dashboard.getHref(), icon: Home },
-    { name: 'Discussions', to: paths.app.discussions.getHref(), icon: Folder },
-    checkAccess({ allowedRoles: [ROLES.ADMIN] }) && {
-      name: 'Users',
-      to: paths.app.users.getHref(),
-      icon: Users,
+  const cartQuery = useCart();
+  const unreadQuery = useUnreadCount();
+  const cartCount = cartQuery.data?.items?.length ?? 0;
+  const unreadCount = unreadQuery.data?.unread_count ?? 0;
+
+  const navigation: SideNavigationItem[] = [
+    { name: 'Store', to: paths.products.getHref(), icon: Home },
+    {
+      name: 'Cart',
+      to: paths.app.cart.getHref(),
+      icon: ShoppingCart,
+      badge: cartCount,
     },
-  ].filter(Boolean) as SideNavigationItem[];
+    { name: 'Orders', to: paths.app.orders.getHref(), icon: Package },
+    { name: 'Wishlist', to: paths.app.wishlist.getHref(), icon: Heart },
+    { name: 'Addresses', to: paths.app.addresses.getHref(), icon: MapPin },
+    {
+      name: 'Notifications',
+      to: paths.app.notifications.getHref(),
+      icon: Bell,
+      badge: unreadCount,
+    },
+    { name: 'Profile', to: paths.app.profile.getHref(), icon: User2 },
+  ];
+
+  const renderNav = (compact = false) =>
+    navigation.map((item) => (
+      <NavLink
+        key={item.name}
+        to={item.to}
+        className={({ isActive }) =>
+          cn(
+            'group flex w-full items-center rounded-md p-2 text-base font-medium text-gray-300 hover:bg-gray-700 hover:text-white',
+            compact && 'text-lg',
+            isActive && 'bg-gray-900 text-white',
+          )
+        }
+      >
+        <item.icon
+          className="mr-3 size-6 shrink-0 text-gray-400 group-hover:text-gray-300"
+          aria-hidden="true"
+        />
+        {item.name}
+        {!!item.badge && (
+          <span className="ml-auto rounded-full bg-blue-600 px-2 text-xs font-semibold text-white">
+            {item.badge}
+          </span>
+        )}
+      </NavLink>
+    ));
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
       <aside className="fixed inset-y-0 left-0 z-10 hidden w-60 flex-col border-r bg-black sm:flex">
-        <nav className="flex flex-col items-center gap-4 px-2 py-4">
+        <nav className="flex flex-col gap-4 px-2 py-4">
           <div className="flex h-16 shrink-0 items-center px-4">
             <Logo />
           </div>
-          {navigation.map((item) => (
-            <NavLink
-              key={item.name}
-              to={item.to}
-              end={item.name !== 'Discussions'}
-              className={({ isActive }) =>
-                cn(
-                  'text-gray-300 hover:bg-gray-700 hover:text-white',
-                  'group flex flex-1 w-full items-center rounded-md p-2 text-base font-medium',
-                  isActive && 'bg-gray-900 text-white',
-                )
-              }
-            >
-              <item.icon
-                className={cn(
-                  'text-gray-400 group-hover:text-gray-300',
-                  'mr-4 size-6 shrink-0',
-                )}
-                aria-hidden="true"
-              />
-              {item.name}
-            </NavLink>
-          ))}
+          <div className="flex flex-col gap-1">{renderNav()}</div>
+          {user.data && (
+            <p className="px-3 pt-4 text-xs text-gray-400">
+              Hi, {user.data.name}
+            </p>
+          )}
         </nav>
       </aside>
       <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-60">
@@ -142,29 +174,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <div className="flex h-16 shrink-0 items-center px-4">
                   <Logo />
                 </div>
-                {navigation.map((item) => (
-                  <NavLink
-                    key={item.name}
-                    to={item.to}
-                    end
-                    className={({ isActive }) =>
-                      cn(
-                        'text-gray-300 hover:bg-gray-700 hover:text-white',
-                        'group flex flex-1 w-full items-center rounded-md p-2 text-base font-medium',
-                        isActive && 'bg-gray-900 text-white',
-                      )
-                    }
-                  >
-                    <item.icon
-                      className={cn(
-                        'text-gray-400 group-hover:text-gray-300',
-                        'mr-4 size-6 shrink-0',
-                      )}
-                      aria-hidden="true"
-                    />
-                    {item.name}
-                  </NavLink>
-                ))}
+                <div className="flex flex-col gap-1">{renderNav(true)}</div>
               </nav>
             </DrawerContent>
           </Drawer>
@@ -182,13 +192,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <DropdownMenuContent align="end">
               <DropdownMenuItem
                 onClick={() => navigate(paths.app.profile.getHref())}
-                className={cn('block px-4 py-2 text-sm text-gray-700')}
+                className="block px-4 py-2 text-sm text-gray-700"
               >
                 Your Profile
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                className={cn('block px-4 py-2 text-sm text-gray-700 w-full')}
+                className="block w-full px-4 py-2 text-sm text-gray-700"
                 onClick={() => logout.mutate({})}
               >
                 Sign Out

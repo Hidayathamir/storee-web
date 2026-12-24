@@ -1,0 +1,199 @@
+import { z } from 'zod';
+
+import { ContentLayout } from '@/components/layouts/content-layout';
+import { Head } from '@/components/seo';
+import { Button } from '@/components/ui/button';
+import { Form, Input, Textarea } from '@/components/ui/form';
+import {
+  useAddresses,
+  useCreateAddress,
+  useDeleteAddress,
+  useSetDefaultAddress,
+  useUpdateAddress,
+} from '@/features/addresses/api/addresses';
+import { Address } from '@/types/api';
+
+const addressSchema = z.object({
+  recipient_name: z.string().min(1, 'Required'),
+  phone: z.string().min(1, 'Required'),
+  label: z.enum(['home', 'office', 'other']),
+  province: z.string().min(1, 'Required'),
+  city: z.string().min(1, 'Required'),
+  district: z.string().min(1, 'Required'),
+  postal_code: z.string().min(1, 'Required'),
+  detail: z.string().min(1, 'Required'),
+});
+
+const AddressFields = ({
+  register,
+  formState,
+}: {
+  register: ReturnType<typeof Object>;
+  formState: { errors: Record<string, any> };
+}) => (
+  <>
+    <Input
+      label="Recipient name"
+      registration={(register as any)('recipient_name')}
+      error={formState.errors['recipient_name']}
+    />
+    <Input
+      label="Phone"
+      registration={(register as any)('phone')}
+      error={formState.errors['phone']}
+    />
+    <Input
+      label="Label (home/office/other)"
+      registration={(register as any)('label')}
+      error={formState.errors['label']}
+    />
+    <Input
+      label="Province"
+      registration={(register as any)('province')}
+      error={formState.errors['province']}
+    />
+    <Input
+      label="City"
+      registration={(register as any)('city')}
+      error={formState.errors['city']}
+    />
+    <Input
+      label="District"
+      registration={(register as any)('district')}
+      error={formState.errors['district']}
+    />
+    <Input
+      label="Postal code"
+      registration={(register as any)('postal_code')}
+      error={formState.errors['postal_code']}
+    />
+    <Textarea
+      label="Full address detail"
+      registration={(register as any)('detail')}
+      error={formState.errors['detail']}
+    />
+  </>
+);
+
+const AddressCard = ({ address }: { address: Address }) => {
+  const setDefault = useSetDefaultAddress();
+  const deleteAddress = useDeleteAddress();
+  const updateAddress = useUpdateAddress();
+
+  return (
+    <div className="rounded border bg-white p-4 text-sm">
+      <p>
+        <strong>{address.recipient_name}</strong> · {address.phone} ·{' '}
+        {address.label}
+        {address.is_default ? ' · default' : ''}
+      </p>
+      <p className="text-gray-600">
+        {address.detail}, {address.district}, {address.city}, {address.province}{' '}
+        {address.postal_code}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {!address.is_default && (
+          <Button
+            size="sm"
+            variant="outline"
+            isLoading={setDefault.isPending}
+            onClick={() => setDefault.mutate(address.id)}
+          >
+            Set default
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant="destructive"
+          isLoading={deleteAddress.isPending}
+          onClick={() => deleteAddress.mutate(address.id)}
+        >
+          Delete
+        </Button>
+      </div>
+      <details className="mt-3">
+        <summary className="cursor-pointer text-blue-600">Edit</summary>
+        <Form
+          schema={addressSchema}
+          options={{
+            defaultValues: {
+              recipient_name: address.recipient_name,
+              phone: address.phone,
+              label: (['home', 'office', 'other'].includes(address.label)
+                ? address.label
+                : 'home') as 'home' | 'office' | 'other',
+              province: address.province,
+              city: address.city,
+              district: address.district,
+              postal_code: address.postal_code,
+              detail: address.detail,
+            },
+          }}
+          onSubmit={(values) =>
+            updateAddress.mutate({ id: address.id, body: values })
+          }
+        >
+          {({ register, formState }) => (
+            <>
+              <AddressFields register={register} formState={formState} />
+              <Button
+                type="submit"
+                size="sm"
+                isLoading={updateAddress.isPending}
+              >
+                Save changes
+              </Button>
+            </>
+          )}
+        </Form>
+      </details>
+    </div>
+  );
+};
+
+const AddressesRoute = () => {
+  const addressesQuery = useAddresses();
+  const createAddress = useCreateAddress();
+
+  return (
+    <ContentLayout title="Addresses">
+      <Head title="Addresses" />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-3 lg:col-span-2">
+          {addressesQuery.isLoading && (
+            <p className="text-sm">Loading addresses…</p>
+          )}
+          {(addressesQuery.data ?? []).map((a) => (
+            <AddressCard key={a.id} address={a} />
+          ))}
+          {!addressesQuery.isLoading &&
+            (addressesQuery.data ?? []).length === 0 && (
+              <p className="text-sm text-gray-500">No addresses yet.</p>
+            )}
+        </div>
+        <section className="h-fit rounded border bg-white p-4">
+          <h2 className="font-semibold">Add address</h2>
+          <Form
+            schema={addressSchema}
+            onSubmit={(v) => createAddress.mutate(v)}
+          >
+            {({ register, formState }) => (
+              <>
+                <AddressFields register={register} formState={formState} />
+                <Button
+                  type="submit"
+                  size="sm"
+                  isLoading={createAddress.isPending}
+                >
+                  Add
+                </Button>
+              </>
+            )}
+          </Form>
+        </section>
+      </div>
+    </ContentLayout>
+  );
+};
+
+export default AddressesRoute;

@@ -1,0 +1,130 @@
+import { Link } from 'react-router';
+import { z } from 'zod';
+
+import { Button } from '@/components/ui/button';
+import { Form, Input, Textarea } from '@/components/ui/form';
+import { paths } from '@/config/paths';
+import { useUser } from '@/lib/auth';
+
+import {
+  useCreateReview,
+  useDeleteReview,
+  useReviews,
+  useUpdateReview,
+} from '../api/reviews';
+
+const reviewSchema = z.object({
+  rating: z.coerce.number().min(1).max(5),
+  review_text: z.string().max(2000).optional(),
+});
+
+export const ProductReviews = ({ productId }: { productId: number }) => {
+  const user = useUser();
+  const currentUserId = user.data?.id;
+  const reviewsQuery = useReviews({ productId });
+  const createReview = useCreateReview();
+  const updateReview = useUpdateReview();
+  const deleteReview = useDeleteReview();
+
+  return (
+    <section className="mt-10 space-y-4">
+      <h2 className="text-lg font-semibold">Reviews</h2>
+
+      {user.data ? (
+        <Form
+          schema={reviewSchema}
+          onSubmit={(values) =>
+            createReview.mutate({
+              productId,
+              rating: values.rating,
+              review_text: values.review_text,
+            })
+          }
+        >
+          {({ register, formState }) => (
+            <>
+              <Input
+                label="Rating (1-5)"
+                type="number"
+                registration={register('rating')}
+                error={formState.errors['rating']}
+              />
+              <Textarea
+                label="Review (optional)"
+                registration={register('review_text')}
+                error={formState.errors['review_text']}
+              />
+              <Button
+                type="submit"
+                isLoading={createReview.isPending}
+                size="sm"
+              >
+                Add review
+              </Button>
+            </>
+          )}
+        </Form>
+      ) : (
+        <p className="text-sm text-gray-500">
+          <Link
+            to={paths.auth.login.getHref()}
+            className="text-blue-600 hover:underline"
+          >
+            Log in
+          </Link>{' '}
+          to write a review. Reviews require a completed purchase.
+        </p>
+      )}
+
+      {reviewsQuery.isLoading && (
+        <p className="text-sm text-gray-500">Loading reviews…</p>
+      )}
+      {reviewsQuery.data?.items?.length === 0 && (
+        <p className="text-sm text-gray-500">No reviews yet.</p>
+      )}
+
+      <ul className="space-y-3">
+        {reviewsQuery.data?.items?.map((r) => (
+          <li key={r.id} className="rounded border bg-white p-3">
+            <p className="text-sm font-medium">Rating: {r.rating}/5</p>
+            {r.review_text && (
+              <p className="text-sm text-gray-700">{r.review_text}</p>
+            )}
+            <p className="text-xs text-gray-400">
+              {new Date(r.created_at).toLocaleDateString()}
+            </p>
+            {currentUserId === r.user_id && (
+              <div className="mt-2 flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  isLoading={updateReview.isPending}
+                  onClick={() =>
+                    updateReview.mutate({
+                      productId,
+                      reviewId: r.id,
+                      rating: r.rating,
+                      review_text: r.review_text,
+                    })
+                  }
+                >
+                  Save
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  isLoading={deleteReview.isPending}
+                  onClick={() =>
+                    deleteReview.mutate({ productId, reviewId: r.id })
+                  }
+                >
+                  Delete
+                </Button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};

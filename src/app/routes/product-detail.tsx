@@ -1,0 +1,169 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+
+import { Button } from '@/components/ui/button';
+import { paths } from '@/config/paths';
+import { useAddCartItem } from '@/features/cart/api/cart';
+import { useProduct } from '@/features/products/api/get-products';
+import { ProductReviews } from '@/features/products/components/product-reviews';
+import {
+  useAddToWishlist,
+  useRemoveFromWishlist,
+  useWishlistStatus,
+} from '@/features/wishlist/api/wishlist';
+import { getToken } from '@/lib/token';
+import { cn } from '@/utils/cn';
+import { formatPrice } from '@/utils/format';
+
+const ProductDetailRoute = () => {
+  const navigate = useNavigate();
+  // productId read from URL by router param via window location fallback in route wrapper
+  const productId = Number(window.location.pathname.split('/').pop());
+  const productQuery = useProduct({ id: productId });
+  const [variantId, setVariantId] = useState<number | null>(null);
+  const [quantity, setQuantity] = useState(1);
+  const loggedIn = !!getToken();
+  const addCart = useAddCartItem();
+  const statusQuery = useWishlistStatus({
+    productId,
+    queryConfig: { enabled: loggedIn },
+  });
+  const addWish = useAddToWishlist();
+  const removeWish = useRemoveFromWishlist();
+  const wishlisted = !!(statusQuery.data as { wishlisted?: boolean })
+    ?.wishlisted;
+
+  const product = productQuery.data;
+  const variants = product?.variants ?? [];
+  const selectedVariant =
+    variants.find((v) => v.id === variantId) ??
+    (variants.length === 1 ? variants[0] : undefined);
+
+  if (productQuery.isLoading) return <p className="p-6">Loading…</p>;
+  if (!product) return <p className="p-6">Product not found.</p>;
+
+  const handleAddToCart = () => {
+    if (!loggedIn) {
+      navigate(paths.auth.login.getHref(window.location.pathname));
+      return;
+    }
+    if (!selectedVariant) return;
+    addCart.mutate(
+      { variant_id: selectedVariant.id, quantity },
+      { onSuccess: () => navigate(paths.app.cart.getHref()) },
+    );
+  };
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-6">
+      <Link
+        to={paths.products.getHref()}
+        className="text-sm text-blue-600 hover:underline"
+      >
+        ← All products
+      </Link>
+      <div className="mt-4 grid gap-6 md:grid-cols-2">
+        <div className="flex aspect-square items-center justify-center rounded-lg bg-gray-100">
+          {product.images?.[0] ? (
+            <img
+              src={product.images[0]}
+              alt={product.name}
+              className="size-full object-cover"
+            />
+          ) : (
+            <span className="text-gray-400">No image</span>
+          )}
+        </div>
+        <div className="space-y-3">
+          <h1 className="text-2xl font-bold">{product.name}</h1>
+          <p className="text-sm text-gray-500">
+            ★ {product.average_rating?.toFixed(1)} · {product.review_count}{' '}
+            reviews
+          </p>
+          <p className="text-xl font-semibold">{formatPrice(product.price)}</p>
+          <p className="whitespace-pre-line text-sm text-gray-700">
+            {product.description}
+          </p>
+
+          <div>
+            <p className="text-sm font-medium">Variant</p>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {variants.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  disabled={v.stock === 0}
+                  onClick={() => setVariantId(v.id)}
+                  className={cn(
+                    'rounded border px-3 py-1 text-sm',
+                    selectedVariant?.id === v.id
+                      ? 'border-blue-600 bg-blue-50 text-blue-700'
+                      : 'bg-white',
+                    v.stock === 0 && 'opacity-40 line-through',
+                  )}
+                >
+                  {v.sku}
+                  {v.options?.length
+                    ? ` (${v.options.map((o) => `${o.name}: ${o.value}`).join(', ')})`
+                    : ''}{' '}
+                  · {formatPrice(v.flash_sale_price ?? v.price)} · stock{' '}
+                  {v.stock}
+                </button>
+              ))}
+              {variants.length === 0 && (
+                <p className="text-sm text-gray-500">No variants available.</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label className="text-sm font-medium" htmlFor="qty">
+              Qty
+            </label>
+            <input
+              id="qty"
+              type="number"
+              min={1}
+              value={quantity}
+              onChange={(e) =>
+                setQuantity(Math.max(1, Number(e.target.value) || 1))
+              }
+              className="w-20 rounded border px-2 py-1 text-sm"
+            />
+          </div>
+
+          <div className="flex gap-2">
+            <Button
+              onClick={handleAddToCart}
+              isLoading={addCart.isPending}
+              disabled={!selectedVariant}
+            >
+              Add to cart
+            </Button>
+            {loggedIn && (
+              <Button
+                variant="outline"
+                onClick={() =>
+                  wishlisted
+                    ? removeWish.mutate(product.id)
+                    : addWish.mutate(product.id)
+                }
+              >
+                {wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+              </Button>
+            )}
+            {!loggedIn && (
+              <Link to={paths.auth.login.getHref(window.location.pathname)}>
+                <Button variant="outline">Log in to wishlist</Button>
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <ProductReviews productId={product.id} />
+    </div>
+  );
+};
+
+export default ProductDetailRoute;

@@ -1,10 +1,5 @@
-import { env } from '@/config/env';
-
 export const enableMocking = async () => {
-  if (env.ENABLE_API_MOCKING) {
-    const { worker } = await import('./browser');
-    const { initializeDb } = await import('./db');
-    await initializeDb();
-    return worker.start();
-  }
+  // Real API is used by default (VITE_APP_ENABLE_API_MOCKING=false).
+  // MSW browser worker was removed with the demo domain; tests use the node server.
+  return undefined;
 };

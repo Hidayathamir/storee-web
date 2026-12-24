@@ -28,12 +28,25 @@ export const createAppRouter = (queryClient: QueryClient) =>
       lazy: () => import('./routes/landing').then(convert(queryClient)),
     },
     {
+      path: paths.products.path,
+      lazy: () => import('./routes/landing').then(convert(queryClient)),
+    },
+    {
+      path: paths.product.path,
+      lazy: () => import('./routes/product-detail').then(convert(queryClient)),
+    },
+    {
       path: paths.auth.register.path,
       lazy: () => import('./routes/auth/register').then(convert(queryClient)),
     },
     {
       path: paths.auth.login.path,
       lazy: () => import('./routes/auth/login').then(convert(queryClient)),
+    },
+    {
+      path: paths.auth.verifyEmail.path,
+      lazy: () =>
+        import('./routes/auth/verify-email').then(convert(queryClient)),
     },
     {
       path: paths.app.root.path,
@@ -45,31 +58,53 @@ export const createAppRouter = (queryClient: QueryClient) =>
       ErrorBoundary: AppRootErrorBoundary,
       children: [
         {
-          path: paths.app.discussions.path,
+          index: true,
           lazy: () =>
-            import('./routes/app/discussions/discussions').then(
+            import('./routes/app/store/cart').then(convert(queryClient)),
+        },
+        {
+          path: paths.app.cart.path,
+          lazy: () =>
+            import('./routes/app/store/cart').then(convert(queryClient)),
+        },
+        {
+          path: paths.app.checkout.path,
+          lazy: () =>
+            import('./routes/app/store/checkout').then(convert(queryClient)),
+        },
+        {
+          path: paths.app.orders.path,
+          lazy: () =>
+            import('./routes/app/store/orders').then(convert(queryClient)),
+        },
+        {
+          path: paths.app.order.path,
+          lazy: () =>
+            import('./routes/app/store/order-detail').then(
               convert(queryClient),
             ),
         },
         {
-          path: paths.app.discussion.path,
+          path: paths.app.addresses.path,
           lazy: () =>
-            import('./routes/app/discussions/discussion').then(
-              convert(queryClient),
-            ),
+            import('./routes/app/account/addresses').then(convert(queryClient)),
         },
         {
-          path: paths.app.users.path,
-          lazy: () => import('./routes/app/users').then(convert(queryClient)),
+          path: paths.app.wishlist.path,
+          lazy: () =>
+            import('./routes/app/account/wishlist').then(convert(queryClient)),
+        },
+        {
+          path: paths.app.notifications.path,
+          lazy: () =>
+            import('./routes/app/account/notifications').then(
+              convert(queryClient),
+            ),
         },
         {
           path: paths.app.profile.path,
-          lazy: () => import('./routes/app/profile').then(convert(queryClient)),
-        },
-        {
-          path: paths.app.dashboard.path,
           lazy: () =>
-            import('./routes/app/dashboard').then(convert(queryClient)),
+            import('./routes/app/account/profile').then(convert(queryClient)),
         },
       ],
     },
