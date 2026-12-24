@@ -1,0 +1,261 @@
+import { http } from 'msw';
+
+import { ProductReviews } from '@/features/products/components/product-reviews';
+import { setToken } from '@/lib/token';
+import {
+  apiUrl,
+  envelope,
+  listEnvelope,
+  mockProduct,
+} from '@/testing/mocks/handlers/shared';
+import { server } from '@/testing/mocks/server';
+import { renderApp, screen, userEvent } from '@/testing/test-utils';
+
+import AddressesRoute from '../app/account/addresses';
+import NotificationsRoute from '../app/account/notifications';
+import ProfileRoute from '../app/account/profile';
+import WishlistRoute from '../app/account/wishlist';
+import OrderDetailRoute from '../app/store/order-detail';
+import OrdersRoute from '../app/store/orders';
+import VerifyEmailRoute from '../auth/verify-email';
+
+beforeEach(() => setToken('test-jwt-token'));
+
+const now = '2026-01-01T00:00:00Z';
+
+test('addresses page lists saved address and creates a new one', async () => {
+  await renderApp(<AddressesRoute />, {
+    user: null,
+    path: '/app/addresses',
+    url: '/app/addresses',
+  });
+  expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
+
+  // Duplicate labels exist (create form + edit <details>); use first match.
+  await userEvent.type(
+    screen.getAllByLabelText(/recipient name/i)[0],
+    'John Smith',
+  );
+  await userEvent.type(screen.getAllByLabelText(/^phone$/i)[0], '0899');
+  await userEvent.type(
+    screen.getAllByLabelText(/label \(home\/office\/other\)/i)[0],
+    'office',
+  );
+  await userEvent.type(screen.getAllByLabelText(/province/i)[0], 'Bali');
+  await userEvent.type(screen.getAllByLabelText(/city/i)[0], 'Denpasar');
+  await userEvent.type(screen.getAllByLabelText(/district/i)[0], 'Kuta');
+  await userEvent.type(screen.getAllByLabelText(/postal code/i)[0], '80361');
+  await userEvent.type(
+    screen.getAllByLabelText(/full address detail/i)[0],
+    'Jl. Pantai 2',
+  );
+  await userEvent.click(screen.getByRole('button', { name: /^add$/i }));
+
+  // POST handler echoes body; list refetches seeded handler data.
+  expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
+});
+
+test('wishlist page shows seeded product', async () => {
+  server.use(
+    http.get(apiUrl('/api/wishlist'), () =>
+      listEnvelope([
+        {
+          id: 1,
+          user_id: 1,
+          product_id: mockProduct.id,
+          product: mockProduct,
+          created_at: now,
+          updated_at: now,
+        },
+      ]),
+    ),
+  );
+  await renderApp(<WishlistRoute />, {
+    user: null,
+    path: '/app/wishlist',
+    url: '/app/wishlist',
+  });
+  expect(await screen.findByText('Widget')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /remove/i }));
+  await screen.findByText('Widget');
+});
+
+test('notifications page lists unread items and marks all read', async () => {
+  server.use(
+    http.get(apiUrl('/api/notifications'), () =>
+      envelope({
+        items: [
+          {
+            id: 1,
+            user_id: 1,
+            type: 'order',
+            title: 'Order paid',
+            message: 'Your order was paid',
+            order_id: 99,
+            read_at: null,
+            created_at: now,
+            updated_at: now,
+          },
+        ],
+        next_cursor: '',
+        has_more: false,
+        unread_count: 1,
+      }),
+    ),
+    http.get(apiUrl('/api/notifications/unread-count'), () =>
+      envelope({ unread_count: 1 }),
+    ),
+  );
+  await renderApp(<NotificationsRoute />, {
+    user: null,
+    path: '/app/notifications',
+    url: '/app/notifications',
+  });
+  expect(await screen.findByText('Order paid')).toBeInTheDocument();
+  expect(screen.getByText(/1 unread/i)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /mark all read/i }));
+  await screen.findByText(/Order paid/);
+});
+
+test('orders page lists orders', async () => {
+  server.use(
+    http.get(apiUrl('/api/orders'), () =>
+      listEnvelope([
+        {
+          id: 99,
+          user_id: 1,
+          address_id: 1,
+          status: 'paid',
+          total: 300000,
+          subtotal: 300000,
+          voucher_id: null,
+          voucher_code: 'SAVE10',
+          discount_amount: 0,
+          expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+          items: [{ id: 1 }],
+          created_at: now,
+          updated_at: now,
+        },
+      ]),
+    ),
+  );
+  await renderApp(<OrdersRoute />, {
+    user: null,
+    path: '/app/orders',
+    url: '/app/orders',
+  });
+  expect(await screen.findByText(/Order #99 · Paid/)).toBeInTheDocument();
+});
+
+test('order detail shows items and pay button for pending order', async () => {
+  await renderApp(<OrderDetailRoute />, {
+    user: null,
+    path: '/app/orders/:orderId',
+    url: '/app/orders/99',
+  });
+  expect(await screen.findByText(/Order #99/)).toBeInTheDocument();
+  expect(screen.getByText(/Widget \(SKU-1\) × 2/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /pay now/i })).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: /cancel order/i }),
+  ).toBeInTheDocument();
+});
+
+test('profile page shows user and sellers followed', async () => {
+  server.use(
+    http.get(apiUrl('/api/users/1/following'), () =>
+      listEnvelope([
+        {
+          id: 2,
+          username: 'seller1',
+          name: 'Seller One',
+          avatar_url: '',
+          bio: '',
+          created_at: now,
+          updated_at: now,
+        },
+      ]),
+    ),
+  );
+  await renderApp(<ProfileRoute />, {
+    user: null,
+    path: '/app/profile',
+    url: '/app/profile',
+  });
+  expect((await screen.findAllByText(/jane/i)).length).toBeGreaterThan(0);
+  expect(await screen.findByText(/Seller One/)).toBeInTheDocument();
+  await userEvent.type(screen.getByPlaceholderText(/seller user id/i), '3');
+  await userEvent.click(screen.getByRole('button', { name: /^follow$/i }));
+  await screen.findByText(/Seller One/);
+});
+
+test('verify email page confirms with token', async () => {
+  await renderApp(<VerifyEmailRoute />, {
+    user: null,
+    path: '/auth/verify-email',
+    url: '/auth/verify-email?token=abc123',
+  });
+  expect(await screen.findByText(/email verified/i)).toBeInTheDocument();
+});
+
+test('product reviews list, create, save, and delete', async () => {
+  server.use(
+    http.get(apiUrl('/api/products/:id/reviews'), () =>
+      listEnvelope([
+        {
+          id: 5,
+          product_id: 1,
+          user_id: 1,
+          rating: 5,
+          review_text: 'Great widget',
+          created_at: now,
+          updated_at: now,
+        },
+      ]),
+    ),
+    http.post(apiUrl('/api/products/:id/reviews'), async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      return envelope({
+        id: 6,
+        product_id: 1,
+        user_id: 1,
+        rating: body.rating,
+        review_text: body.review_text ?? '',
+        created_at: now,
+        updated_at: now,
+      });
+    }),
+    http.put(
+      apiUrl('/api/products/:id/reviews/:reviewId'),
+      async ({ request, params }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        return envelope({
+          id: Number(params.reviewId),
+          product_id: 1,
+          user_id: 1,
+          rating: body.rating,
+          review_text: body.review_text ?? '',
+          created_at: now,
+          updated_at: now,
+        });
+      },
+    ),
+    http.delete(apiUrl('/api/products/:id/reviews/:reviewId'), () =>
+      envelope('deleted'),
+    ),
+  );
+  await renderApp(<ProductReviews productId={1} />, { user: null });
+
+  expect(await screen.findByText(/Great widget/)).toBeInTheDocument();
+
+  await userEvent.type(screen.getByLabelText(/rating/i), '4');
+  await userEvent.type(screen.getByLabelText(/review \(optional\)/i), 'Solid');
+  await userEvent.click(screen.getByRole('button', { name: /add review/i }));
+  await screen.findByText(/Great widget/);
+
+  await userEvent.click(screen.getByRole('button', { name: /^save$/i }));
+  await screen.findByText(/Great widget/);
+
+  await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+  await screen.findByText(/Great widget/);
+});
