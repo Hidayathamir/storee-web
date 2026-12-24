@@ -8,7 +8,7 @@
     "build": "tsc && vite build --base=/",
     "preview": "vite preview",
     "test": "vitest",
-    "test-e2e": "pm2 start \"yarn run-mock-server\" --name server && yarn playwright test",
+    "test-e2e": "pm2 start \"npm run run-mock-server\" --name server && playwright test",
     "prepare": "husky",
     "lint": "eslint src --ignore-path .gitignore",
     "check-types": "tsc --project tsconfig.json --pretty --noEmit",
@@ -116,8 +116,8 @@
   },
   "lint-staged": {
     "*.+(ts|tsx)": [
-      "yarn lint",
-      "bash -c 'yarn check-types'"
+      "npm run lint",
+      "bash -c 'npm run check-types'"
     ]
   },
   "allowScripts": {

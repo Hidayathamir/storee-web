@@ -1,0 +1,47 @@
+#!/bin/sh
+# Enforce Conventional Commits header (https://www.conventionalcommits.org/en/v1.0.0/):
+#   <type>[optional scope][!]: <description>
+# Types follow @commitlint/config-conventional (Angular convention).
+
+msg_file="$1"
+header=$(head -n 1 "$msg_file")
+
+# Allow generated subjects: merges, reverts, and autosquash fixup/squash/amend.
+case "$header" in
+  "Merge "* | 'Revert "'* | "fixup! "* | "squash! "* | "amend! "*)
+    exit 0
+    ;;
+esac
+
+pattern='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([A-Za-z0-9._/-]+\))?!?: .+'
+
+if ! printf '%s\n' "$header" | grep -Eq "$pattern"; then
+  {
+    echo "commit-msg: invalid commit message header:"
+    echo "  $header"
+    echo ""
+    echo "Expected Conventional Commits format:"
+    echo "  <type>[optional scope][!]: <description>"
+    echo ""
+    echo "Types: build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test"
+    echo "Examples:"
+    echo "  feat: add login page"
+    echo "  fix(auth): handle expired token"
+    echo "  feat(api)!: drop v1 endpoint"
+    echo "See https://www.conventionalcommits.org/en/v1.0.0/"
+  } >&2
+  exit 1
+fi
+
+# If a BREAKING CHANGE footer is present, it must be: BREAKING CHANGE: <description>
+if grep -q '^BREAKING CHANGE' "$msg_file"; then
+  if ! grep -Eq '^BREAKING CHANGE: .+' "$msg_file"; then
+    {
+      echo "commit-msg: invalid BREAKING CHANGE footer."
+      echo "Expected: BREAKING CHANGE: <description>"
+    } >&2
+    exit 1
+  fi
+fi
+
+exit 0

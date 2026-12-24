@@ -1,57 +1,52 @@
 name: React Vite CI
 on:
   push:
-    branches: ["*"]
+    branches: ['*']
     paths-ignore:
-      - "README.md"
-      - "docs/**"
+      - 'README.md'
+      - 'docs/**'
   pull_request:
-    branches: [master]
     paths-ignore:
-      - "README.md"
-      - "docs/**"
+      - 'README.md'
+      - 'docs/**'
 jobs:
   all-cli-checks:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./apps/react-vite
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          node-version: 22
+          cache: npm
       - name: Set environment variables
-        run: mv .env.example .env
+        run: cp .env.example .env
       - name: Install dependencies
-        run: yarn install
+        run: npm ci
       - name: Build application
-        run: yarn build
+        run: npm run build
       - name: Run tests
-        run: yarn test
+        run: npx vitest run
       - name: Run linter
-        run: yarn lint
+        run: npm run lint
       - name: Check types
-        run: yarn check-types
+        run: npm run check-types
   e2e:
     timeout-minutes: 60
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./apps/react-vite
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          node-version: 22
+          cache: npm
       - name: Set environment variables
-        run: mv .env.example-e2e .env
+        run: cp .env.example-e2e .env
       - name: Install dependencies
-        run: npm install -g yarn && yarn
+        run: npm ci
       - name: Install Playwright Browsers
-        run: yarn playwright install --with-deps
+        run: npx playwright install --with-deps
       - name: Run Playwright tests
-        run: yarn test-e2e
+        run: npm run test-e2e
       - uses: actions/upload-artifact@v4
         if: always()
         with:
