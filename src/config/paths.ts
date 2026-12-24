@@ -77,5 +77,21 @@ export const paths = {
       path: 'profile',
       getHref: () => '/app/profile',
     },
+    sellerProducts: {
+      path: 'seller/products',
+      getHref: () => '/app/seller/products',
+    },
+    sellerCategories: {
+      path: 'seller/categories',
+      getHref: () => '/app/seller/categories',
+    },
+    sellerFlashSales: {
+      path: 'seller/flash-sales',
+      getHref: () => '/app/seller/flash-sales',
+    },
+    sellerVouchers: {
+      path: 'seller/vouchers',
+      getHref: () => '/app/seller/vouchers',
+    },
   },
 } as const;

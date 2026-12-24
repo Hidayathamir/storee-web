@@ -7,6 +7,10 @@ import {
   PanelLeft,
   ShoppingCart,
   User2,
+  Store,
+  Tags,
+  Zap,
+  Ticket,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, useNavigate, useNavigation } from 'react-router';
@@ -113,6 +117,22 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       badge: unreadCount,
     },
     { name: 'Profile', to: paths.app.profile.getHref(), icon: User2 },
+    {
+      name: 'Seller products',
+      to: paths.app.sellerProducts.getHref(),
+      icon: Store,
+    },
+    {
+      name: 'Seller categories',
+      to: paths.app.sellerCategories.getHref(),
+      icon: Tags,
+    },
+    {
+      name: 'Flash sales',
+      to: paths.app.sellerFlashSales.getHref(),
+      icon: Zap,
+    },
+    { name: 'Vouchers', to: paths.app.sellerVouchers.getHref(), icon: Ticket },
   ];
 
   const renderNav = (compact = false) =>

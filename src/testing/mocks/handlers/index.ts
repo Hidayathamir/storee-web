@@ -11,6 +11,8 @@ import {
   wishlistHandlers,
 } from './cart-orders';
 import { productHandlers } from './products';
+import { promoHandlers } from './promo';
+import { sellerHandlers } from './seller';
 
 export const handlers = [
   ...authHandlers,
@@ -20,6 +22,8 @@ export const handlers = [
   ...orderHandlers,
   ...notificationHandlers,
   ...wishlistHandlers,
+  ...sellerHandlers,
+  ...promoHandlers,
   http.get(`${env.API_URL}/healthcheck`, async () => {
     return HttpResponse.json({ ok: true });
   }),

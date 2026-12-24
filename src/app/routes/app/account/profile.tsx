@@ -1,9 +1,15 @@
+import { useState } from 'react';
 import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { Form, Input, Textarea } from '@/components/ui/form';
+import {
+  useFollowing,
+  useFollowSeller,
+  useUnfollowSeller,
+} from '@/features/seller/api/ship-follow';
 import { useUpdateProfile } from '@/features/users/api/update-profile';
 import { useUser } from '@/lib/auth';
 
@@ -18,6 +24,56 @@ const profileSchema = z.object({
     .or(z.literal(''))
     .optional(),
 });
+
+const FollowingSection = ({ userId }: { userId: number }) => {
+  const following = useFollowing({ userId });
+  const follow = useFollowSeller();
+  const unfollow = useUnfollowSeller();
+  const [sellerId, setSellerId] = useState('');
+  const items = following.data?.items ?? [];
+  return (
+    <section className="rounded border bg-white p-4">
+      <h2 className="font-semibold">Sellers I follow</h2>
+      {following.isLoading && <p className="mt-2 text-sm">Loading…</p>}
+      <ul className="mt-2 space-y-1 text-sm">
+        {items.map((s) => (
+          <li key={s.id} className="flex items-center justify-between">
+            <span>
+              {s.name} (@{s.username})
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={unfollow.isPending}
+              onClick={() => unfollow.mutate(s.id)}
+            >
+              Unfollow
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {items.length === 0 && !following.isLoading && (
+        <p className="text-sm text-gray-500">Not following anyone yet.</p>
+      )}
+      <div className="mt-3 flex gap-2">
+        <input
+          value={sellerId}
+          onChange={(e) => setSellerId(e.target.value)}
+          placeholder="Seller user ID"
+          className="h-9 rounded-md border px-3 text-sm"
+        />
+        <Button
+          size="sm"
+          isLoading={follow.isPending}
+          disabled={!sellerId}
+          onClick={() => follow.mutate(Number(sellerId))}
+        >
+          Follow
+        </Button>
+      </div>
+    </section>
+  );
+};
 
 const ProfileRoute = () => {
   const user = useUser();
@@ -114,6 +170,7 @@ const ProfileRoute = () => {
               )}
             </Form>
           </section>
+          <FollowingSection userId={u.id} />
         </div>
       )}
     </ContentLayout>

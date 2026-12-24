@@ -13,6 +13,7 @@ import {
   usePayOrder,
   useShipment,
 } from '@/features/orders/api/orders';
+import { ShipOrderForm } from '@/features/seller/components/ship-order-form';
 import { formatPrice } from '@/utils/format';
 
 import { orderStatusLabel } from './orders';
@@ -154,6 +155,7 @@ const OrderDetailRoute = () => {
             )}
           </section>
         )}
+        {order.status === 'paid' && <ShipOrderForm orderId={order.id} />}
         {order.status === 'paid' && (
           <p className="text-sm text-gray-500">
             Paid — waiting for the seller to ship.

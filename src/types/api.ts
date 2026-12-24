@@ -265,3 +265,101 @@ export type Notification = {
 export type ListNotificationsResponse = ListResponse<Notification> & {
   unread_count: number;
 };
+
+export type CreateProductRequest = {
+  category_id: number;
+  description?: string;
+  images?: string[];
+  name: string;
+  slug: string;
+  status?: 'draft' | 'active';
+};
+export type UpdateProductRequest = CreateProductRequest;
+export type CreateProductVariantRequest = {
+  sku: string;
+  price?: number;
+  stock?: number;
+  options?: VariantOption[];
+};
+export type UpdateProductVariantRequest = CreateProductVariantRequest;
+export type CreateCategoryRequest = {
+  name: string;
+  slug: string;
+  parent_id?: number | null;
+};
+export type UpdateCategoryRequest = CreateCategoryRequest;
+export type FlashSaleVariant = {
+  id: number;
+  flash_sale_id: number;
+  variant_id: number;
+  flash_price: number;
+  flash_stock: number;
+  flash_used: number;
+  created_at: string;
+  updated_at: string;
+};
+export type FlashSale = {
+  id: number;
+  name: string;
+  starts_at: string;
+  ends_at: string;
+  variants: FlashSaleVariant[];
+  created_at: string;
+  updated_at: string;
+};
+export type CreateFlashSaleRequest = {
+  name: string;
+  starts_at: string;
+  ends_at: string;
+  variants: {
+    variant_id: number;
+    flash_price?: number;
+    flash_stock?: number;
+  }[];
+};
+export type UpdateFlashSaleRequest = {
+  name: string;
+  starts_at: string;
+  ends_at: string;
+};
+export type Voucher = {
+  id: number;
+  code: string;
+  discount_type: 'amount' | 'percent' | string;
+  discount_value: number;
+  min_spend: number;
+  usage_limit: number;
+  used_count: number;
+  expires_at: string;
+  created_at: string;
+  updated_at: string;
+};
+export type CreateVoucherRequest = {
+  code: string;
+  discount_type: 'amount' | 'percent';
+  discount_value: number;
+  expires_at: string;
+  min_spend?: number;
+  usage_limit?: number;
+};
+export type UpdateVoucherRequest = CreateVoucherRequest;
+export type CreateShipmentRequest = {
+  courier: string;
+  service?: string;
+  tracking_number: string;
+};
+export type SellerPublicUser = {
+  id: number;
+  username: string;
+  name: string;
+  avatar_url: string;
+  bio: string;
+  created_at: string;
+  updated_at: string;
+};
+export type SellerFollow = {
+  id?: number;
+  follower_id?: number;
+  seller_id?: number;
+  [key: string]: unknown;
+};

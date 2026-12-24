@@ -1,0 +1,163 @@
+import { useState } from 'react';
+import { z } from 'zod';
+
+import { ContentLayout } from '@/components/layouts/content-layout';
+import { Head } from '@/components/seo';
+import { Button } from '@/components/ui/button';
+import { Form, Input } from '@/components/ui/form';
+import {
+  flattenCategories,
+  useCategories,
+} from '@/features/categories/api/get-categories';
+import {
+  useCreateCategory,
+  useDeleteCategory,
+  useUpdateCategory,
+} from '@/features/seller/api/categories';
+
+const categorySchema = z.object({
+  name: z.string().min(1, 'Required').max(100),
+  slug: z.string().min(1, 'Required').max(100),
+  parent_id: z.coerce.number().optional(),
+});
+
+const SellerCategoriesRoute = () => {
+  const categoriesQuery = useCategories();
+  const createCategory = useCreateCategory();
+  const updateCategory = useUpdateCategory();
+  const deleteCategory = useDeleteCategory();
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const categories = flattenCategories(categoriesQuery.data ?? []);
+
+  return (
+    <ContentLayout title="Seller — Categories">
+      <Head title="Seller categories" />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <section className="h-fit rounded border bg-white p-4">
+          <h2 className="font-semibold">Create category</h2>
+          <Form
+            schema={categorySchema}
+            onSubmit={(v) =>
+              createCategory.mutate({
+                name: v.name,
+                slug: v.slug,
+                parent_id: v.parent_id ? Number(v.parent_id) : null,
+              })
+            }
+          >
+            {({ register, formState }) => (
+              <>
+                <Input
+                  label="Name"
+                  registration={register('name')}
+                  error={formState.errors['name']}
+                />
+                <Input
+                  label="Slug"
+                  registration={register('slug')}
+                  error={formState.errors['slug']}
+                />
+                <Input
+                  label="Parent ID (optional)"
+                  type="number"
+                  registration={register('parent_id')}
+                  error={formState.errors['parent_id']}
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  isLoading={createCategory.isPending}
+                >
+                  Create
+                </Button>
+              </>
+            )}
+          </Form>
+        </section>
+
+        <section className="space-y-2 lg:col-span-2">
+          {categories.map((c) => (
+            <div key={c.id} className="rounded border bg-white p-3">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium">
+                  {c.name} <span className="text-gray-400">({c.slug})</span>
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      setEditingId(editingId === c.id ? null : c.id)
+                    }
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    isLoading={deleteCategory.isPending}
+                    onClick={() => deleteCategory.mutate(c.id)}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </div>
+              {editingId === c.id && (
+                <Form
+                  schema={categorySchema}
+                  options={{
+                    defaultValues: {
+                      name: c.name,
+                      slug: c.slug,
+                      parent_id: c.parent_id ?? undefined,
+                    },
+                  }}
+                  onSubmit={(v) =>
+                    updateCategory.mutate(
+                      {
+                        id: c.id,
+                        body: {
+                          name: v.name,
+                          slug: v.slug,
+                          parent_id: v.parent_id ? Number(v.parent_id) : null,
+                        },
+                      },
+                      { onSuccess: () => setEditingId(null) },
+                    )
+                  }
+                >
+                  {({ register, formState }) => (
+                    <>
+                      <Input
+                        label="Name"
+                        registration={register('name')}
+                        error={formState.errors['name']}
+                      />
+                      <Input
+                        label="Slug"
+                        registration={register('slug')}
+                        error={formState.errors['slug']}
+                      />
+                      <Button
+                        type="submit"
+                        size="sm"
+                        isLoading={updateCategory.isPending}
+                      >
+                        Save
+                      </Button>
+                    </>
+                  )}
+                </Form>
+              )}
+            </div>
+          ))}
+          {categories.length === 0 && !categoriesQuery.isLoading && (
+            <p className="text-sm text-gray-500">No categories yet.</p>
+          )}
+        </section>
+      </div>
+    </ContentLayout>
+  );
+};
+
+export default SellerCategoriesRoute;

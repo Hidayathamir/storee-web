@@ -102,6 +102,28 @@ export const createAppRouter = (queryClient: QueryClient) =>
             ),
         },
         {
+          path: paths.app.sellerProducts.path,
+          lazy: () =>
+            import('./routes/app/seller/products').then(convert(queryClient)),
+        },
+        {
+          path: paths.app.sellerCategories.path,
+          lazy: () =>
+            import('./routes/app/seller/categories').then(convert(queryClient)),
+        },
+        {
+          path: paths.app.sellerFlashSales.path,
+          lazy: () =>
+            import('./routes/app/seller/flash-sales').then(
+              convert(queryClient),
+            ),
+        },
+        {
+          path: paths.app.sellerVouchers.path,
+          lazy: () =>
+            import('./routes/app/seller/vouchers').then(convert(queryClient)),
+        },
+        {
           path: paths.app.profile.path,
           lazy: () =>
             import('./routes/app/account/profile').then(convert(queryClient)),
