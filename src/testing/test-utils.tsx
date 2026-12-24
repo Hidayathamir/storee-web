@@ -27,6 +27,10 @@ export const renderApp = async (
         path: path,
         element: ui,
       },
+      {
+        path: '*',
+        element: ui,
+      },
     ],
     {
       initialEntries: url ? ['/', url] : ['/'],

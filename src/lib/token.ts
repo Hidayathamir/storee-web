@@ -1,17 +1,49 @@
 const TOKEN_KEY = 'storee_token';
 
-export const getToken = (): string | null => {
+let memoryValue: string | null = null;
+
+const ls = (): Storage | null => {
   try {
-    return window.localStorage.getItem(TOKEN_KEY);
+    if (typeof window === 'undefined') return null;
+    const s = window.localStorage as Storage | undefined;
+    return s && typeof s.getItem === 'function' ? s : null;
   } catch {
     return null;
   }
 };
 
+export const getToken = (): string | null => {
+  const s = ls();
+  if (s) {
+    try {
+      return s.getItem(TOKEN_KEY);
+    } catch {
+      return memoryValue;
+    }
+  }
+  return memoryValue;
+};
+
 export const setToken = (token: string) => {
-  window.localStorage.setItem(TOKEN_KEY, token);
+  memoryValue = token;
+  const s = ls();
+  if (s) {
+    try {
+      s.setItem(TOKEN_KEY, token);
+    } catch {
+      // memory fallback already set
+    }
+  }
 };
 
 export const clearToken = () => {
-  window.localStorage.removeItem(TOKEN_KEY);
+  memoryValue = null;
+  const s = ls();
+  if (s) {
+    try {
+      s.removeItem(TOKEN_KEY);
+    } catch {
+      // ignore
+    }
+  }
 };

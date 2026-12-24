@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useParams, useLocation } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { paths } from '@/config/paths';
@@ -18,7 +18,9 @@ import { formatPrice } from '@/utils/format';
 const ProductDetailRoute = () => {
   const navigate = useNavigate();
   // productId read from URL by router param via window location fallback in route wrapper
-  const productId = Number(window.location.pathname.split('/').pop());
+  const { productId: pid } = useParams();
+  const location = useLocation();
+  const productId = Number(pid ?? location.pathname.split('/').pop());
   const productQuery = useProduct({ id: productId });
   const [variantId, setVariantId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -44,7 +46,7 @@ const ProductDetailRoute = () => {
 
   const handleAddToCart = () => {
     if (!loggedIn) {
-      navigate(paths.auth.login.getHref(window.location.pathname));
+      navigate(paths.auth.login.getHref(location.pathname));
       return;
     }
     if (!selectedVariant) return;
@@ -153,7 +155,7 @@ const ProductDetailRoute = () => {
               </Button>
             )}
             {!loggedIn && (
-              <Link to={paths.auth.login.getHref(window.location.pathname)}>
+              <Link to={paths.auth.login.getHref(location.pathname)}>
                 <Button variant="outline">Log in to wishlist</Button>
               </Link>
             )}

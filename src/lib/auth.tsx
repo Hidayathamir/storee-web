@@ -8,11 +8,16 @@ import { ListResponse, User, UserLoginResponse } from '@/types/api';
 import { apiGet, apiPost } from './api-client';
 import { clearToken, getToken, setToken } from './token';
 
-const getUser = async (): Promise<User> => {
+const getUser = async (): Promise<User | null> => {
   if (!getToken()) {
-    throw new Error('No token');
+    return null;
   }
-  return apiGet<User>('/api/users/_current');
+  try {
+    return await apiGet<User>('/api/users/_current');
+  } catch {
+    clearToken();
+    return null;
+  }
 };
 
 const logout = async (): Promise<void> => {

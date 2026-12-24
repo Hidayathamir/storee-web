@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useParams, useLocation } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
@@ -19,7 +19,9 @@ import { orderStatusLabel } from './orders';
 
 const OrderDetailRoute = () => {
   const navigate = useNavigate();
-  const orderId = Number(window.location.pathname.split('/').pop());
+  const { orderId: oid } = useParams();
+  const location = useLocation();
+  const orderId = Number(oid ?? location.pathname.split('/').pop());
   const orderQuery = useOrder({ id: orderId });
   const shipmentQuery = useShipment({
     orderId,

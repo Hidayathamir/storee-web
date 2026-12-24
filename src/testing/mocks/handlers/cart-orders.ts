@@ -1,0 +1,209 @@
+import { http } from 'msw';
+
+import { Address, Cart } from '@/types/api';
+
+import { apiUrl, envelope, listEnvelope, mockProduct } from './shared';
+
+export const mockAddress: Address = {
+  id: 1,
+  user_id: 1,
+  label: 'home',
+  recipient_name: 'Jane Doe',
+  phone: '0812',
+  province: 'DKI Jakarta',
+  city: 'Jakarta',
+  district: 'Kebayoran',
+  postal_code: '12110',
+  detail: 'Jl. X No.1',
+  is_default: true,
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+};
+
+const emptyCart: Cart = {
+  id: 1,
+  user_id: 1,
+  items: [],
+  total: 0,
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+};
+
+const cartWithItem: Cart = {
+  ...emptyCart,
+  total: 300000,
+  items: [
+    {
+      id: 1,
+      cart_id: 1,
+      variant_id: 10,
+      quantity: 2,
+      product_id: mockProduct.id,
+      product_name: mockProduct.name,
+      variant_sku: 'SKU-1',
+      price: 150000,
+      flash_sale_price: null,
+      flash_available: 0,
+      stock: 10,
+      image_url: '',
+      options: [{ name: 'Size', value: 'M' }],
+      subtotal: 300000,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    },
+  ],
+};
+
+export const cartHandlers = [
+  http.get(apiUrl('/api/cart'), () => envelope(cartWithItem)),
+  http.post(apiUrl('/api/cart/items'), () => envelope(cartWithItem.items[0])),
+  http.put(apiUrl('/api/cart/items/:id'), () =>
+    envelope(cartWithItem.items[0]),
+  ),
+  http.delete(apiUrl('/api/cart/items/:id'), () => envelope('removed')),
+  http.post(apiUrl('/api/cart/preview'), () =>
+    envelope({ subtotal: 300000, discount_amount: 0, total: 300000 }),
+  ),
+];
+
+export const addressHandlers = [
+  http.get(apiUrl('/api/addresses'), () => envelope([mockAddress])),
+  http.post(apiUrl('/api/addresses'), async ({ request }) => {
+    const body = (await request.json()) as Partial<Address>;
+    return envelope({ ...mockAddress, ...body, id: 2 });
+  }),
+  http.put(apiUrl('/api/addresses/:id'), async ({ request }) => {
+    const body = (await request.json()) as Partial<Address>;
+    return envelope({ ...mockAddress, ...body });
+  }),
+  http.delete(apiUrl('/api/addresses/:id'), () => envelope('removed')),
+  http.put(apiUrl('/api/addresses/:id/default'), () =>
+    envelope({ ...mockAddress, is_default: true }),
+  ),
+];
+
+export const orderHandlers = [
+  http.get(apiUrl('/api/orders'), () => listEnvelope([])),
+  http.get(apiUrl('/api/orders/:id'), ({ params }) =>
+    envelope({
+      id: Number(params.id),
+      user_id: 1,
+      address_id: 1,
+      status: 'pending_payment',
+      total: 300000,
+      subtotal: 300000,
+      voucher_id: null,
+      voucher_code: '',
+      discount_amount: 0,
+      expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+      items: [
+        {
+          id: 1,
+          order_id: Number(params.id),
+          variant_id: 10,
+          product_id: 1,
+          product_name: 'Widget',
+          variant_sku: 'SKU-1',
+          unit_price: 150000,
+          quantity: 2,
+          flash_sale_price: null,
+          regular_quantity: 2,
+          flash_quantity: 0,
+          subtotal: 300000,
+          options: [],
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        },
+      ],
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    }),
+  ),
+  http.post(apiUrl('/api/orders'), async ({ request }) => {
+    const body = (await request.json()) as { address_id: number };
+    return envelope({
+      id: 99,
+      user_id: 1,
+      address_id: body.address_id,
+      status: 'pending_payment',
+      total: 300000,
+      subtotal: 300000,
+      voucher_id: null,
+      voucher_code: '',
+      discount_amount: 0,
+      expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+      items: [],
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    });
+  }),
+  http.post(apiUrl('/api/orders/:id/pay'), () =>
+    envelope({
+      id: 7,
+      order_id: 99,
+      user_id: 1,
+      method: 'mock_card',
+      status: 'pending',
+      amount: 300000,
+      token: 'pay-token-1',
+      payment_url: '/api/payments/7/confirm?token=pay-token-1',
+      paid_at: null,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    }),
+  ),
+  http.post(apiUrl('/api/payments/:id/confirm'), ({ request }) => {
+    const token = new URL(request.url).searchParams.get('token');
+    if (token !== 'pay-token-1') {
+      return envelope(null);
+    }
+    return envelope({
+      id: 7,
+      order_id: 99,
+      user_id: 1,
+      method: 'mock_card',
+      status: 'paid',
+      amount: 300000,
+      token: '',
+      payment_url: '',
+      paid_at: new Date().toISOString(),
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    });
+  }),
+  http.post(apiUrl('/api/orders/:id/cancel'), () =>
+    envelope({ status: 'cancelled' }),
+  ),
+  http.post(apiUrl('/api/orders/:id/complete'), () =>
+    envelope({ status: 'completed' }),
+  ),
+  http.get(apiUrl('/api/orders/:id/shipment'), () =>
+    envelope({
+      id: 1,
+      order_id: 99,
+      courier: 'JNE',
+      service: 'REG',
+      tracking_number: 'TRK1',
+      status: 'shipped',
+      shipped_at: '2026-01-01T00:00:00Z',
+      delivered_at: null,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    }),
+  ),
+];
+
+export const notificationHandlers = [
+  http.get(apiUrl('/api/notifications'), () =>
+    envelope({ items: [], next_cursor: '', has_more: false, unread_count: 0 }),
+  ),
+  http.get(apiUrl('/api/notifications/unread-count'), () =>
+    envelope({ unread_count: 0 }),
+  ),
+  http.put(apiUrl('/api/notifications/:id/read'), () => envelope({})),
+  http.put(apiUrl('/api/notifications/read-all'), () => envelope({})),
+];
+
+export const wishlistHandlers = [
+  http.get(apiUrl('/api/wishlist'), () => listEnvelope([])),
+];

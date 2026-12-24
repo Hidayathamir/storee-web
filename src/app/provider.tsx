@@ -41,6 +41,7 @@ export const AppProvider = ({ children }: AppProviderProps) => {
                   <Spinner size="xl" />
                 </div>
               )}
+              renderError={() => <>{children}</>}
             >
               {children}
             </AuthLoader>
