@@ -95,8 +95,10 @@ test('buyer buys a product and seller sees variant manager', async ({
   await page.getByRole('button', { name: /log in/i }).click();
   await expect(page).toHaveURL(/\/(app|products)/, { timeout: 15_000 });
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem('storee_token')))
-    .not.toBeNull();
+    .poll(async () =>
+      (await page.context().cookies()).some((c) => c.name === 'access_token'),
+    )
+    .toBe(true);
 
   await page.goto('/');
   await page

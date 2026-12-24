@@ -11,7 +11,7 @@ import {
   useRemoveFromWishlist,
   useWishlistStatus,
 } from '@/features/wishlist/api/wishlist';
-import { getToken } from '@/lib/token';
+import { useUser } from '@/lib/auth';
 import { cn } from '@/utils/cn';
 import { formatPrice } from '@/utils/format';
 
@@ -23,7 +23,7 @@ const ProductDetailRoute = () => {
   const productQuery = useProduct({ id: productId });
   const [variantId, setVariantId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
-  const loggedIn = !!getToken();
+  const loggedIn = !!useUser().data;
   const addCart = useAddCartItem();
   const statusQuery = useWishlistStatus({
     productId,

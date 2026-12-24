@@ -75,6 +75,7 @@ export type ProductVariant = {
 
 export type Product = {
   id: number;
+  seller_id?: number;
   name: string;
   slug: string;
   description: string;
@@ -163,6 +164,7 @@ export type CreateAddressRequest = {
 
 export type OrderItem = {
   id: number;
+  seller_id?: number;
   order_id: number;
   variant_id: number;
   product_id: number;

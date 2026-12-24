@@ -14,6 +14,7 @@ import {
   useShipment,
 } from '@/features/orders/api/orders';
 import { ShipOrderForm } from '@/features/seller/components/ship-order-form';
+import { useUser } from '@/lib/auth';
 import { formatPrice } from '@/utils/format';
 
 import { orderStatusLabel } from './orders';
@@ -38,6 +39,11 @@ const OrderDetailRoute = () => {
 
   const order = orderQuery.data;
   const shipment = shipmentQuery.data;
+  const userQuery = useUser();
+  // The reason the ship form is gated by item seller_id is because the backend rejects shipment creation by non-owner buyers, so showing it to them only produces errors.
+  const isSellerOfOrder =
+    !!userQuery.data?.id &&
+    !!order?.items?.some((i) => i.seller_id === userQuery.data?.id);
 
   const handlePay = async () => {
     if (!order) return;
@@ -155,7 +161,9 @@ const OrderDetailRoute = () => {
             )}
           </section>
         )}
-        {order.status === 'paid' && <ShipOrderForm orderId={order.id} />}
+        {order.status === 'paid' && isSellerOfOrder && (
+          <ShipOrderForm orderId={order.id} />
+        )}
         {order.status === 'paid' && (
           <p className="text-sm text-gray-500">
             Paid — waiting for the seller to ship.

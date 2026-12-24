@@ -1,10 +1,10 @@
-import { getToken, setToken } from '@/lib/token';
+import { hasSession } from '@/lib/session';
 import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 import { LoginForm } from '../login-form';
 import { RegisterForm } from '../register-form';
 
-test('login with valid username/password calls onSuccess and stores token', async () => {
+test('login with valid username/password calls onSuccess and marks session', async () => {
   const onSuccess = vi.fn();
   await renderApp(<LoginForm onSuccess={onSuccess} />, { user: null });
 
@@ -13,7 +13,7 @@ test('login with valid username/password calls onSuccess and stores token', asyn
   await userEvent.click(screen.getByRole('button', { name: /log in/i }));
 
   await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
-  expect(getToken()).toBe('test-jwt-token');
+  expect(hasSession()).toBe(true);
 });
 
 test('login with wrong password does not call onSuccess', async () => {
@@ -60,6 +60,3 @@ test('register rejects short password client-side', async () => {
   await screen.findByText(/at least 12 characters/i);
   expect(onSuccess).not.toHaveBeenCalled();
 });
-
-// The reason this void statement exists is because setToken must stay referenced so the tree-shaken import stays honest.
-void setToken;

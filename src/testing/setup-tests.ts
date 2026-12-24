@@ -28,6 +28,7 @@ if (NativeRequest) {
 
 import '@testing-library/jest-dom/vitest';
 
+import { clearSession } from '@/lib/session';
 import { resetMockState } from '@/testing/mocks/handlers';
 import { server } from '@/testing/mocks/server';
 
@@ -52,6 +53,7 @@ beforeEach(() => {
 afterEach(() => {
   server.resetHandlers();
   resetMockState();
+  clearSession();
   try {
     window.localStorage.clear();
   } catch {

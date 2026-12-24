@@ -12,7 +12,7 @@ import {
   useSearchProducts,
 } from '@/features/products/api/get-products';
 import { ProductCard } from '@/features/products/components/product-card';
-import { getToken } from '@/lib/token';
+import { useUser } from '@/lib/auth';
 
 const Storefront = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -20,7 +20,7 @@ const Storefront = () => {
   const categoryIdParam = searchParams.get('category_id');
   const categoryId = categoryIdParam ? Number(categoryIdParam) : undefined;
   const [searchInput, setSearchInput] = useState(q);
-  const loggedIn = !!getToken();
+  const loggedIn = !!useUser().data;
 
   const categoriesQuery = useCategories({
     queryConfig: { enabled: loggedIn },

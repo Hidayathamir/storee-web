@@ -6,23 +6,28 @@ import { paths } from '@/config/paths';
 import { ListResponse, User, UserLoginResponse } from '@/types/api';
 
 import { apiGet, apiPost } from './api-client';
-import { clearToken, getToken, setToken } from './token';
+import { clearSession, markSession } from './session';
 
 const getUser = async (): Promise<User | null> => {
-  if (!getToken()) {
-    return null;
-  }
+  // The reason this always calls _current is because the HttpOnly cookie is invisible to JavaScript, so the server session check is the only source of truth.
   try {
-    return await apiGet<User>('/api/users/_current');
+    const user = await apiGet<User>('/api/users/_current');
+    markSession();
+    return user;
   } catch (e) {
-    // The reason only 401 clears the token is because a 500 or network error must not log the user out.
-    if ((e as { status?: number }).status === 401) clearToken();
+    // The reason only 401 clears the session flag is because a 500 or network error must not log the user out.
+    if ((e as { status?: number }).status === 401) clearSession();
     return null;
   }
 };
 
 const logout = async (): Promise<void> => {
-  clearToken();
+  try {
+    await apiPost('/api/users/_logout', {});
+  } catch {
+    // The reason logout failures are ignored here is because the cookie may already be gone, and local state must clear regardless.
+  }
+  clearSession();
 };
 
 export const loginInputSchema = z.object({
@@ -66,7 +71,7 @@ const authConfig = {
   userFn: getUser,
   loginFn: async (data: LoginInput) => {
     const response = await loginWithUsernameAndPassword(data);
-    setToken(response.token);
+    markSession();
     try {
       return await fetchCurrentUser();
     } catch {
@@ -79,7 +84,7 @@ const authConfig = {
       username: data.username,
       password: data.password,
     });
-    setToken(login.token);
+    markSession();
     try {
       return await fetchCurrentUser();
     } catch {

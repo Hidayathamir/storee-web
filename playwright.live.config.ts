@@ -1,14 +1,5 @@
 import { defineConfig } from '@playwright/test';
 
-/**
- * Live-backend e2e config. Separate from the default (mock-server) config so
- * `npm run test:e2e:live` never mixes MSW demo state with the real API.
- *
- * Prerequisites:
- * - Backend running: `make run-all` in ../storee (API http://localhost:23001)
- * - Frontend dev server started by webServer below, or reuse port 5173.
- * - System Chrome: set PW_CHROME_PATH, defaults to /usr/bin/google-chrome.
- */
 const API_URL = process.env.VITE_APP_API_URL ?? 'http://localhost:23001';
 const PORT = Number(process.env.E2E_PORT ?? 5173);
 
@@ -20,7 +11,8 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: [['list']],
   use: {
-    baseURL: `http://127.0.0.1:${PORT}`,
+    // The reason the base URL uses localhost is because the API URL also uses localhost, so the HttpOnly cookie is same-site and the browser sends it on XHR (127.0.0.1 vs localhost would be cross-site and SameSite=Lax would drop it).
+    baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
     launchOptions: process.env.PW_CHROME_PATH
       ? { executablePath: process.env.PW_CHROME_PATH, args: ['--no-sandbox'] }
@@ -28,8 +20,8 @@ export default defineConfig({
   },
   projects: [{ name: 'live-chromium', use: { browserName: 'chromium' } }],
   webServer: {
-    command: `npx vite --port ${PORT} --host 127.0.0.1`,
-    url: `http://127.0.0.1:${PORT}/`,
+    command: `npx vite --port ${PORT} --host localhost`,
+    url: `http://localhost:${PORT}/`,
     timeout: 60_000,
     reuseExistingServer: true,
     env: {

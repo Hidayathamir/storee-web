@@ -36,6 +36,7 @@ export const mockUser: User = {
 
 export const mockProduct: Product = {
   id: 1,
+  seller_id: 1,
   name: 'Widget',
   slug: 'widget',
   description: 'A test widget',

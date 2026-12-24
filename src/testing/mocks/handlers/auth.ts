@@ -42,11 +42,13 @@ export const authHandlers = [
 
   http.get(apiUrl('/api/users/_current'), ({ request }) => {
     const auth = request.headers.get('Authorization') ?? '';
-    if (!auth.includes('test-jwt-token')) {
-      return errorEnvelope('header auth not found', 401);
+    const cookie = request.headers.get('Cookie') ?? '';
+    if (!auth.includes('test-jwt-token') && !cookie.includes('access_token=')) {
+      return errorEnvelope('unauthorized', 401);
     }
     return envelope(mockUser);
   }),
+  http.post(apiUrl('/api/users/_logout'), () => envelope('logged out')),
 
   http.patch(apiUrl('/api/users/_current'), async ({ request }) => {
     const body = (await request.json()) as Partial<typeof mockUser>;

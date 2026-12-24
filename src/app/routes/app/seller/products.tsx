@@ -20,6 +20,7 @@ import {
   useUpdateVariant,
   useUploadProductImage,
 } from '@/features/seller/api/products';
+import { useUser } from '@/lib/auth';
 import type { Product, ProductVariant } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
 import { formatPrice } from '@/utils/format';
@@ -401,8 +402,12 @@ const ProductRow = ({ id }: { id: number }) => {
 };
 
 const SellerProductsRoute = () => {
+  const userQuery = useUser();
   const categoriesQuery = useCategories();
-  const productsQuery = useProducts({ params: { limit: 50 } });
+  const productsQuery = useProducts({
+    params: { limit: 50, seller_id: userQuery.data?.id },
+    queryConfig: { enabled: !!userQuery.data?.id },
+  });
   const createProduct = useCreateProduct();
   const reindex = useReindexProducts();
   const categories = flattenCategories(categoriesQuery.data ?? []);

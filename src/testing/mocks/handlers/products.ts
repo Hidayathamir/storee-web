@@ -10,7 +10,13 @@ export const resetProducts = () => {
 };
 
 export const productHandlers = [
-  http.get(apiUrl('/api/products'), () => listEnvelope([...productList])),
+  http.get(apiUrl('/api/products'), ({ request }) => {
+    const sellerId = new URL(request.url).searchParams.get('seller_id');
+    const items = sellerId
+      ? productList.filter((p) => p.seller_id === Number(sellerId))
+      : productList;
+    return listEnvelope([...items]);
+  }),
 
   http.get(apiUrl('/api/products/_search'), ({ request }) => {
     const q = new URL(request.url).searchParams.get('q') ?? '';

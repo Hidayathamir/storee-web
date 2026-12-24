@@ -1,7 +1,7 @@
 import { http } from 'msw';
 
 import { ProductReviews } from '@/features/products/components/product-reviews';
-import { setToken } from '@/lib/token';
+import { markSession } from '@/lib/session';
 import {
   apiUrl,
   envelope,
@@ -25,7 +25,10 @@ import OrderDetailRoute from '../app/store/order-detail';
 import OrdersRoute from '../app/store/orders';
 import VerifyEmailRoute from '../auth/verify-email';
 
-beforeEach(() => setToken('test-jwt-token'));
+beforeEach(() => {
+  document.cookie = 'access_token=test-jwt-token';
+  markSession();
+});
 
 const now = '2026-01-01T00:00:00Z';
 

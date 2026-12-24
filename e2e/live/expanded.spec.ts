@@ -140,8 +140,10 @@ async function loginUI(page: import('@playwright/test').Page) {
   }
   await expect(page).toHaveURL(/\/(app|products)/, { timeout: 15_000 });
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem('storee_token')))
-    .not.toBeNull();
+    .poll(async () =>
+      (await page.context().cookies()).some((c) => c.name === 'access_token'),
+    )
+    .toBe(true);
 }
 
 test('register via UI creates account', async ({ page }) => {
@@ -154,23 +156,19 @@ test('register via UI creates account', async ({ page }) => {
   await page.getByLabel(/password/i).fill(password);
   await page.getByRole('button', { name: /^register$/i }).click();
   // The reason this retries the submit once is because the backend rate-limits register with 429.
-  const registered = await page
-    .waitForFunction(
-      () => !!localStorage.getItem('storee_token'),
-      null,
-      { timeout: 8_000 },
-    )
-    .then(() => true)
-    .catch(() => false);
-  if (!registered) {
-    await page.waitForTimeout(3_000);
-    await page.getByRole('button', { name: /^register$/i }).click();
+  const hasCookie = async () =>
+    (await page.context().cookies()).some((c) => c.name === 'access_token');
+  let registered = false;
+  for (let attempt = 0; attempt < 4 && !registered; attempt++) {
+    registered = await page
+      .waitForTimeout(8_000)
+      .then(hasCookie)
+      .catch(() => false);
+    if (!registered) {
+      await page.getByRole('button', { name: /^register$/i }).click();
+    }
   }
-  await expect
-    .poll(() => page.evaluate(() => localStorage.getItem('storee_token')), {
-      timeout: 15_000,
-    })
-    .not.toBeNull();
+  await expect.poll(hasCookie, { timeout: 15_000 }).toBe(true);
 });
 
 test('search finds seeded product', async ({ page }) => {
@@ -327,15 +325,17 @@ test('cancel a pending order via UI', async ({ page }) => {
     token,
   );
 
-  // The reason this falls back to the seeded token after one login attempt is because the backend rate-limit window for _login lasts minutes, so UI login cannot succeed inside this test.
+  // The reason this falls back to the seeded cookie after one login attempt is because the backend rate-limit window for _login lasts minutes, so UI login cannot succeed inside this test, and the HttpOnly cookie cannot be set from page JavaScript.
   try {
     await loginUI(page);
   } catch {
-    await page.goto('/auth/login');
-    await page.evaluate(
-      (tok) => localStorage.setItem('storee_token', tok),
-      token,
-    );
+    await page.context().addCookies([
+      {
+        name: 'access_token',
+        value: token,
+        url: API,
+      },
+    ]);
   }
   await page.goto(`/app/orders/${order.id}`);
   await expect(

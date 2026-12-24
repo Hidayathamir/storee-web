@@ -1,5 +1,5 @@
 import { ShipOrderForm } from '@/features/seller/components/ship-order-form';
-import { setToken } from '@/lib/token';
+import { markSession } from '@/lib/session';
 import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 import SellerCategoriesRoute from '../categories';
@@ -7,7 +7,10 @@ import SellerFlashSalesRoute from '../flash-sales';
 import SellerProductsRoute from '../products';
 import SellerVouchersRoute from '../vouchers';
 
-beforeEach(() => setToken('test-jwt-token'));
+beforeEach(() => {
+  document.cookie = 'access_token=test-jwt-token';
+  markSession();
+});
 
 test('seller creates a product', async () => {
   await renderApp(<SellerProductsRoute />, { user: null });

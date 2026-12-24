@@ -4,7 +4,7 @@ import { useNotifications } from '@/components/ui/notifications';
 import { env } from '@/config/env';
 import { paths } from '@/config/paths';
 
-import { clearToken, getToken } from './token';
+import { clearSession, hasSession } from './session';
 
 export class ApiError extends Error {
   status?: number;
@@ -16,22 +16,18 @@ export class ApiError extends Error {
   }
 }
 
-function authRequestInterceptor(config: InternalAxiosRequestConfig) {
+export const api = Axios.create({
+  baseURL: env.API_URL,
+  // The reason credentials are sent is because the JWT lives in an HttpOnly cookie set by the backend, and CORS now allows credentialed requests from this origin.
+  withCredentials: true,
+});
+
+api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (config.headers) {
     config.headers.Accept = 'application/json';
   }
-  const token = getToken();
-  if (token && config.headers) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
   return config;
-}
-
-export const api = Axios.create({
-  baseURL: env.API_URL,
 });
-
-api.interceptors.request.use(authRequestInterceptor);
 api.interceptors.response.use(
   (response) => {
     const body = response.data;
@@ -58,8 +54,8 @@ api.interceptors.response.use(
     });
 
     // The reason auth endpoints skip the hard redirect is because a failed login has no valid token to clear, and redirecting would loop back to the login page the user is already on.
-    if (status === 401 && getToken() && !isAuthEndpoint) {
-      clearToken();
+    if (status === 401 && hasSession() && !isAuthEndpoint) {
+      clearSession();
       const redirectTo = window.location.pathname;
       if (!redirectTo.startsWith('/auth/login')) {
         window.location.href = paths.auth.login.getHref(redirectTo);

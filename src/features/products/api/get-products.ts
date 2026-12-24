@@ -8,7 +8,12 @@ import {
 import { apiGet } from '@/lib/api-client';
 import { ListResponse, Product } from '@/types/api';
 
-type ProductsParams = { category_id?: number; status?: string; limit?: number };
+type ProductsParams = {
+  category_id?: number;
+  seller_id?: number;
+  status?: string;
+  limit?: number;
+};
 
 export const getProducts = (
   params: ProductsParams & { cursor?: string } = {},
