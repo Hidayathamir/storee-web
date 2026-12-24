@@ -7,7 +7,28 @@ import {
 } from '@tanstack/react-query';
 
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api-client';
-import { ListResponse, ProductReview } from '@/types/api';
+import { ListResponse, ProductReview, ProductReviewSummary } from '@/types/api';
+
+export const getReviewSummary = (productId: number | string) =>
+  apiGet<ProductReviewSummary>(`/api/products/${productId}/reviews/summary`);
+
+export function useReviewSummary({
+  productId,
+  queryConfig,
+}: {
+  productId: number | string;
+  queryConfig?: Omit<
+    UseQueryOptions<ProductReviewSummary>,
+    'queryKey' | 'queryFn'
+  >;
+}) {
+  return useQuery({
+    queryKey: ['review-summary', productId],
+    queryFn: () => getReviewSummary(productId),
+    enabled: !!productId,
+    ...queryConfig,
+  });
+}
 
 export const getReviews = (
   productId: number | string,
@@ -53,6 +74,9 @@ export function useCreateReview({
     mutationFn: createReview,
     onSuccess: (_d, vars) => {
       queryClient.invalidateQueries({ queryKey: ['reviews', vars.productId] });
+      queryClient.invalidateQueries({
+        queryKey: ['review-summary', vars.productId],
+      });
       queryClient.invalidateQueries({ queryKey: ['product', vars.productId] });
     },
     ...mutationConfig,
@@ -84,6 +108,10 @@ export function useUpdateReview({
     mutationFn: updateReview,
     onSuccess: (_d, vars) => {
       queryClient.invalidateQueries({ queryKey: ['reviews', vars.productId] });
+      queryClient.invalidateQueries({
+        queryKey: ['review-summary', vars.productId],
+      });
+      queryClient.invalidateQueries({ queryKey: ['product', vars.productId] });
     },
     ...mutationConfig,
   });
@@ -105,6 +133,10 @@ export function useDeleteReview({
     mutationFn: deleteReview,
     onSuccess: (_d, vars) => {
       queryClient.invalidateQueries({ queryKey: ['reviews', vars.productId] });
+      queryClient.invalidateQueries({
+        queryKey: ['review-summary', vars.productId],
+      });
+      queryClient.invalidateQueries({ queryKey: ['product', vars.productId] });
     },
     ...mutationConfig,
   });

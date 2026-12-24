@@ -9,6 +9,7 @@ import { useUser } from '@/lib/auth';
 import {
   useCreateReview,
   useDeleteReview,
+  useReviewSummary,
   useReviews,
   useUpdateReview,
 } from '../api/reviews';
@@ -22,6 +23,7 @@ export const ProductReviews = ({ productId }: { productId: number }) => {
   const user = useUser();
   const currentUserId = user.data?.id;
   const reviewsQuery = useReviews({ productId });
+  const summaryQuery = useReviewSummary({ productId });
   const createReview = useCreateReview();
   const updateReview = useUpdateReview();
   const deleteReview = useDeleteReview();
@@ -29,6 +31,12 @@ export const ProductReviews = ({ productId }: { productId: number }) => {
   return (
     <section className="mt-10 space-y-4">
       <h2 className="text-lg font-semibold">Reviews</h2>
+      {summaryQuery.data && (
+        <p className="text-sm text-gray-600">
+          Average rating: {summaryQuery.data.average_rating.toFixed(1)} ·{' '}
+          {summaryQuery.data.review_count} review(s)
+        </p>
+      )}
 
       {user.data ? (
         <Form

@@ -213,6 +213,13 @@ test('product reviews list, create, save, and delete', async () => {
         },
       ]),
     ),
+    http.get(apiUrl('/api/products/:id/reviews/summary'), ({ params }) =>
+      envelope({
+        product_id: Number(params.id),
+        average_rating: 4.5,
+        review_count: 3,
+      }),
+    ),
     http.post(apiUrl('/api/products/:id/reviews'), async ({ request }) => {
       const body = (await request.json()) as Record<string, unknown>;
       return envelope({
@@ -247,6 +254,8 @@ test('product reviews list, create, save, and delete', async () => {
   await renderApp(<ProductReviews productId={1} />, { user: null });
 
   expect(await screen.findByText(/Great widget/)).toBeInTheDocument();
+  expect(await screen.findByText(/average rating: 4\.5/i)).toBeInTheDocument();
+  expect(screen.getByText(/3 review\(s\)/i)).toBeInTheDocument();
 
   await userEvent.type(screen.getByLabelText(/rating/i), '4');
   await userEvent.type(screen.getByLabelText(/review \(optional\)/i), 'Solid');

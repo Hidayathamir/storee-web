@@ -236,9 +236,9 @@ export type ProductReview = {
 };
 
 export type ProductReviewSummary = {
+  product_id: number;
   average_rating: number;
   review_count: number;
-  [key: string]: unknown;
 };
 
 export type WishlistItem = {
