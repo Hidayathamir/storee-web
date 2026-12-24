@@ -1,40 +1,33 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
+/blob-report/
+/coverage
 # dependencies
+/dist
+dist/
+.DS_Store
+/e2e/.auth/
+.env
+.env.development.local
+.env.local
+.env.production.local
+.env.test.local
+# local
+migration-storybook.log
+# misc
+mocked-db.json
 /node_modules
+node_modules/
+npm-debug.log*
+/playwright/.cache/
+/playwright-report/
 /.pnp
 .pnp.js
-
-# testing
-/coverage
-/test-results/
-/playwright-report/
-/blob-report/
-/playwright/.cache/
-/e2e/.auth/
-
+# production
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 # storybook
-migration-storybook.log
 storybook.log
 storybook-static
-
-
-# production
-/dist
-
-# misc
-.DS_Store
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-npm-debug.log*
+# testing
+/test-results/
 yarn-debug.log*
 yarn-error.log*
-
-
-# local
-mocked-db.json
-

@@ -1,3 +1,11 @@
+# storee-web
+
+Frontend repo for backend at `../storee`. Based on bulletproof-react `apps/react-vite` (MIT).
+Keep upstream rules below. Demo domain (teams/discussions/comments) is sample code to replace, not extend.
+API base URL: `VITE_APP_API_URL` (default `http://localhost:23001`).
+
+---
+
 # AGENTS.md
 
 ## Project Overview

@@ -1,30 +1,27 @@
-# React Vite Application
+# storee-web
 
-## Get Started
+Frontend for storee backend (`../storee`). Separate repo.
 
-Prerequisites:
+Built from [bulletproof-react](https://github.com/alan2207/bulletproof-react) `apps/react-vite` (MIT, see `LICENSE`).
+Next.js variants removed. Git history reset.
 
-- Node 20+
-- Yarn 1.22+
+## Rules for AI / contributors
+Read `AGENTS.md` first. Copy existing feature patterns. Do not invent new structure.
 
-To set up the app execute the following commands.
+## Stack
+React 18 + Vite + TypeScript (strict) + Tailwind + TanStack Query + React Router + React Hook Form + Zod.
 
+## Run
+Requires Node 20-26 (see `.nvmrc` = 22).
 ```bash
-git clone https://github.com/alan2207/bulletproof-react.git
-cd bulletproof-react
-cd apps/react-vite
-cp .env.example .env
-yarn install
+cp .env.example .env   # VITE_APP_API_URL=http://localhost:23001 (storee backend)
+npm install
+npm run dev
 ```
 
-##### `yarn dev`
-
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
-
-##### `yarn build`
-
-Builds the app for production to the `dist` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-See the section about [deployment](https://vitejs.dev/guide/static-deploy) for more information.
+## Verify
+```bash
+npm run check-types && npm run lint && npm run build
+npm test   # vitest run; on Node 26 prefix NODE_OPTIONS=--localstorage-file=/tmp/ls.json
+```
+Demo features (teams/discussions/comments/users) are upstream samples — replace per feature, keep structure.

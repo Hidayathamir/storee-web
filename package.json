@@ -1,5 +1,5 @@
 {
-  "name": "bulletproof-react-vite",
+  "name": "storee-web",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -119,5 +119,14 @@
       "yarn lint",
       "bash -c 'yarn check-types'"
     ]
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "esbuild@0.21.5": true,
+    "msw@2.15.0": true
+  },
+  "description": "Storee frontend \u2014 React/Vite/TypeScript. Based on bulletproof-react (MIT), see LICENSE.",
+  "engines": {
+    "node": ">=20 <27"
   }
 }
