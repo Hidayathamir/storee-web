@@ -125,8 +125,21 @@ test('buyer buys a product and seller sees variant manager', async ({
   await expect(page).toHaveURL(/\/app\/orders\/\d+$/);
   await expect(page.getByText(/paid/i).first()).toBeVisible();
 
-  // Seller tools: variant manager renders for the seeded product.
+  // Seller tools: edit the seeded product, then check variant manager.
   await page.goto('/app/seller/products');
+  await expect(
+    page.getByText(new RegExp(`Widget ${suffix}`)).first(),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: /edit product/i })
+    .first()
+    .click();
+  const nameInput = page.getByLabel(/product name/i);
+  await expect(nameInput).toBeVisible();
+  await nameInput.fill(`Widget ${suffix} edited`);
+  await page.getByRole('button', { name: /save product/i }).click();
+  await expect(page.getByText(`Widget ${suffix} edited`)).toBeVisible();
+
   await expect(
     page.getByRole('button', { name: /add variant/i }).first(),
   ).toBeVisible();
