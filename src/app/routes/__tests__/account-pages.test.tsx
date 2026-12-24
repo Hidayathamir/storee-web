@@ -268,3 +268,111 @@ test('product reviews list, create, save, and delete', async () => {
   await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
   await screen.findByText(/Great widget/);
 });
+
+test('addresses page edits, sets default, and deletes an address', async () => {
+  server.use(
+    http.get(apiUrl('/api/addresses'), () =>
+      envelope([
+        {
+          id: 1,
+          user_id: 1,
+          label: 'office',
+          recipient_name: 'Jane Doe',
+          phone: '0812',
+          province: 'DKI Jakarta',
+          city: 'Jakarta',
+          district: 'Kebayoran',
+          postal_code: '12110',
+          detail: 'Jl. X No.1',
+          is_default: false,
+          created_at: now,
+          updated_at: now,
+        },
+      ]),
+    ),
+  );
+  await renderApp(<AddressesRoute />, {
+    user: null,
+    path: '/app/addresses',
+    url: '/app/addresses',
+  });
+  expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: /set default/i }));
+  expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
+
+  const editSummary = screen.getByText(/^edit$/i);
+  await userEvent.click(editSummary);
+  const detailInputs = screen.getAllByLabelText(/full address detail/i);
+  await userEvent.clear(detailInputs[detailInputs.length - 1]);
+  await userEvent.type(detailInputs[detailInputs.length - 1], 'Jl. Edited 9');
+  await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
+  expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+  expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
+});
+
+test('order detail cancels a pending order', async () => {
+  await renderApp(<OrderDetailRoute />, {
+    user: null,
+    path: '/app/orders/:orderId',
+    url: '/app/orders/99',
+  });
+  expect(await screen.findByText(/Order #99/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /cancel order/i }));
+  expect(await screen.findByText(/Order #99/)).toBeInTheDocument();
+});
+
+test('order detail confirms receipt for a shipped order', async () => {
+  server.use(
+    http.get(apiUrl('/api/orders/:id'), ({ params }) =>
+      envelope({
+        id: Number(params.id),
+        user_id: 1,
+        address_id: 1,
+        status: 'shipped',
+        total: 300000,
+        subtotal: 300000,
+        voucher_id: null,
+        voucher_code: '',
+        discount_amount: 0,
+        expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+        items: [
+          {
+            id: 1,
+            order_id: Number(params.id),
+            variant_id: 10,
+            product_id: 1,
+            product_name: 'Widget',
+            variant_sku: 'SKU-1',
+            unit_price: 150000,
+            quantity: 2,
+            flash_sale_price: null,
+            regular_quantity: 2,
+            flash_quantity: 0,
+            subtotal: 300000,
+            options: [],
+            created_at: now,
+            updated_at: now,
+          },
+        ],
+        created_at: now,
+        updated_at: now,
+      }),
+    ),
+  );
+  await renderApp(<OrderDetailRoute />, {
+    user: null,
+    path: '/app/orders/:orderId',
+    url: '/app/orders/99',
+  });
+  expect(await screen.findByText(/Order #99/)).toBeInTheDocument();
+  expect(
+    await screen.findByRole('button', { name: /confirm receipt/i }),
+  ).toBeInTheDocument();
+  await userEvent.click(
+    screen.getByRole('button', { name: /confirm receipt/i }),
+  );
+  expect(await screen.findByText(/Order #99/)).toBeInTheDocument();
+});

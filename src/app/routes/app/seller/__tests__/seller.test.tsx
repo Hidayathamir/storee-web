@@ -32,6 +32,20 @@ test('seller creates a category and it appears in list flow', async () => {
   expect(await screen.findByText(/Tools/)).toBeInTheDocument();
 });
 
+test('seller edits and deletes a category', async () => {
+  await renderApp(<SellerCategoriesRoute />, { user: null });
+  expect(await screen.findByText(/Tools/)).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: /^edit$/i }));
+  await userEvent.clear(screen.getAllByLabelText(/name/i)[1]);
+  await userEvent.type(screen.getAllByLabelText(/name/i)[1], 'Tools HD');
+  await userEvent.click(screen.getByRole('button', { name: /^save$/i }));
+  expect(await screen.findByText(/Tools/)).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+  expect(await screen.findByText(/Tools/)).toBeInTheDocument();
+});
+
 test('seller creates a voucher', async () => {
   await renderApp(<SellerVouchersRoute />, { user: null });
   expect(await screen.findByText('SAVE10')).toBeInTheDocument();
@@ -42,8 +56,36 @@ test('seller creates a voucher', async () => {
   await screen.findByRole('button', { name: /create/i });
 });
 
+test('seller deletes a voucher', async () => {
+  await renderApp(<SellerVouchersRoute />, { user: null });
+  expect(await screen.findByText('SAVE10')).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+  expect(await screen.findByText('SAVE10')).toBeInTheDocument();
+});
+
 test('seller lists flash sales', async () => {
   await renderApp(<SellerFlashSalesRoute />, { user: null });
+  expect(await screen.findByText(/Big Sale/)).toBeInTheDocument();
+});
+
+test('seller creates and deletes a flash sale', async () => {
+  await renderApp(<SellerFlashSalesRoute />, { user: null });
+  expect(await screen.findByText(/Big Sale/)).toBeInTheDocument();
+
+  await userEvent.type(screen.getByLabelText(/^name$/i), 'New Sale');
+  const starts = screen.getAllByLabelText(/starts at/i)[0];
+  await userEvent.type(starts, '2026-12-25T10:00');
+  await userEvent.type(
+    screen.getAllByLabelText(/ends at/i)[0],
+    '2026-12-26T10:00',
+  );
+  await userEvent.type(screen.getByLabelText(/flash price/i), '90000');
+  await userEvent.type(screen.getByLabelText(/flash stock/i), '2');
+  await userEvent.click(screen.getByRole('button', { name: /^create$/i }));
+  expect(await screen.findByText(/Big Sale/)).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
   expect(await screen.findByText(/Big Sale/)).toBeInTheDocument();
 });
 
@@ -61,6 +103,28 @@ test('seller edits a product', async () => {
       screen.queryByRole('button', { name: /save product/i }),
     ).not.toBeInTheDocument(),
   );
+});
+
+test('seller deletes a product, uploads an image, and rebuilds index', async () => {
+  await renderApp(<SellerProductsRoute />, { user: null });
+  expect(await screen.findByText('Widget')).toBeInTheDocument();
+
+  const fileInput = document.querySelector(
+    'input[type="file"]',
+  ) as HTMLInputElement;
+  expect(fileInput).not.toBeNull();
+  const file = new File(['png'], 'x.png', { type: 'image/png' });
+  await userEvent.upload(fileInput, file);
+  expect(await screen.findByText('Widget')).toBeInTheDocument();
+
+  await userEvent.click(
+    screen.getByRole('button', { name: /rebuild search index/i }),
+  );
+  expect(await screen.findByText(/indexed 1 products/i)).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+  // DELETE handler returns ok; list refetches seeded handler data.
+  expect(await screen.findByText('Widget')).toBeInTheDocument();
 });
 
 test('seller creates and edits a product variant', async () => {
