@@ -12,6 +12,7 @@ import {
   useVouchers,
 } from '@/features/vouchers/api/vouchers';
 import type { Voucher } from '@/types/api';
+import { confirmDelete } from '@/utils/confirm-delete';
 import { formatPrice } from '@/utils/format';
 
 const toLocalInput = (iso: string) => {
@@ -140,7 +141,7 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
           size="sm"
           variant="destructive"
           isLoading={deleteVoucher.isPending}
-          onClick={() => deleteVoucher.mutate(voucher.id)}
+          onClick={confirmDelete(() => deleteVoucher.mutate(voucher.id))}
         >
           Delete
         </Button>
@@ -149,14 +150,19 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
   );
 };
 
-const voucherSchema = z.object({
-  code: z.string().min(1, 'Required').max(100),
-  discount_type: z.enum(['amount', 'percent']),
-  discount_value: z.coerce.number().min(0),
-  min_spend: z.coerce.number().min(0).optional(),
-  usage_limit: z.coerce.number().min(0).optional(),
-  expires_at: z.string().min(1, 'Required'),
-});
+const voucherSchema = z
+  .object({
+    code: z.string().min(1, 'Required').max(100),
+    discount_type: z.enum(['amount', 'percent']),
+    discount_value: z.coerce.number().min(1).int(),
+    min_spend: z.coerce.number().min(0).int().optional(),
+    usage_limit: z.coerce.number().min(0).int().optional(),
+    expires_at: z.string().min(1, 'Required'),
+  })
+  .refine((v) => v.discount_type !== 'percent' || v.discount_value <= 100, {
+    message: 'Percent discount must be at most 100',
+    path: ['discount_value'],
+  });
 
 const SellerVouchersRoute = () => {
   const vouchersQuery = useVouchers();

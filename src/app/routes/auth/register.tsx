@@ -4,21 +4,31 @@ import { AuthLayout } from '@/components/layouts/auth-layout';
 import { paths } from '@/config/paths';
 import { RegisterForm } from '@/features/auth/components/register-form';
 
+const safeRedirect = (raw: string | null) => {
+  // The reason the redirect target is validated here is because an unvalidated ?redirectTo= would allow open-redirect to external sites.
+  if (
+    raw &&
+    raw.startsWith('/') &&
+    !raw.startsWith('//') &&
+    !raw.startsWith('/\\')
+  ) {
+    return raw;
+  }
+  return paths.products.getHref();
+};
+
 const RegisterRoute = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const redirectTo = searchParams.get('redirectTo');
+  const redirectTo = safeRedirect(searchParams.get('redirectTo'));
 
   return (
     <AuthLayout title="Register your account">
       <RegisterForm
         onSuccess={() => {
-          navigate(
-            `${redirectTo ? `${redirectTo}` : paths.products.getHref()}`,
-            {
-              replace: true,
-            },
-          );
+          navigate(redirectTo, {
+            replace: true,
+          });
         }}
       />
     </AuthLayout>

@@ -21,6 +21,7 @@ import {
   useUploadProductImage,
 } from '@/features/seller/api/products';
 import type { Product, ProductVariant } from '@/types/api';
+import { confirmDelete } from '@/utils/confirm-delete';
 import { formatPrice } from '@/utils/format';
 
 const productSchema = z.object({
@@ -33,10 +34,11 @@ const productSchema = z.object({
 
 const variantSchema = z.object({
   sku: z.string().min(1, 'Required').max(100),
-  price: z.coerce.number().min(0),
-  stock: z.coerce.number().min(0),
+  price: z.coerce.number().min(0).int(),
+  stock: z.coerce.number().min(0).int(),
   option_name: z.string().max(50).optional(),
   option_value: z.string().max(50).optional(),
+  extra_options: z.string().optional(),
 });
 
 const VariantRow = ({ variant }: { variant: ProductVariant }) => {
@@ -55,6 +57,7 @@ const VariantRow = ({ variant }: { variant: ProductVariant }) => {
               stock: variant.stock,
               option_name: variant.options[0]?.name ?? '',
               option_value: variant.options[0]?.value ?? '',
+              extra_options: JSON.stringify(variant.options.slice(1)),
             },
           }}
           onSubmit={(v) =>
@@ -65,10 +68,20 @@ const VariantRow = ({ variant }: { variant: ProductVariant }) => {
                   sku: v.sku,
                   price: Number(v.price),
                   stock: Number(v.stock),
-                  options:
-                    v.option_name && v.option_value
+                  options: [
+                    ...(v.option_name && v.option_value
                       ? [{ name: v.option_name, value: v.option_value }]
-                      : [],
+                      : []),
+                    // The reason extra options round-trip as JSON here is because the edit form only exposes one name/value pair, so the rest must be preserved verbatim instead of dropped.
+                    ...((() => {
+                      try {
+                        const parsed = JSON.parse(v.extra_options ?? '[]');
+                        return Array.isArray(parsed) ? parsed : [];
+                      } catch {
+                        return [];
+                      }
+                    })() as { name: string; value: string }[]),
+                  ],
                 },
               },
               { onSuccess: () => setEditing(false) },
@@ -143,7 +156,7 @@ const VariantRow = ({ variant }: { variant: ProductVariant }) => {
         size="sm"
         variant="destructive"
         isLoading={deleteVariant.isPending}
-        onClick={() => deleteVariant.mutate(variant.id)}
+        onClick={confirmDelete(() => deleteVariant.mutate(variant.id))}
       >
         Delete variant
       </Button>
@@ -378,7 +391,7 @@ const ProductRow = ({ id }: { id: number }) => {
         size="sm"
         variant="destructive"
         isLoading={deleteProduct.isPending}
-        onClick={() => deleteProduct.mutate(product.id)}
+        onClick={confirmDelete(() => deleteProduct.mutate(product.id))}
       >
         Delete
       </Button>

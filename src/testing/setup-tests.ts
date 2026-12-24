@@ -43,6 +43,8 @@ beforeEach(() => {
   }));
 
   vi.stubGlobal('ResizeObserver', ResizeObserverMock);
+  // The reason confirm is stubbed true is because jsdom confirm returns false by default, which would block every delete click in tests.
+  vi.stubGlobal('confirm', () => true);
 
   window.btoa = (str: string) => Buffer.from(str, 'binary').toString('base64');
   window.atob = (str: string) => Buffer.from(str, 'base64').toString('binary');

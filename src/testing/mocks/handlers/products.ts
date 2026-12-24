@@ -1,4 +1,4 @@
-import { http } from 'msw';
+import { HttpResponse, http } from 'msw';
 
 import { apiUrl, envelope, listEnvelope, mockProduct } from './shared';
 
@@ -20,7 +20,21 @@ export const productHandlers = [
     return envelope({ items, total: items.length, limit: 24, offset: 0 });
   }),
 
-  http.get(apiUrl('/api/products/:id'), () => envelope(mockProduct)),
+  http.get(apiUrl('/api/products/:id'), ({ params }) => {
+    const product = productList.find((p) => p.id === Number(params.id));
+    if (!product) {
+      return HttpResponse.json(
+        {
+          data: null,
+          paging: null,
+          error_message: 'product not found',
+          error_detail: 'product not found',
+        },
+        { status: 404 },
+      );
+    }
+    return envelope(product);
+  }),
 
   http.get(apiUrl('/api/products/:id/reviews'), () => listEnvelope([])),
   http.get(apiUrl('/api/products/:id/reviews/summary'), ({ params }) =>

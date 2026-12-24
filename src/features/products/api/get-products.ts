@@ -70,11 +70,27 @@ export function useSearchProducts({
   queryConfig,
 }: {
   params: { q?: string; category_id?: number; limit?: number; offset?: number };
-  queryConfig?: Omit<UseQueryOptions<SearchResult>, 'queryKey' | 'queryFn'>;
+  queryConfig?: Omit<
+    UseInfiniteQueryOptions<
+      SearchResult,
+      Error,
+      import('@tanstack/react-query').InfiniteData<SearchResult, number>,
+      readonly unknown[],
+      number
+    >,
+    'queryKey' | 'queryFn' | 'initialPageParam' | 'getNextPageParam'
+  >;
 }) {
-  return useQuery({
+  const limit = params.limit ?? 24;
+  return useInfiniteQuery({
     queryKey: ['products-search', params],
-    queryFn: () => searchProducts(params),
+    queryFn: ({ pageParam }) =>
+      searchProducts({ ...params, limit, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const fetched = pages.reduce((n, p) => n + p.items.length, 0);
+      return fetched < last.total ? fetched : undefined;
+    },
     ...queryConfig,
   });
 }

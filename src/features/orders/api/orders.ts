@@ -1,7 +1,9 @@
 import {
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
+  UseInfiniteQueryOptions,
   UseMutationOptions,
   UseQueryOptions,
 } from '@tanstack/react-query';
@@ -15,13 +17,22 @@ export function useOrders({
   queryConfig,
 }: {
   queryConfig?: Omit<
-    UseQueryOptions<ListResponse<Order>>,
-    'queryKey' | 'queryFn'
+    UseInfiniteQueryOptions<
+      ListResponse<Order>,
+      Error,
+      import('@tanstack/react-query').InfiniteData<ListResponse<Order>, string>,
+      string[],
+      string
+    >,
+    'queryKey' | 'queryFn' | 'initialPageParam' | 'getNextPageParam'
   >;
 } = {}) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ['orders'],
-    queryFn: () => getOrders({ limit: 50 }),
+    queryFn: ({ pageParam }) =>
+      getOrders({ limit: 50, cursor: pageParam || undefined }),
+    initialPageParam: '',
+    getNextPageParam: (last) => (last.has_more ? last.next_cursor : undefined),
     ...queryConfig,
   });
 }

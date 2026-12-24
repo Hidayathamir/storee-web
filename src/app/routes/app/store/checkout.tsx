@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
 
@@ -44,11 +44,17 @@ const CheckoutRoute = () => {
     null,
   );
   const [voucherCode, setVoucherCode] = useState('');
+  const [debouncedVoucher, setDebouncedVoucher] = useState('');
+  // The reason the voucher code is debounced is because firing preview on every keystroke hits the backend with invalid partial codes and spams error toasts.
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedVoucher(voucherCode), 500);
+    return () => clearTimeout(t);
+  }, [voucherCode]);
   const [paying, setPaying] = useState(false);
   const [showAddressForm, setShowAddressForm] = useState(false);
 
   const previewQuery = useCartPreview({
-    voucherCode: voucherCode || undefined,
+    voucherCode: debouncedVoucher || undefined,
   });
 
   const addresses = addressesQuery.data ?? [];
@@ -74,12 +80,18 @@ const CheckoutRoute = () => {
       });
       if (payment.token) {
         await confirmPayment({ id: payment.id, token: payment.token });
+        notify({
+          type: 'success',
+          title: 'Order placed',
+          message: 'Payment confirmed.',
+        });
+      } else {
+        notify({
+          type: 'success',
+          title: 'Order placed',
+          message: 'Order created. Payment pending.',
+        });
       }
-      notify({
-        type: 'success',
-        title: 'Order placed',
-        message: 'Payment confirmed.',
-      });
       navigate(paths.app.order.getHref(order.id));
     } catch {
       // The reason this catch navigates on is because api-client already showed the error toast and the order may exist as pending_payment.
@@ -276,7 +288,7 @@ const CheckoutRoute = () => {
           <Button
             className="mt-4 w-full"
             isLoading={paying}
-            disabled={!cartQuery.data?.items.length || !effectiveAddressId}
+            disabled={!cartQuery.data?.items.length}
             onClick={handlePlaceOrder}
           >
             Place order & pay

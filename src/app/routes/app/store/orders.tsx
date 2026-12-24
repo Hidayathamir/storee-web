@@ -19,7 +19,7 @@ export const orderStatusLabel = (status: string) =>
 
 const OrdersRoute = () => {
   const ordersQuery = useOrders();
-  const orders = ordersQuery.data?.items ?? [];
+  const orders = ordersQuery.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
     <ContentLayout title="Orders">
@@ -36,7 +36,7 @@ const OrdersRoute = () => {
           </Link>
         </div>
       )}
-      <div className="space-y-3">
+      <div className="flex flex-col gap-3">
         {orders.map((o) => (
           <Link
             key={o.id}
@@ -57,6 +57,18 @@ const OrdersRoute = () => {
           </Link>
         ))}
       </div>
+      {ordersQuery.hasNextPage && (
+        <div className="mt-6 text-center">
+          <button
+            type="button"
+            className="rounded-md border px-4 py-2 text-sm"
+            disabled={ordersQuery.isFetchingNextPage}
+            onClick={() => ordersQuery.fetchNextPage()}
+          >
+            {ordersQuery.isFetchingNextPage ? 'Loading…' : 'Load more'}
+          </button>
+        </div>
+      )}
     </ContentLayout>
   );
 };

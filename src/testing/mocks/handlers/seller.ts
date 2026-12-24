@@ -1,5 +1,6 @@
 import { http } from 'msw';
 
+import { markShipped } from './cart-orders';
 import {
   apiUrl,
   envelope,
@@ -95,7 +96,10 @@ export const sellerHandlers = [
       id: Number(params.id),
       name: String(body.name ?? ''),
       slug: String(body.slug ?? ''),
-      parent_id: null,
+      parent_id:
+        body.parent_id === undefined || body.parent_id === null
+          ? null
+          : Number(body.parent_id),
       children: [],
       created_at: '2026-01-01T00:00:00Z',
       updated_at: '2026-01-01T00:00:00Z',
@@ -114,6 +118,7 @@ export const sellerHandlers = [
     apiUrl('/api/orders/:id/shipments'),
     async ({ request, params }) => {
       const body = (await request.json()) as Record<string, unknown>;
+      markShipped();
       return envelope({
         id: 1,
         order_id: Number(params.id),

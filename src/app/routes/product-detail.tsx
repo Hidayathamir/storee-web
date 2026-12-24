@@ -125,10 +125,16 @@ const ProductDetailRoute = () => {
               id="qty"
               type="number"
               min={1}
+              max={selectedVariant?.stock || undefined}
               value={quantity}
-              onChange={(e) =>
-                setQuantity(Math.max(1, Number(e.target.value) || 1))
-              }
+              onChange={(e) => {
+                const next = Math.max(1, Number(e.target.value) || 1);
+                setQuantity(
+                  selectedVariant
+                    ? Math.min(next, Math.max(1, selectedVariant.stock))
+                    : next,
+                );
+              }}
               className="w-20 rounded border px-2 py-1 text-sm"
             />
           </div>
@@ -137,7 +143,7 @@ const ProductDetailRoute = () => {
             <Button
               onClick={handleAddToCart}
               isLoading={addCart.isPending}
-              disabled={!selectedVariant}
+              disabled={!selectedVariant || selectedVariant.stock === 0}
             >
               Add to cart
             </Button>

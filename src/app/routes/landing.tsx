@@ -38,9 +38,9 @@ const Storefront = () => {
 
   const active = q ? searchQuery : productsQuery;
   const items = q
-    ? (searchQuery.data?.items ?? [])
+    ? (searchQuery.data?.pages.flatMap((p) => p.items) ?? [])
     : (productsQuery.data?.pages.flatMap((p) => p.items) ?? []);
-  const hasMore = !q ? !!productsQuery.hasNextPage : false;
+  const hasMore = q ? !!searchQuery.hasNextPage : !!productsQuery.hasNextPage;
 
   const applySearch = () => {
     const next = new URLSearchParams(searchParams);
@@ -154,8 +154,14 @@ const Storefront = () => {
         <div className="mt-6 text-center">
           <Button
             variant="outline"
-            isLoading={productsQuery.isFetchingNextPage}
-            onClick={() => productsQuery.fetchNextPage()}
+            isLoading={
+              q
+                ? searchQuery.isFetchingNextPage
+                : productsQuery.isFetchingNextPage
+            }
+            onClick={() =>
+              q ? searchQuery.fetchNextPage() : productsQuery.fetchNextPage()
+            }
           >
             Load more
           </Button>

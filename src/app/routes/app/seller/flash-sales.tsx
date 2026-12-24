@@ -13,6 +13,7 @@ import {
 } from '@/features/flash-sales/api/flash-sales';
 import { useProducts } from '@/features/products/api/get-products';
 import type { FlashSale } from '@/types/api';
+import { confirmDelete } from '@/utils/confirm-delete';
 
 const toLocalInput = (iso: string) => {
   const d = new Date(iso);
@@ -106,7 +107,7 @@ const FlashSaleRow = ({ sale }: { sale: FlashSale }) => {
           size="sm"
           variant="destructive"
           isLoading={deleteSale.isPending}
-          onClick={() => deleteSale.mutate(sale.id)}
+          onClick={confirmDelete(() => deleteSale.mutate(sale.id))}
         >
           Delete
         </Button>
@@ -119,9 +120,9 @@ const flashSaleSchema = z.object({
   name: z.string().min(1, 'Required').max(255),
   starts_at: z.string().min(1, 'Required'),
   ends_at: z.string().min(1, 'Required'),
-  variant_id: z.coerce.number(),
-  flash_price: z.coerce.number().min(0),
-  flash_stock: z.coerce.number().min(0),
+  variant_id: z.coerce.number().int(),
+  flash_price: z.coerce.number().min(0).int(),
+  flash_stock: z.coerce.number().min(0).int(),
 });
 
 const SellerFlashSalesRoute = () => {

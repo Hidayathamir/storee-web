@@ -14,6 +14,7 @@ import {
   useDeleteCategory,
   useUpdateCategory,
 } from '@/features/seller/api/categories';
+import { confirmDelete } from '@/utils/confirm-delete';
 
 const categorySchema = z.object({
   name: z.string().min(1, 'Required').max(100),
@@ -96,7 +97,7 @@ const SellerCategoriesRoute = () => {
                     size="sm"
                     variant="destructive"
                     isLoading={deleteCategory.isPending}
-                    onClick={() => deleteCategory.mutate(c.id)}
+                    onClick={confirmDelete(() => deleteCategory.mutate(c.id))}
                   >
                     Delete
                   </Button>
@@ -137,6 +138,12 @@ const SellerCategoriesRoute = () => {
                         label="Slug"
                         registration={register('slug')}
                         error={formState.errors['slug']}
+                      />
+                      <Input
+                        label="Parent ID"
+                        type="number"
+                        registration={register('parent_id')}
+                        error={formState.errors['parent_id']}
                       />
                       <Button
                         type="submit"

@@ -14,8 +14,9 @@ const getUser = async (): Promise<User | null> => {
   }
   try {
     return await apiGet<User>('/api/users/_current');
-  } catch {
-    clearToken();
+  } catch (e) {
+    // The reason only 401 clears the token is because a 500 or network error must not log the user out.
+    if ((e as { status?: number }).status === 401) clearToken();
     return null;
   }
 };
@@ -47,6 +48,8 @@ export type RegisterInput = z.infer<typeof registerInputSchema>;
 const registerWithEmailAndPassword = (data: RegisterInput): Promise<User> =>
   apiPost('/api/users', data);
 
+const fetchCurrentUser = () => apiGet<User>('/api/users/_current');
+
 const toUser = (login: UserLoginResponse): User => ({
   id: login.id,
   username: login.username,
@@ -64,7 +67,11 @@ const authConfig = {
   loginFn: async (data: LoginInput) => {
     const response = await loginWithUsernameAndPassword(data);
     setToken(response.token);
-    return toUser(response);
+    try {
+      return await fetchCurrentUser();
+    } catch {
+      return toUser(response);
+    }
   },
   registerFn: async (data: RegisterInput) => {
     await registerWithEmailAndPassword(data);
@@ -73,7 +80,11 @@ const authConfig = {
       password: data.password,
     });
     setToken(login.token);
-    return toUser(login);
+    try {
+      return await fetchCurrentUser();
+    } catch {
+      return toUser(login);
+    }
   },
   logoutFn: logout,
 };
@@ -84,6 +95,10 @@ export const { useUser, useLogin, useLogout, useRegister, AuthLoader } =
 export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const user = useUser();
   const location = useLocation();
+
+  if (user.isPending) {
+    return <p className="py-10 text-center text-sm text-gray-500">Loading…</p>;
+  }
 
   if (!user.data) {
     return (

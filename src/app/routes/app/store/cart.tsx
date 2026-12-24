@@ -57,12 +57,15 @@ const CartRoute = () => {
                 type="number"
                 min={1}
                 max={item.stock || undefined}
+                key={`${item.id}-${item.quantity}`}
                 defaultValue={item.quantity}
                 aria-label="Quantity"
                 className="w-16 rounded border px-2 py-1 text-sm"
                 onBlur={(e) => {
-                  const qty = Number(e.target.value);
-                  if (qty >= 1 && qty !== item.quantity)
+                  let qty = Number(e.target.value);
+                  if (!Number.isFinite(qty) || qty < 1) qty = 1;
+                  if (item.stock > 0) qty = Math.min(qty, item.stock);
+                  if (qty !== item.quantity)
                     updateItem.mutate({ id: item.id, quantity: qty });
                 }}
               />

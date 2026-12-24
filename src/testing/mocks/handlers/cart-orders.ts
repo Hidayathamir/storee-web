@@ -1,4 +1,4 @@
-import { http } from 'msw';
+import { HttpResponse, http } from 'msw';
 
 import { Address, Cart } from '@/types/api';
 
@@ -54,15 +54,64 @@ const cartWithItem: Cart = {
   ],
 };
 
+const cartItems = [{ ...cartWithItem.items[0] }];
+
+const cartTotal = () =>
+  cartItems.reduce((sum, i) => sum + i.quantity * i.price, 0);
+
+const cartSnapshot = () => ({
+  ...emptyCart,
+  items: [...cartItems],
+  total: cartTotal(),
+});
+
+export const resetCart = () => {
+  cartItems.length = 0;
+  cartItems.push({ ...cartWithItem.items[0] });
+};
+
 export const cartHandlers = [
-  http.get(apiUrl('/api/cart'), () => envelope(cartWithItem)),
-  http.post(apiUrl('/api/cart/items'), () => envelope(cartWithItem.items[0])),
-  http.put(apiUrl('/api/cart/items/:id'), () =>
-    envelope(cartWithItem.items[0]),
-  ),
-  http.delete(apiUrl('/api/cart/items/:id'), () => envelope('removed')),
+  http.get(apiUrl('/api/cart'), () => envelope(cartSnapshot())),
+  http.post(apiUrl('/api/cart/items'), async ({ request }) => {
+    const body = (await request.json()) as {
+      variant_id: number;
+      quantity: number;
+    };
+    const existing = cartItems.find((i) => i.variant_id === body.variant_id);
+    if (existing) {
+      existing.quantity += body.quantity ?? 1;
+      existing.subtotal = existing.quantity * existing.price;
+      return envelope(existing);
+    }
+    const item = {
+      ...cartWithItem.items[0],
+      id: cartItems.length + 1,
+      variant_id: body.variant_id,
+      quantity: body.quantity ?? 1,
+    };
+    item.subtotal = item.quantity * item.price;
+    cartItems.push(item);
+    return envelope(item);
+  }),
+  http.put(apiUrl('/api/cart/items/:id'), async ({ request, params }) => {
+    const body = (await request.json()) as { quantity: number };
+    const item = cartItems.find((i) => i.id === Number(params.id));
+    if (!item) return envelope(cartSnapshot().items[0]);
+    item.quantity = body.quantity;
+    item.subtotal = item.quantity * item.price;
+    return envelope(item);
+  }),
+  http.delete(apiUrl('/api/cart/items/:id'), ({ params }) => {
+    const index = cartItems.findIndex((i) => i.id === Number(params.id));
+    if (index >= 0) cartItems.splice(index, 1);
+    return envelope('removed');
+  }),
   http.post(apiUrl('/api/cart/preview'), () =>
-    envelope({ subtotal: 300000, discount_amount: 0, total: 300000 }),
+    envelope({
+      subtotal: cartTotal(),
+      discount_amount: 0,
+      total: cartTotal(),
+    }),
   ),
 ];
 
@@ -135,8 +184,16 @@ const mockOrder = {
   updated_at: '2026-01-01T00:00:00Z',
 };
 let orderStatus = 'pending_payment';
+let shipmentShipped = false;
+
+export const markShipped = () => {
+  shipmentShipped = true;
+  orderStatus = 'shipped';
+};
 
 export const resetCartOrders = () => {
+  shipmentShipped = false;
+  resetCart();
   addresses.length = 0;
   addresses.push({ ...mockAddress });
   orderStatus = 'pending_payment';
@@ -217,7 +274,15 @@ export const orderHandlers = [
   http.post(apiUrl('/api/payments/:id/confirm'), ({ request }) => {
     const token = new URL(request.url).searchParams.get('token');
     if (token !== 'pay-token-1') {
-      return envelope(null);
+      return HttpResponse.json(
+        {
+          data: null,
+          paging: null,
+          error_message: 'invalid token',
+          error_detail: 'invalid token',
+        },
+        { status: 400 },
+      );
     }
     return envelope({
       id: 7,
@@ -241,8 +306,19 @@ export const orderHandlers = [
     orderStatus = 'completed';
     return envelope({ status: 'completed' });
   }),
-  http.get(apiUrl('/api/orders/:id/shipment'), () =>
-    envelope({
+  http.get(apiUrl('/api/orders/:id/shipment'), () => {
+    if (!shipmentShipped) {
+      return HttpResponse.json(
+        {
+          data: null,
+          paging: null,
+          error_message: 'shipment not found',
+          error_detail: 'shipment not found',
+        },
+        { status: 404 },
+      );
+    }
+    return envelope({
       id: 1,
       order_id: 99,
       courier: 'JNE',
@@ -253,8 +329,8 @@ export const orderHandlers = [
       delivered_at: null,
       created_at: '2026-01-01T00:00:00Z',
       updated_at: '2026-01-01T00:00:00Z',
-    }),
-  ),
+    });
+  }),
 ];
 
 export const notificationHandlers = [

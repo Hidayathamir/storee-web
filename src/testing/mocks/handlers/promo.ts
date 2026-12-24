@@ -60,7 +60,9 @@ export const promoHandlers = [
     const sale = {
       ...mockFlashSale,
       ...body,
-      variants: mockFlashSale.variants,
+      variants:
+        (body.variants as typeof mockFlashSale.variants) ??
+        mockFlashSale.variants,
       id: 2,
     };
     flashSales.push(sale);
