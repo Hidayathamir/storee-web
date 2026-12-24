@@ -258,12 +258,102 @@ const VariantManager = ({ product }: { product: Product }) => {
 
 const ProductRow = ({ id }: { id: number }) => {
   const productsQuery = useProducts({ params: { limit: 50 } });
+  const categoriesQuery = useCategories();
   const product = productsQuery.data?.pages
     .flatMap((p) => p.items)
     .find((p) => p.id === id);
   const deleteProduct = useDeleteProduct();
+  const updateProduct = useUpdateProduct();
   const uploadImage = useUploadProductImage();
+  const [editing, setEditing] = useState(false);
+  const categories = flattenCategories(categoriesQuery.data ?? []);
   if (!product) return null;
+  if (editing) {
+    return (
+      <li className="rounded border bg-gray-50 p-3">
+        <Form
+          schema={productSchema}
+          options={{
+            defaultValues: {
+              name: product.name,
+              slug: product.slug,
+              category_id: product.category_id,
+              description: product.description ?? '',
+              status: product.status === 'active' ? 'active' : 'draft',
+            },
+          }}
+          onSubmit={(v) =>
+            updateProduct.mutate(
+              {
+                id: product.id,
+                body: {
+                  name: v.name,
+                  slug: v.slug,
+                  category_id: Number(v.category_id),
+                  description: v.description,
+                  status: v.status as 'draft' | 'active',
+                },
+              },
+              { onSuccess: () => setEditing(false) },
+            )
+          }
+        >
+          {({ register, formState }) => (
+            <>
+              <Input
+                label="Product name"
+                registration={register('name')}
+                error={formState.errors['name']}
+              />
+              <Input
+                label="Product slug"
+                registration={register('slug')}
+                error={formState.errors['slug']}
+              />
+              <Select
+                label="Category"
+                registration={register('category_id')}
+                error={formState.errors['category_id']}
+                options={categories.map((c) => ({
+                  label: c.name,
+                  value: c.id,
+                }))}
+              />
+              <Select
+                label="Status"
+                registration={register('status')}
+                error={formState.errors['status']}
+                options={[
+                  { label: 'Draft', value: 'draft' },
+                  { label: 'Active', value: 'active' },
+                ]}
+              />
+              <Textarea
+                label="Description"
+                registration={register('description')}
+                error={formState.errors['description']}
+              />
+              <Button
+                type="submit"
+                size="sm"
+                isLoading={updateProduct.isPending}
+              >
+                Save product
+              </Button>{' '}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setEditing(false)}
+              >
+                Cancel
+              </Button>
+            </>
+          )}
+        </Form>
+      </li>
+    );
+  }
   return (
     <li className="flex flex-wrap items-center gap-3 rounded border bg-white p-3">
       <span className="font-medium">{product.name}</span>
@@ -281,6 +371,9 @@ const ProductRow = ({ id }: { id: number }) => {
           }}
         />
       </label>
+      <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+        Edit product
+      </Button>
       <Button
         size="sm"
         variant="destructive"
@@ -298,7 +391,6 @@ const SellerProductsRoute = () => {
   const categoriesQuery = useCategories();
   const productsQuery = useProducts({ params: { limit: 50 } });
   const createProduct = useCreateProduct();
-  const updateProduct = useUpdateProduct();
   const reindex = useReindexProducts();
   const categories = flattenCategories(categoriesQuery.data ?? []);
   const products = productsQuery.data?.pages.flatMap((p) => p.items) ?? [];
@@ -395,23 +487,6 @@ const SellerProductsRoute = () => {
           {products.length === 0 && !productsQuery.isLoading && (
             <p className="text-sm text-gray-500">No products yet.</p>
           )}
-          {/* inline edit via update mutation kept available for tests/future UI */}
-          <button
-            type="button"
-            className="hidden"
-            onClick={() =>
-              products[0] &&
-              updateProduct.mutate({
-                id: products[0].id,
-                body: {
-                  name: products[0].name,
-                  slug: products[0].slug,
-                  category_id: products[0].category_id,
-                  status: (products[0].status as 'draft' | 'active') ?? 'draft',
-                },
-              })
-            }
-          />
         </section>
       </div>
     </ContentLayout>

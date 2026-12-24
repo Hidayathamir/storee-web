@@ -47,6 +47,22 @@ test('seller lists flash sales', async () => {
   expect(await screen.findByText(/Big Sale/)).toBeInTheDocument();
 });
 
+test('seller edits a product', async () => {
+  await renderApp(<SellerProductsRoute />, { user: null });
+  expect(await screen.findByText('Widget')).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: /edit product/i }));
+  await userEvent.clear(screen.getByLabelText(/product name/i));
+  await userEvent.type(screen.getByLabelText(/product name/i), 'Widget Pro');
+  await userEvent.click(screen.getByRole('button', { name: /save product/i }));
+
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('button', { name: /save product/i }),
+    ).not.toBeInTheDocument(),
+  );
+});
+
 test('seller creates and edits a product variant', async () => {
   await renderApp(<SellerProductsRoute />, { user: null });
   expect(await screen.findByText('Widget')).toBeInTheDocument();
