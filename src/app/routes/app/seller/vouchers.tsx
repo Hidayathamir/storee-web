@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
@@ -7,9 +8,146 @@ import { Form, Input, Select } from '@/components/ui/form';
 import {
   useCreateVoucher,
   useDeleteVoucher,
+  useUpdateVoucher,
   useVouchers,
 } from '@/features/vouchers/api/vouchers';
+import type { Voucher } from '@/types/api';
 import { formatPrice } from '@/utils/format';
+
+const toLocalInput = (iso: string) => {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
+  const [editing, setEditing] = useState(false);
+  const updateVoucher = useUpdateVoucher();
+  const deleteVoucher = useDeleteVoucher();
+  if (editing) {
+    return (
+      <div className="rounded border bg-gray-50 p-3">
+        <Form
+          schema={voucherSchema}
+          options={{
+            defaultValues: {
+              code: voucher.code,
+              discount_type: (voucher.discount_type === 'percent'
+                ? 'percent'
+                : 'amount') as 'amount' | 'percent',
+              discount_value: voucher.discount_value,
+              min_spend: voucher.min_spend,
+              usage_limit: voucher.usage_limit,
+              expires_at: toLocalInput(voucher.expires_at),
+            },
+          }}
+          onSubmit={(v) =>
+            updateVoucher.mutate(
+              {
+                id: voucher.id,
+                body: {
+                  code: v.code,
+                  discount_type: v.discount_type,
+                  discount_value: Number(v.discount_value),
+                  min_spend: v.min_spend ? Number(v.min_spend) : undefined,
+                  usage_limit: v.usage_limit
+                    ? Number(v.usage_limit)
+                    : undefined,
+                  expires_at: new Date(v.expires_at).toISOString(),
+                },
+              },
+              { onSuccess: () => setEditing(false) },
+            )
+          }
+        >
+          {({ register, formState }) => (
+            <>
+              <Input
+                label="Voucher code"
+                registration={register('code')}
+                error={formState.errors['code']}
+              />
+              <Select
+                label="Discount type"
+                registration={register('discount_type')}
+                error={formState.errors['discount_type']}
+                options={[
+                  { label: 'Amount', value: 'amount' },
+                  { label: 'Percent', value: 'percent' },
+                ]}
+              />
+              <Input
+                label="Discount value"
+                type="number"
+                registration={register('discount_value')}
+                error={formState.errors['discount_value']}
+              />
+              <Input
+                label="Min spend"
+                type="number"
+                registration={register('min_spend')}
+                error={formState.errors['min_spend']}
+              />
+              <Input
+                label="Usage limit"
+                type="number"
+                registration={register('usage_limit')}
+                error={formState.errors['usage_limit']}
+              />
+              <Input
+                label="Expires at"
+                type="datetime-local"
+                registration={register('expires_at')}
+                error={formState.errors['expires_at']}
+              />
+              <Button
+                type="submit"
+                size="sm"
+                isLoading={updateVoucher.isPending}
+              >
+                Save voucher
+              </Button>{' '}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setEditing(false)}
+              >
+                Cancel
+              </Button>
+            </>
+          )}
+        </Form>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center justify-between rounded border bg-white p-3 text-sm">
+      <p>
+        <strong>{voucher.code}</strong> · {voucher.discount_type}{' '}
+        {voucher.discount_value}
+        {voucher.discount_type === 'percent'
+          ? '%'
+          : ` (${formatPrice(voucher.discount_value)})`}{' '}
+        · used {voucher.used_count}/{voucher.usage_limit || '∞'} · expires{' '}
+        {new Date(voucher.expires_at).toLocaleDateString()}
+      </p>
+      <div className="flex gap-2">
+        <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+          Edit
+        </Button>
+        <Button
+          size="sm"
+          variant="destructive"
+          isLoading={deleteVoucher.isPending}
+          onClick={() => deleteVoucher.mutate(voucher.id)}
+        >
+          Delete
+        </Button>
+      </div>
+    </div>
+  );
+};
 
 const voucherSchema = z.object({
   code: z.string().min(1, 'Required').max(100),
@@ -23,7 +161,6 @@ const voucherSchema = z.object({
 const SellerVouchersRoute = () => {
   const vouchersQuery = useVouchers();
   const createVoucher = useCreateVoucher();
-  const deleteVoucher = useDeleteVoucher();
   const vouchers = vouchersQuery.data?.items ?? [];
 
   return (
@@ -99,27 +236,7 @@ const SellerVouchersRoute = () => {
 
         <section className="space-y-2 lg:col-span-2">
           {vouchers.map((v) => (
-            <div
-              key={v.id}
-              className="flex items-center justify-between rounded border bg-white p-3 text-sm"
-            >
-              <p>
-                <strong>{v.code}</strong> · {v.discount_type} {v.discount_value}
-                {v.discount_type === 'percent'
-                  ? '%'
-                  : ` (${formatPrice(v.discount_value)})`}{' '}
-                · used {v.used_count}/{v.usage_limit || '∞'} · expires{' '}
-                {new Date(v.expires_at).toLocaleDateString()}
-              </p>
-              <Button
-                size="sm"
-                variant="destructive"
-                isLoading={deleteVoucher.isPending}
-                onClick={() => deleteVoucher.mutate(v.id)}
-              >
-                Delete
-              </Button>
-            </div>
+            <VoucherRow key={v.id} voucher={v} />
           ))}
           {vouchers.length === 0 && !vouchersQuery.isLoading && (
             <p className="text-sm text-gray-500">No vouchers yet.</p>

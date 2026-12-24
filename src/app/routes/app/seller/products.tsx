@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
@@ -11,11 +12,15 @@ import {
 import { useProducts } from '@/features/products/api/get-products';
 import {
   useCreateProduct,
+  useCreateVariant,
   useDeleteProduct,
+  useDeleteVariant,
   useReindexProducts,
   useUpdateProduct,
+  useUpdateVariant,
   useUploadProductImage,
 } from '@/features/seller/api/products';
+import type { Product, ProductVariant } from '@/types/api';
 import { formatPrice } from '@/utils/format';
 
 const productSchema = z.object({
@@ -25,6 +30,231 @@ const productSchema = z.object({
   description: z.string().max(5000).optional(),
   status: z.enum(['draft', 'active']),
 });
+
+const variantSchema = z.object({
+  sku: z.string().min(1, 'Required').max(100),
+  price: z.coerce.number().min(0),
+  stock: z.coerce.number().min(0),
+  option_name: z.string().max(50).optional(),
+  option_value: z.string().max(50).optional(),
+});
+
+const VariantRow = ({ variant }: { variant: ProductVariant }) => {
+  const [editing, setEditing] = useState(false);
+  const updateVariant = useUpdateVariant();
+  const deleteVariant = useDeleteVariant();
+  if (editing) {
+    return (
+      <li className="rounded border bg-gray-50 p-2">
+        <Form
+          schema={variantSchema}
+          options={{
+            defaultValues: {
+              sku: variant.sku,
+              price: variant.price,
+              stock: variant.stock,
+              option_name: variant.options[0]?.name ?? '',
+              option_value: variant.options[0]?.value ?? '',
+            },
+          }}
+          onSubmit={(v) =>
+            updateVariant.mutate(
+              {
+                id: variant.id,
+                body: {
+                  sku: v.sku,
+                  price: Number(v.price),
+                  stock: Number(v.stock),
+                  options:
+                    v.option_name && v.option_value
+                      ? [{ name: v.option_name, value: v.option_value }]
+                      : [],
+                },
+              },
+              { onSuccess: () => setEditing(false) },
+            )
+          }
+        >
+          {({ register, formState }) => (
+            <>
+              <Input
+                label="SKU"
+                registration={register('sku')}
+                error={formState.errors['sku']}
+              />
+              <Input
+                label="Price"
+                type="number"
+                registration={register('price')}
+                error={formState.errors['price']}
+              />
+              <Input
+                label="Stock"
+                type="number"
+                registration={register('stock')}
+                error={formState.errors['stock']}
+              />
+              <Input
+                label="Option name"
+                registration={register('option_name')}
+                error={formState.errors['option_name']}
+              />
+              <Input
+                label="Option value"
+                registration={register('option_value')}
+                error={formState.errors['option_value']}
+              />
+              <Button
+                type="submit"
+                size="sm"
+                isLoading={updateVariant.isPending}
+              >
+                Save variant
+              </Button>{' '}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setEditing(false)}
+              >
+                Cancel
+              </Button>
+            </>
+          )}
+        </Form>
+      </li>
+    );
+  }
+  return (
+    <li className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="font-medium">{variant.sku}</span>
+      <span>
+        {formatPrice(variant.price)} · stock {variant.stock}
+      </span>
+      {variant.options.map((o) => (
+        <span key={o.name} className="text-gray-500">
+          {o.name}: {o.value}
+        </span>
+      ))}
+      <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+        Edit variant
+      </Button>
+      <Button
+        size="sm"
+        variant="destructive"
+        isLoading={deleteVariant.isPending}
+        onClick={() => deleteVariant.mutate(variant.id)}
+      >
+        Delete variant
+      </Button>
+    </li>
+  );
+};
+
+const VariantManager = ({ product }: { product: Product }) => {
+  const [adding, setAdding] = useState(false);
+  const createVariant = useCreateVariant();
+  return (
+    <div className="mt-2 w-full border-t pt-2">
+      <p className="text-sm font-medium">Variants</p>
+      <ul className="mt-1 space-y-1">
+        {(product.variants ?? []).map((v) => (
+          <VariantRow key={v.id} variant={v} />
+        ))}
+      </ul>
+      {(product.variants ?? []).length === 0 && (
+        <p className="text-sm text-gray-500">No variants yet.</p>
+      )}
+      {!adding ? (
+        <Button
+          size="sm"
+          variant="outline"
+          className="mt-2"
+          onClick={() => setAdding(true)}
+        >
+          Add variant
+        </Button>
+      ) : (
+        <Form
+          schema={variantSchema}
+          options={{
+            defaultValues: {
+              sku: '',
+              price: 0,
+              stock: 0,
+              option_name: '',
+              option_value: '',
+            },
+          }}
+          onSubmit={(v) =>
+            createVariant.mutate(
+              {
+                productId: product.id,
+                body: {
+                  sku: v.sku,
+                  price: Number(v.price),
+                  stock: Number(v.stock),
+                  options:
+                    v.option_name && v.option_value
+                      ? [{ name: v.option_name, value: v.option_value }]
+                      : [],
+                },
+              },
+              { onSuccess: () => setAdding(false) },
+            )
+          }
+        >
+          {({ register, formState }) => (
+            <>
+              <Input
+                label="Variant SKU"
+                registration={register('sku')}
+                error={formState.errors['sku']}
+              />
+              <Input
+                label="Variant price"
+                type="number"
+                registration={register('price')}
+                error={formState.errors['price']}
+              />
+              <Input
+                label="Variant stock"
+                type="number"
+                registration={register('stock')}
+                error={formState.errors['stock']}
+              />
+              <Input
+                label="Option name"
+                registration={register('option_name')}
+                error={formState.errors['option_name']}
+              />
+              <Input
+                label="Option value"
+                registration={register('option_value')}
+                error={formState.errors['option_value']}
+              />
+              <Button
+                type="submit"
+                size="sm"
+                isLoading={createVariant.isPending}
+              >
+                Save variant
+              </Button>{' '}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setAdding(false)}
+              >
+                Cancel
+              </Button>
+            </>
+          )}
+        </Form>
+      )}
+    </div>
+  );
+};
 
 const ProductRow = ({ id }: { id: number }) => {
   const productsQuery = useProducts({ params: { limit: 50 } });
@@ -59,6 +289,7 @@ const ProductRow = ({ id }: { id: number }) => {
       >
         Delete
       </Button>
+      <VariantManager product={product} />
     </li>
   );
 };

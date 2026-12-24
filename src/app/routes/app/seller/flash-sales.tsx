@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
@@ -8,8 +9,111 @@ import {
   useCreateFlashSale,
   useDeleteFlashSale,
   useFlashSales,
+  useUpdateFlashSale,
 } from '@/features/flash-sales/api/flash-sales';
 import { useProducts } from '@/features/products/api/get-products';
+import type { FlashSale } from '@/types/api';
+
+const toLocalInput = (iso: string) => {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const FlashSaleRow = ({ sale }: { sale: FlashSale }) => {
+  const [editing, setEditing] = useState(false);
+  const updateSale = useUpdateFlashSale();
+  const deleteSale = useDeleteFlashSale();
+  if (editing) {
+    return (
+      <div className="rounded border bg-gray-50 p-3">
+        <Form
+          schema={flashSaleSchema.pick({
+            name: true,
+            starts_at: true,
+            ends_at: true,
+          })}
+          options={{
+            defaultValues: {
+              name: sale.name,
+              starts_at: toLocalInput(sale.starts_at),
+              ends_at: toLocalInput(sale.ends_at),
+            },
+          }}
+          onSubmit={(v) =>
+            updateSale.mutate(
+              {
+                id: sale.id,
+                body: {
+                  name: v.name,
+                  starts_at: new Date(v.starts_at).toISOString(),
+                  ends_at: new Date(v.ends_at).toISOString(),
+                },
+              },
+              { onSuccess: () => setEditing(false) },
+            )
+          }
+        >
+          {({ register, formState }) => (
+            <>
+              <Input
+                label="Sale name"
+                registration={register('name')}
+                error={formState.errors['name']}
+              />
+              <Input
+                label="Starts at"
+                type="datetime-local"
+                registration={register('starts_at')}
+                error={formState.errors['starts_at']}
+              />
+              <Input
+                label="Ends at"
+                type="datetime-local"
+                registration={register('ends_at')}
+                error={formState.errors['ends_at']}
+              />
+              <Button type="submit" size="sm" isLoading={updateSale.isPending}>
+                Save sale
+              </Button>{' '}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setEditing(false)}
+              >
+                Cancel
+              </Button>
+            </>
+          )}
+        </Form>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center justify-between rounded border bg-white p-3 text-sm">
+      <p>
+        <strong>{sale.name}</strong> ·{' '}
+        {new Date(sale.starts_at).toLocaleString()} →{' '}
+        {new Date(sale.ends_at).toLocaleString()} · {sale.variants.length}{' '}
+        variant(s)
+      </p>
+      <div className="flex gap-2">
+        <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+          Edit
+        </Button>
+        <Button
+          size="sm"
+          variant="destructive"
+          isLoading={deleteSale.isPending}
+          onClick={() => deleteSale.mutate(sale.id)}
+        >
+          Delete
+        </Button>
+      </div>
+    </div>
+  );
+};
 
 const flashSaleSchema = z.object({
   name: z.string().min(1, 'Required').max(255),
@@ -24,7 +128,6 @@ const SellerFlashSalesRoute = () => {
   const salesQuery = useFlashSales();
   const productsQuery = useProducts({ params: { limit: 50 } });
   const createSale = useCreateFlashSale();
-  const deleteSale = useDeleteFlashSale();
   const sales = salesQuery.data?.items ?? [];
   const variants = (
     productsQuery.data?.pages.flatMap((p) => p.items) ?? []
@@ -116,25 +219,7 @@ const SellerFlashSalesRoute = () => {
 
         <section className="space-y-2 lg:col-span-2">
           {sales.map((s) => (
-            <div
-              key={s.id}
-              className="flex items-center justify-between rounded border bg-white p-3 text-sm"
-            >
-              <p>
-                <strong>{s.name}</strong> ·{' '}
-                {new Date(s.starts_at).toLocaleString()} →{' '}
-                {new Date(s.ends_at).toLocaleString()} · {s.variants.length}{' '}
-                variant(s)
-              </p>
-              <Button
-                size="sm"
-                variant="destructive"
-                isLoading={deleteSale.isPending}
-                onClick={() => deleteSale.mutate(s.id)}
-              >
-                Delete
-              </Button>
-            </div>
+            <FlashSaleRow key={s.id} sale={s} />
           ))}
           {sales.length === 0 && !salesQuery.isLoading && (
             <p className="text-sm text-gray-500">No flash sales yet.</p>
