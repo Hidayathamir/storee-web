@@ -66,30 +66,92 @@ export const cartHandlers = [
   ),
 ];
 
+const addresses = [{ ...mockAddress }];
+
 export const addressHandlers = [
-  http.get(apiUrl('/api/addresses'), () => envelope([mockAddress])),
+  http.get(apiUrl('/api/addresses'), () => envelope([...addresses])),
   http.post(apiUrl('/api/addresses'), async ({ request }) => {
     const body = (await request.json()) as Partial<Address>;
-    return envelope({ ...mockAddress, ...body, id: 2 });
+    const address = { ...mockAddress, ...body, id: 2 };
+    addresses.push(address);
+    return envelope(address);
   }),
-  http.put(apiUrl('/api/addresses/:id'), async ({ request }) => {
+  http.put(apiUrl('/api/addresses/:id'), async ({ request, params }) => {
     const body = (await request.json()) as Partial<Address>;
-    return envelope({ ...mockAddress, ...body });
+    const index = addresses.findIndex((a) => a.id === Number(params.id));
+    const address = {
+      ...(index >= 0 ? addresses[index] : mockAddress),
+      ...body,
+      id: Number(params.id),
+    };
+    if (index >= 0) addresses[index] = address;
+    else addresses.push(address);
+    return envelope(address);
   }),
-  http.delete(apiUrl('/api/addresses/:id'), () => envelope('removed')),
-  http.put(apiUrl('/api/addresses/:id/default'), () =>
-    envelope({ ...mockAddress, is_default: true }),
-  ),
+  http.delete(apiUrl('/api/addresses/:id'), ({ params }) => {
+    const index = addresses.findIndex((a) => a.id === Number(params.id));
+    if (index >= 0) addresses.splice(index, 1);
+    return envelope('removed');
+  }),
+  http.put(apiUrl('/api/addresses/:id/default'), ({ params }) => {
+    for (const a of addresses) a.is_default = a.id === Number(params.id);
+    return envelope(
+      addresses.find((a) => a.id === Number(params.id)) ?? mockAddress,
+    );
+  }),
 ];
 
+const mockOrder = {
+  id: 99,
+  user_id: 1,
+  address_id: 1,
+  status: 'pending_payment',
+  total: 300000,
+  subtotal: 300000,
+  voucher_id: null,
+  voucher_code: '',
+  discount_amount: 0,
+  expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+  items: [
+    {
+      id: 1,
+      order_id: 99,
+      variant_id: 10,
+      product_id: 1,
+      product_name: 'Widget',
+      variant_sku: 'SKU-1',
+      unit_price: 150000,
+      quantity: 2,
+      flash_sale_price: null,
+      regular_quantity: 2,
+      flash_quantity: 0,
+      subtotal: 300000,
+      options: [],
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    },
+  ],
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+};
+let orderStatus = 'pending_payment';
+
+export const resetCartOrders = () => {
+  addresses.length = 0;
+  addresses.push({ ...mockAddress });
+  orderStatus = 'pending_payment';
+};
+
 export const orderHandlers = [
-  http.get(apiUrl('/api/orders'), () => listEnvelope([])),
+  http.get(apiUrl('/api/orders'), () =>
+    listEnvelope([{ ...mockOrder, status: orderStatus }]),
+  ),
   http.get(apiUrl('/api/orders/:id'), ({ params }) =>
     envelope({
       id: Number(params.id),
       user_id: 1,
       address_id: 1,
-      status: 'pending_payment',
+      status: orderStatus,
       total: 300000,
       subtotal: 300000,
       voucher_id: null,
@@ -171,12 +233,14 @@ export const orderHandlers = [
       updated_at: '2026-01-01T00:00:00Z',
     });
   }),
-  http.post(apiUrl('/api/orders/:id/cancel'), () =>
-    envelope({ status: 'cancelled' }),
-  ),
-  http.post(apiUrl('/api/orders/:id/complete'), () =>
-    envelope({ status: 'completed' }),
-  ),
+  http.post(apiUrl('/api/orders/:id/cancel'), () => {
+    orderStatus = 'cancelled';
+    return envelope({ status: 'cancelled' });
+  }),
+  http.post(apiUrl('/api/orders/:id/complete'), () => {
+    orderStatus = 'completed';
+    return envelope({ status: 'completed' });
+  }),
   http.get(apiUrl('/api/orders/:id/shipment'), () =>
     envelope({
       id: 1,

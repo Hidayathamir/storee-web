@@ -22,7 +22,13 @@ async function api<T>(
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const json = (await res.json()) as Envelope<T> & { error_message?: string };
+  const text = await res.text();
+  let json: Envelope<T> & { error_message?: string } = {} as never;
+  try {
+    json = JSON.parse(text) as Envelope<T> & { error_message?: string };
+  } catch {
+    json = {} as never;
+  }
   if (res.status === 429 && attempt < 7) {
     await new Promise((r) => setTimeout(r, 2500 * (attempt + 1)));
     return api<T>(method, path, body, token, attempt + 1);
@@ -122,14 +128,15 @@ async function loginUI(page: import('@playwright/test').Page) {
   await page.goto('/auth/login');
   await page.getByLabel(/username/i).fill(username);
   await page.getByLabel(/^password/i).fill(password);
-  await page.getByRole('button', { name: /log in/i }).click();
-  const ok = await page
-    .waitForURL(/\/(app|products)/, { timeout: 8_000 })
-    .then(() => true)
-    .catch(() => false);
-  if (!ok) {
-    await page.waitForTimeout(3_000);
+  // The reason this retries with backoff is because the backend rate-limits login (429/internal error toast), so one retry is not enough.
+  for (let attempt = 0; attempt < 4; attempt++) {
     await page.getByRole('button', { name: /log in/i }).click();
+    const ok = await page
+      .waitForURL(/\/(app|products)/, { timeout: 8_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (ok) break;
+    await page.waitForTimeout(2_500 * (attempt + 1));
   }
   await expect(page).toHaveURL(/\/(app|products)/, { timeout: 15_000 });
   await expect
@@ -226,17 +233,22 @@ test('buyer buys with voucher and seller ships order', async ({ page }) => {
   const voucherInput = page.getByLabel(/voucher code/i);
   if (await voucherInput.count()) {
     await voucherInput.fill(voucherCode);
-    await page.waitForTimeout(800);
+    await expect(page.getByText(/Discount/).first()).toBeVisible({
+      timeout: 15_000,
+    });
   }
   await page.getByRole('button', { name: /place order/i }).click();
   await expect(page).toHaveURL(/\/app\/orders(\/\d+)?$/);
   let match = page.url().match(/\/app\/orders\/(\d+)$/);
   if (!match) {
-    const firstOrder = page.locator('a[href^="/app/orders/"]').first();
-    await expect(firstOrder).toBeVisible({ timeout: 15_000 });
-    const href = await firstOrder.getAttribute('href');
-    match = href?.match(/\/(\d+)$/) ?? null;
-    if (href) await page.goto(href);
+    const orders = await api<
+      { id: number }[] | { items?: { id: number }[] }
+    >('GET', '/api/orders', undefined, token);
+    const list = Array.isArray(orders) ? orders : (orders.items ?? []);
+    const created = list.reduce((max, o) => Math.max(max, o.id), 0);
+    expect(created).toBeGreaterThan(0);
+    await page.goto(`/app/orders/${created}`);
+    match = [null, String(created)] as unknown as RegExpMatchArray;
   }
   orderId = match ? Number(match[1]) : 0;
   await expect(page.getByText(/paid/i).first()).toBeVisible();
@@ -246,7 +258,10 @@ test('buyer buys with voucher and seller ships order', async ({ page }) => {
   await page.getByLabel(/courier/i).fill('JNE');
   await page.getByLabel(/tracking number/i).fill(`TRK-${suffix}`);
   await page.getByRole('button', { name: /^ship$/i }).click();
-  await expect(page.getByText(/shipped|waiting/i).first()).toBeVisible({
+  await expect(page.getByText(new RegExp(`TRK-${suffix}`)).first()).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText(/shipped/i).first()).toBeVisible({
     timeout: 15_000,
   });
 });
@@ -312,8 +327,16 @@ test('cancel a pending order via UI', async ({ page }) => {
     token,
   );
 
-  await page.goto('/auth/login');
-  await page.evaluate((tok) => localStorage.setItem('storee_token', tok), token);
+  // The reason this falls back to the seeded token after one login attempt is because the backend rate-limit window for _login lasts minutes, so UI login cannot succeed inside this test.
+  try {
+    await loginUI(page);
+  } catch {
+    await page.goto('/auth/login');
+    await page.evaluate(
+      (tok) => localStorage.setItem('storee_token', tok),
+      token,
+    );
+  }
   await page.goto(`/app/orders/${order.id}`);
   await expect(
     page.getByRole('button', { name: /cancel order/i }),

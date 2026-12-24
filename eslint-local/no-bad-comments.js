@@ -22,7 +22,11 @@ module.exports = {
     return {
       Program() {
         for (const comment of context.getSourceCode().getAllComments()) {
-          const body = comment.value.replace(/^\*+\s?/, '').replace(/\s*\*+$/, '').trim();
+          const body = comment.value
+            .split('\n')
+            .map((l) => l.replace(/^\s*\*\s?/, '').replace(/^\s*\/\/+\s?/, ''))
+            .join(' ')
+            .trim();
           if (!ALLOW.some((re) => re.test(body))) {
             context.report({ node: comment, messageId: 'bad' });
           }

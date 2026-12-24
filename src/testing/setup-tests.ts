@@ -28,6 +28,7 @@ if (NativeRequest) {
 
 import '@testing-library/jest-dom/vitest';
 
+import { resetMockState } from '@/testing/mocks/handlers';
 import { server } from '@/testing/mocks/server';
 
 vi.mock('zustand');
@@ -48,6 +49,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   server.resetHandlers();
+  resetMockState();
   try {
     window.localStorage.clear();
   } catch {

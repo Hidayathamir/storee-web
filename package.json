@@ -10,7 +10,7 @@
     "test": "vitest",
     "test-e2e": "pm2 start \"npm run run-mock-server\" --name server && playwright test",
     "prepare": "husky",
-    "lint": "eslint src --ignore-path .gitignore --rulesdir eslint-local && node scripts/check-e2e-comments.mjs e2e/live/store-flow.spec.ts && node scripts/check-e2e-comments.mjs e2e/live/expanded.spec.ts",
+    "lint": "eslint src --ignore-path .gitignore --rulesdir eslint-local && node scripts/check-e2e-comments.mjs e2e/live/*.spec.ts",
     "check-types": "tsc --project tsconfig.json --pretty --noEmit",
     "generate": "plop",
     "storybook": "storybook dev -p 6006",

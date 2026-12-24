@@ -72,14 +72,15 @@ export function useCreateReview({
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createReview,
-    onSuccess: (_d, vars) => {
+    ...mutationConfig,
+    onSuccess: (data, vars, ctx, mutation) => {
       queryClient.invalidateQueries({ queryKey: ['reviews', vars.productId] });
       queryClient.invalidateQueries({
         queryKey: ['review-summary', vars.productId],
       });
       queryClient.invalidateQueries({ queryKey: ['product', vars.productId] });
+      mutationConfig?.onSuccess?.(data, vars, ctx, mutation);
     },
-    ...mutationConfig,
   });
 }
 
@@ -106,14 +107,15 @@ export function useUpdateReview({
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: updateReview,
-    onSuccess: (_d, vars) => {
+    ...mutationConfig,
+    onSuccess: (data, vars, ctx, mutation) => {
       queryClient.invalidateQueries({ queryKey: ['reviews', vars.productId] });
       queryClient.invalidateQueries({
         queryKey: ['review-summary', vars.productId],
       });
       queryClient.invalidateQueries({ queryKey: ['product', vars.productId] });
+      mutationConfig?.onSuccess?.(data, vars, ctx, mutation);
     },
-    ...mutationConfig,
   });
 }
 
@@ -131,13 +133,14 @@ export function useDeleteReview({
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteReview,
-    onSuccess: (_d, vars) => {
+    ...mutationConfig,
+    onSuccess: (data, vars, ctx, mutation) => {
       queryClient.invalidateQueries({ queryKey: ['reviews', vars.productId] });
       queryClient.invalidateQueries({
         queryKey: ['review-summary', vars.productId],
       });
       queryClient.invalidateQueries({ queryKey: ['product', vars.productId] });
+      mutationConfig?.onSuccess?.(data, vars, ctx, mutation);
     },
-    ...mutationConfig,
   });
 }

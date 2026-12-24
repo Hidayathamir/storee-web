@@ -8,7 +8,32 @@ import {
   mockUser,
 } from './shared';
 
+const mockCategory: {
+  id: number;
+  name: string;
+  slug: string;
+  parent_id: number | null;
+  children: never[];
+  created_at: string;
+  updated_at: string;
+} = {
+  id: 1,
+  name: 'Tools',
+  slug: 'tools',
+  parent_id: null,
+  children: [],
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+};
+const sellerCategories = [{ ...mockCategory }];
+
+export const resetSellerCategories = () => {
+  sellerCategories.length = 0;
+  sellerCategories.push({ ...mockCategory });
+};
+
 export const sellerHandlers = [
+  http.get(apiUrl('/api/categories'), () => envelope([...sellerCategories])),
   http.post(apiUrl('/api/products'), async ({ request }) => {
     const body = (await request.json()) as Record<string, unknown>;
     return envelope({ ...mockProduct, ...body, id: 42 });
@@ -50,29 +75,40 @@ export const sellerHandlers = [
 
   http.post(apiUrl('/api/categories'), async ({ request }) => {
     const body = (await request.json()) as Record<string, unknown>;
-    return envelope({
+    const category = {
       id: 5,
-      name: body.name,
-      slug: body.slug,
+      name: String(body.name ?? ''),
+      slug: String(body.slug ?? ''),
       parent_id: (body.parent_id as number) ?? null,
       children: [],
       created_at: '2026-01-01T00:00:00Z',
       updated_at: '2026-01-01T00:00:00Z',
-    });
+    };
+    sellerCategories.push(category);
+    return envelope(category);
   }),
   http.put(apiUrl('/api/categories/:id'), async ({ request, params }) => {
     const body = (await request.json()) as Record<string, unknown>;
-    return envelope({
+    const index = sellerCategories.findIndex((c) => c.id === Number(params.id));
+    const category = {
+      ...mockCategory,
       id: Number(params.id),
-      name: body.name,
-      slug: body.slug,
+      name: String(body.name ?? ''),
+      slug: String(body.slug ?? ''),
       parent_id: null,
       children: [],
       created_at: '2026-01-01T00:00:00Z',
       updated_at: '2026-01-01T00:00:00Z',
-    });
+    };
+    if (index >= 0) sellerCategories[index] = category;
+    else sellerCategories.push(category);
+    return envelope(category);
   }),
-  http.delete(apiUrl('/api/categories/:id'), () => envelope('deleted')),
+  http.delete(apiUrl('/api/categories/:id'), ({ params }) => {
+    const index = sellerCategories.findIndex((c) => c.id === Number(params.id));
+    if (index >= 0) sellerCategories.splice(index, 1);
+    return envelope('deleted');
+  }),
 
   http.post(
     apiUrl('/api/orders/:id/shipments'),

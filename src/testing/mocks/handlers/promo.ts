@@ -38,32 +38,61 @@ export const mockVoucher = {
   updated_at: now,
 };
 
+const flashSales = [{ ...mockFlashSale }];
+const vouchers = [{ ...mockVoucher }];
+
+export const resetPromo = () => {
+  flashSales.length = 0;
+  flashSales.push({ ...mockFlashSale });
+  vouchers.length = 0;
+  vouchers.push({ ...mockVoucher });
+};
+
 export const promoHandlers = [
-  http.get(apiUrl('/api/flash-sales'), () => listEnvelope([mockFlashSale])),
-  http.get(apiUrl('/api/flash-sales/:id'), () => envelope(mockFlashSale)),
+  http.get(apiUrl('/api/flash-sales'), () => listEnvelope([...flashSales])),
+  http.get(apiUrl('/api/flash-sales/:id'), ({ params }) =>
+    envelope(
+      flashSales.find((f) => f.id === Number(params.id)) ?? mockFlashSale,
+    ),
+  ),
   http.post(apiUrl('/api/flash-sales'), async ({ request }) => {
     const body = (await request.json()) as Record<string, unknown>;
-    return envelope({
+    const sale = {
       ...mockFlashSale,
       ...body,
       variants: mockFlashSale.variants,
-    });
+      id: 2,
+    };
+    flashSales.push(sale);
+    return envelope(sale);
   }),
   http.put(apiUrl('/api/flash-sales/:id'), async ({ request, params }) => {
     const body = (await request.json()) as Record<string, unknown>;
     return envelope({ ...mockFlashSale, ...body, id: Number(params.id) });
   }),
-  http.delete(apiUrl('/api/flash-sales/:id'), () => envelope('deleted')),
+  http.delete(apiUrl('/api/flash-sales/:id'), ({ params }) => {
+    const index = flashSales.findIndex((f) => f.id === Number(params.id));
+    if (index >= 0) flashSales.splice(index, 1);
+    return envelope('deleted');
+  }),
 
-  http.get(apiUrl('/api/vouchers'), () => listEnvelope([mockVoucher])),
-  http.get(apiUrl('/api/vouchers/:id'), () => envelope(mockVoucher)),
+  http.get(apiUrl('/api/vouchers'), () => listEnvelope([...vouchers])),
+  http.get(apiUrl('/api/vouchers/:id'), ({ params }) =>
+    envelope(vouchers.find((v) => v.id === Number(params.id)) ?? mockVoucher),
+  ),
   http.post(apiUrl('/api/vouchers'), async ({ request }) => {
     const body = (await request.json()) as Record<string, unknown>;
-    return envelope({ ...mockVoucher, ...body, id: 9 });
+    const voucher = { ...mockVoucher, ...body, id: 9 };
+    vouchers.push(voucher);
+    return envelope(voucher);
   }),
   http.put(apiUrl('/api/vouchers/:id'), async ({ request, params }) => {
     const body = (await request.json()) as Record<string, unknown>;
     return envelope({ ...mockVoucher, ...body, id: Number(params.id) });
   }),
-  http.delete(apiUrl('/api/vouchers/:id'), () => envelope('deleted')),
+  http.delete(apiUrl('/api/vouchers/:id'), ({ params }) => {
+    const index = vouchers.findIndex((v) => v.id === Number(params.id));
+    if (index >= 0) vouchers.splice(index, 1);
+    return envelope('deleted');
+  }),
 ];

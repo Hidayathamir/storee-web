@@ -22,7 +22,13 @@ async function api<T>(
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const json = (await res.json()) as Envelope<T> & { error_message?: string };
+  const text = await res.text();
+  let json: Envelope<T> & { error_message?: string } = {} as never;
+  try {
+    json = JSON.parse(text) as Envelope<T> & { error_message?: string };
+  } catch {
+    json = {} as never;
+  }
   if (res.status === 429 && attempt < 7) {
     await new Promise((r) => setTimeout(r, 2500 * (attempt + 1)));
     return api<T>(method, path, body, token, attempt + 1);

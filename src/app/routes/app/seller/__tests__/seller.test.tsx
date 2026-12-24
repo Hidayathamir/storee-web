@@ -28,7 +28,7 @@ test('seller creates a category and it appears in list flow', async () => {
   await userEvent.type(screen.getByLabelText(/slug/i), 'gadgets');
   await userEvent.click(screen.getByRole('button', { name: /create/i }));
 
-  expect(await screen.findByText(/Tools/)).toBeInTheDocument();
+  expect(await screen.findByText('Gadgets')).toBeInTheDocument();
 });
 
 test('seller edits and deletes a category', async () => {
@@ -39,10 +39,12 @@ test('seller edits and deletes a category', async () => {
   await userEvent.clear(screen.getAllByLabelText(/name/i)[1]);
   await userEvent.type(screen.getAllByLabelText(/name/i)[1], 'Tools HD');
   await userEvent.click(screen.getByRole('button', { name: /^save$/i }));
-  expect(await screen.findByText(/Tools/)).toBeInTheDocument();
+  expect(await screen.findByText('Tools HD')).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
-  expect(await screen.findByText(/Tools/)).toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.queryByText('Tools HD')).not.toBeInTheDocument(),
+  );
 });
 
 test('seller creates a voucher', async () => {
@@ -50,9 +52,14 @@ test('seller creates a voucher', async () => {
   expect(await screen.findByText('SAVE10')).toBeInTheDocument();
 
   await userEvent.type(screen.getByLabelText(/code/i), 'NEW20');
+  await userEvent.type(screen.getByLabelText(/discount value/i), '20');
+  await userEvent.type(
+    screen.getByLabelText(/expires at/i),
+    '2027-01-01T00:00',
+  );
   await userEvent.click(screen.getByRole('button', { name: /create/i }));
 
-  await screen.findByRole('button', { name: /create/i });
+  expect(await screen.findByText('NEW20')).toBeInTheDocument();
 });
 
 test('seller deletes a voucher', async () => {
@@ -60,7 +67,9 @@ test('seller deletes a voucher', async () => {
   expect(await screen.findByText('SAVE10')).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
-  expect(await screen.findByText('SAVE10')).toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.queryByText('SAVE10')).not.toBeInTheDocument(),
+  );
 });
 
 test('seller lists flash sales', async () => {
@@ -82,10 +91,14 @@ test('seller creates and deletes a flash sale', async () => {
   await userEvent.type(screen.getByLabelText(/flash price/i), '90000');
   await userEvent.type(screen.getByLabelText(/flash stock/i), '2');
   await userEvent.click(screen.getByRole('button', { name: /^create$/i }));
-  expect(await screen.findByText(/Big Sale/)).toBeInTheDocument();
+  expect(await screen.findByText('New Sale')).toBeInTheDocument();
 
-  await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
-  expect(await screen.findByText(/Big Sale/)).toBeInTheDocument();
+  await userEvent.click(
+    screen.getAllByRole('button', { name: /^delete$/i })[0],
+  );
+  await waitFor(() =>
+    expect(screen.queryByText('Big Sale')).not.toBeInTheDocument(),
+  );
 });
 
 test('seller edits a product', async () => {
@@ -122,7 +135,9 @@ test('seller deletes a product, uploads an image, and rebuilds index', async () 
   expect(await screen.findByText(/indexed 1 products/i)).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
-  expect(await screen.findByText('Widget')).toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.queryByText('Widget')).not.toBeInTheDocument(),
+  );
 });
 
 test('seller creates and edits a product variant', async () => {

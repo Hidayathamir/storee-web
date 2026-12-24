@@ -33,8 +33,8 @@ export const ProductReviews = ({ productId }: { productId: number }) => {
       <h2 className="text-lg font-semibold">Reviews</h2>
       {summaryQuery.data && (
         <p className="text-sm text-gray-600">
-          Average rating: {summaryQuery.data.average_rating.toFixed(1)} ·{' '}
-          {summaryQuery.data.review_count} review(s)
+          Average rating: {(summaryQuery.data.average_rating ?? 0).toFixed(1)} ·{' '}
+          {summaryQuery.data.review_count ?? 0} review(s)
         </p>
       )}
 

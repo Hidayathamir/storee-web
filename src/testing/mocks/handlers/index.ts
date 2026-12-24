@@ -8,11 +8,12 @@ import {
   cartHandlers,
   notificationHandlers,
   orderHandlers,
+  resetCartOrders,
   wishlistHandlers,
 } from './cart-orders';
-import { productHandlers } from './products';
-import { promoHandlers } from './promo';
-import { sellerHandlers } from './seller';
+import { productHandlers, resetProducts } from './products';
+import { promoHandlers, resetPromo } from './promo';
+import { resetSellerCategories, sellerHandlers } from './seller';
 
 export const handlers = [
   ...authHandlers,
@@ -28,3 +29,10 @@ export const handlers = [
     return HttpResponse.json({ ok: true });
   }),
 ];
+
+export const resetMockState = () => {
+  resetSellerCategories();
+  resetPromo();
+  resetCartOrders();
+  resetProducts();
+};

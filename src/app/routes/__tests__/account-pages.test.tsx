@@ -9,7 +9,13 @@ import {
   mockProduct,
 } from '@/testing/mocks/handlers/shared';
 import { server } from '@/testing/mocks/server';
-import { renderApp, screen, userEvent } from '@/testing/test-utils';
+import {
+  renderApp,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '@/testing/test-utils';
 
 import AddressesRoute from '../app/account/addresses';
 import NotificationsRoute from '../app/account/notifications';
@@ -269,26 +275,40 @@ test('product reviews list, create, save, and delete', async () => {
 });
 
 test('addresses page edits, sets default, and deletes an address', async () => {
+  const localAddresses = [
+    {
+      id: 1,
+      user_id: 1,
+      label: 'office',
+      recipient_name: 'Jane Doe',
+      phone: '0812',
+      province: 'DKI Jakarta',
+      city: 'Jakarta',
+      district: 'Kebayoran',
+      postal_code: '12110',
+      detail: 'Jl. X No.1',
+      is_default: false,
+      created_at: now,
+      updated_at: now,
+    },
+  ];
   server.use(
-    http.get(apiUrl('/api/addresses'), () =>
-      envelope([
-        {
-          id: 1,
-          user_id: 1,
-          label: 'office',
-          recipient_name: 'Jane Doe',
-          phone: '0812',
-          province: 'DKI Jakarta',
-          city: 'Jakarta',
-          district: 'Kebayoran',
-          postal_code: '12110',
-          detail: 'Jl. X No.1',
-          is_default: false,
-          created_at: now,
-          updated_at: now,
-        },
-      ]),
-    ),
+    http.get(apiUrl('/api/addresses'), () => envelope([...localAddresses])),
+    http.put(apiUrl('/api/addresses/:id/default'), ({ params }) => {
+      for (const a of localAddresses) a.is_default = a.id === Number(params.id);
+      return envelope(localAddresses[0]);
+    }),
+    http.put(apiUrl('/api/addresses/:id'), async ({ request, params }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      const index = localAddresses.findIndex((a) => a.id === Number(params.id));
+      if (index >= 0) Object.assign(localAddresses[index], body);
+      return envelope(localAddresses[index] ?? localAddresses[0]);
+    }),
+    http.delete(apiUrl('/api/addresses/:id'), ({ params }) => {
+      const index = localAddresses.findIndex((a) => a.id === Number(params.id));
+      if (index >= 0) localAddresses.splice(index, 1);
+      return envelope('removed');
+    }),
   );
   await renderApp(<AddressesRoute />, {
     user: null,
@@ -298,18 +318,23 @@ test('addresses page edits, sets default, and deletes an address', async () => {
   expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: /set default/i }));
-  expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
+  expect(await screen.findByText(/· default/)).toBeInTheDocument();
 
   const editSummary = screen.getByText(/^edit$/i);
   await userEvent.click(editSummary);
-  const detailInputs = screen.getAllByLabelText(/full address detail/i);
-  await userEvent.clear(detailInputs[detailInputs.length - 1]);
-  await userEvent.type(detailInputs[detailInputs.length - 1], 'Jl. Edited 9');
-  await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
-  expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
+  const card = editSummary.closest('details')?.parentElement as HTMLElement;
+  const detailInput = within(card).getByLabelText(/full address detail/i);
+  await userEvent.clear(detailInput);
+  await userEvent.type(detailInput, 'Jl. Edited 9');
+  await userEvent.click(
+    within(card).getByRole('button', { name: /save changes/i }),
+  );
+  expect(await screen.findByText(/Edited 9/)).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
-  expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.queryByText(/Jane Doe/)).not.toBeInTheDocument(),
+  );
 });
 
 test('order detail cancels a pending order', async () => {
@@ -320,17 +345,22 @@ test('order detail cancels a pending order', async () => {
   });
   expect(await screen.findByText(/Order #99/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /cancel order/i }));
-  expect(await screen.findByText(/Order #99/)).toBeInTheDocument();
+  expect(await screen.findByText(/Cancelled/)).toBeInTheDocument();
 });
 
 test('order detail confirms receipt for a shipped order', async () => {
+  let shippedOrderStatus = 'shipped';
   server.use(
+    http.post(apiUrl('/api/orders/:id/complete'), () => {
+      shippedOrderStatus = 'completed';
+      return envelope({ status: 'completed' });
+    }),
     http.get(apiUrl('/api/orders/:id'), ({ params }) =>
       envelope({
         id: Number(params.id),
         user_id: 1,
         address_id: 1,
-        status: 'shipped',
+        status: shippedOrderStatus,
         total: 300000,
         subtotal: 300000,
         voucher_id: null,
@@ -373,5 +403,9 @@ test('order detail confirms receipt for a shipped order', async () => {
   await userEvent.click(
     screen.getByRole('button', { name: /confirm receipt/i }),
   );
-  expect(await screen.findByText(/Order #99/)).toBeInTheDocument();
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('button', { name: /confirm receipt/i }),
+    ).not.toBeInTheDocument(),
+  );
 });
