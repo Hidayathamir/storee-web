@@ -16,6 +16,7 @@ async function api<T>(
   path: string,
   body?: unknown,
   token?: string,
+  attempt = 0,
 ): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     method,
@@ -26,6 +27,10 @@ async function api<T>(
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const json = (await res.json()) as Envelope<T> & { error_message?: string };
+  if (res.status === 429 && attempt < 7) {
+    await new Promise((r) => setTimeout(r, 2500 * (attempt + 1)));
+    return api<T>(method, path, body, token, attempt + 1);
+  }
   if (!res.ok)
     throw new Error(
       `${method} ${path} -> ${res.status}: ${json.error_message ?? ''}`,
