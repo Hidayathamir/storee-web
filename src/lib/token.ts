@@ -31,7 +31,7 @@ export const setToken = (token: string) => {
     try {
       s.setItem(TOKEN_KEY, token);
     } catch {
-      // memory fallback already set
+      // The reason this catch is empty is because the memory fallback is already set.
     }
   }
 };
@@ -43,7 +43,7 @@ export const clearToken = () => {
     try {
       s.removeItem(TOKEN_KEY);
     } catch {
-      // ignore
+      // The reason this catch is empty is because clearing storage is best-effort and memory is already cleared.
     }
   }
 };

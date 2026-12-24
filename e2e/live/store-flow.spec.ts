@@ -1,10 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-/**
- * Live-backend buyer + seller flow. Seeds data through the real API, then
- * drives the real UI. Run with: npm run test:e2e:live
- * Requires backend on VITE_APP_API_URL (default http://localhost:23001).
- */
+// The reason this spec seeds via the real API is because it drives the real UI against the live backend (npm run test:e2e:live, VITE_APP_API_URL default http://localhost:23001).
 const API = process.env.VITE_APP_API_URL ?? 'http://localhost:23001';
 const suffix = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 const username = `e2e${suffix}`;
@@ -41,7 +37,6 @@ async function api<T>(
 test('buyer buys a product and seller sees variant manager', async ({
   page,
 }) => {
-  // Seed: seller user -> category -> product -> variant (all via API).
   await api('POST', '/api/users', {
     username,
     name: 'E2E Tester',
@@ -88,18 +83,15 @@ test('buyer buys a product and seller sees variant manager', async ({
     token,
   );
 
-  // Login through the UI.
   await page.goto('/auth/login');
   await page.getByLabel(/username/i).fill(username);
   await page.getByLabel(/^password/i).fill(password);
   await page.getByRole('button', { name: /log in/i }).click();
-  // Login lands on /app (dashboard) via AuthLayout, or /products via the form.
   await expect(page).toHaveURL(/\/(app|products)/, { timeout: 15_000 });
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('storee_token')))
     .not.toBeNull();
 
-  // Open the seeded product and add one to the cart.
   await page.goto('/');
   await page
     .getByRole('link', { name: new RegExp(`Widget ${suffix}`) })
@@ -111,7 +103,6 @@ test('buyer buys a product and seller sees variant manager', async ({
   await page.getByRole('button', { name: /add to cart/i }).click();
   await expect(page).toHaveURL(/\/app\/cart/);
 
-  // Checkout: add address, place order (mock pay inside the app).
   await page.goto('/app/checkout');
   await expect(page.getByRole('heading', { name: /checkout/i })).toBeVisible();
   const addAddress = page.getByRole('button', { name: /^add address$/i });
@@ -130,7 +121,6 @@ test('buyer buys a product and seller sees variant manager', async ({
   await expect(page).toHaveURL(/\/app\/orders\/\d+$/);
   await expect(page.getByText(/paid/i).first()).toBeVisible();
 
-  // Seller tools: edit the seeded product, then check variant manager.
   await page.goto('/app/seller/products');
   await expect(
     page.getByText(new RegExp(`Widget ${suffix}`)).first(),

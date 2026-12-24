@@ -82,7 +82,7 @@ const CheckoutRoute = () => {
       });
       navigate(paths.app.order.getHref(order.id));
     } catch {
-      // error toast already shown by api-client; order may exist as pending_payment
+      // The reason this catch navigates on is because api-client already showed the error toast and the order may exist as pending_payment.
       navigate(paths.app.orders.getHref());
     } finally {
       setPaying(false);

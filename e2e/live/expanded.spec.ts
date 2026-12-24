@@ -1,11 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-/**
- * Live-backend expanded flows. Seeds data through the real API, then drives
- * the real UI. Run with: npm run test:e2e:live
- * Requires backend on VITE_APP_API_URL (default http://localhost:23001).
- * Workers=1 in playwright.live.config.ts; tests share the seeded user below.
- */
+// The reason this spec seeds via the real API is because it drives the real UI against the live backend (npm run test:e2e:live, VITE_APP_API_URL default http://localhost:23001; workers=1, tests share the seeded user).
 const API = process.env.VITE_APP_API_URL ?? 'http://localhost:23001';
 const suffix = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 const username = `e2e${suffix}`;
@@ -151,7 +146,7 @@ test('register via UI creates account', async ({ page }) => {
   await page.getByLabel(/email/i).fill(`${uname}@example.com`);
   await page.getByLabel(/password/i).fill(password);
   await page.getByRole('button', { name: /^register$/i }).click();
-  // Backend rate-limits register (429); retry submit once after a pause.
+  // The reason this retries the submit once is because the backend rate-limits register with 429.
   const registered = await page
     .waitForFunction(
       () => !!localStorage.getItem('storee_token'),
@@ -234,7 +229,6 @@ test('buyer buys with voucher and seller ships order', async ({ page }) => {
     await page.waitForTimeout(800);
   }
   await page.getByRole('button', { name: /place order/i }).click();
-  // Checkout may land on the detail page or the orders list.
   await expect(page).toHaveURL(/\/app\/orders(\/\d+)?$/);
   let match = page.url().match(/\/app\/orders\/(\d+)$/);
   if (!match) {
@@ -248,7 +242,6 @@ test('buyer buys with voucher and seller ships order', async ({ page }) => {
   await expect(page.getByText(/paid/i).first()).toBeVisible();
   expect(orderId).toBeGreaterThan(0);
 
-  // Ship as seller (same user owns the seeded product in this seed setup).
   await page.getByRole('button', { name: /ship order/i }).click();
   await page.getByLabel(/courier/i).fill('JNE');
   await page.getByLabel(/tracking number/i).fill(`TRK-${suffix}`);
@@ -280,8 +273,7 @@ test('seller flash sales and vouchers pages render', async ({ page }) => {
 });
 
 test('cancel a pending order via UI', async ({ page }) => {
-  // Place-order auto-pays in this app, so seed a pending order via API:
-  // create address + cart item, then POST /api/orders without paying.
+  // The reason this seeds a pending order via the API is because place-order auto-pays in this app, so the UI cannot produce a pending order to cancel.
   const addresses = await api<{ id: number }[]>(
     'GET',
     '/api/addresses',

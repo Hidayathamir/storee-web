@@ -17,7 +17,6 @@ import { formatPrice } from '@/utils/format';
 
 const ProductDetailRoute = () => {
   const navigate = useNavigate();
-  // productId read from URL by router param via window location fallback in route wrapper
   const { productId: pid } = useParams();
   const location = useLocation();
   const productId = Number(pid ?? location.pathname.split('/').pop());

@@ -49,6 +49,5 @@ test('checkout places order, pays, and confirms', async () => {
   const button = await screen.findByRole('button', { name: /place order/i });
   await waitFor(() => expect(button).toBeEnabled());
   await userEvent.click(button);
-  // success toast from handlePlaceOrder
   await screen.findByText(/order placed/i);
 });

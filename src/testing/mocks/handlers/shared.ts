@@ -5,7 +5,6 @@ import { Product, User } from '@/types/api';
 
 export const apiUrl = (path: string) => `${env.API_URL}${path}`;
 
-/** Real backend envelope: { data, paging, error_message, error_detail } */
 export const envelope = <T>(data: T) =>
   HttpResponse.json({
     data,

@@ -31,7 +31,7 @@ test('addresses page lists saved address and creates a new one', async () => {
   });
   expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
 
-  // Duplicate labels exist (create form + edit <details>); use first match.
+  // The reason this test uses the first match is because duplicate labels exist in the create form and the edit details.
   await userEvent.type(
     screen.getAllByLabelText(/recipient name/i)[0],
     'John Smith',
@@ -51,7 +51,6 @@ test('addresses page lists saved address and creates a new one', async () => {
   );
   await userEvent.click(screen.getByRole('button', { name: /^add$/i }));
 
-  // POST handler echoes body; list refetches seeded handler data.
   expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
 });
 

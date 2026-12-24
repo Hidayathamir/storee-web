@@ -1,8 +1,5 @@
 export type BaseEntity = { id: number | string };
 
-// Types mirror the storee backend wire format (snake_case).
-// Source: GET http://localhost:23001/swagger/doc.json (internal/dto).
-
 export type PageMetadata = {
   page: number;
   size: number;

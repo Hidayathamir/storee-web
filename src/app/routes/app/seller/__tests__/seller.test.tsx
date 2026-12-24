@@ -17,7 +17,6 @@ test('seller creates a product', async () => {
   await userEvent.type(screen.getByLabelText(/slug/i), 'new-gadget');
   await userEvent.click(screen.getByRole('button', { name: /^create$/i }));
 
-  // catalog invalidated; seeded Widget remains visible
   expect(await screen.findByText('Widget')).toBeInTheDocument();
 });
 
@@ -123,7 +122,6 @@ test('seller deletes a product, uploads an image, and rebuilds index', async () 
   expect(await screen.findByText(/indexed 1 products/i)).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
-  // DELETE handler returns ok; list refetches seeded handler data.
   expect(await screen.findByText('Widget')).toBeInTheDocument();
 });
 
@@ -135,7 +133,6 @@ test('seller creates and edits a product variant', async () => {
   await userEvent.type(screen.getByLabelText(/variant sku/i), 'SKU-2');
   await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
 
-  // existing variant still listed; edit form opens
   expect(await screen.findByText('SKU-1')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /edit variant/i }));
   await userEvent.clear(screen.getByLabelText(/^sku$/i));

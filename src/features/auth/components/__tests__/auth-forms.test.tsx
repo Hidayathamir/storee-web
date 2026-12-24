@@ -24,7 +24,6 @@ test('login with wrong password does not call onSuccess', async () => {
   await userEvent.type(screen.getByLabelText(/password/i), 'wrongpassword');
   await userEvent.click(screen.getByRole('button', { name: /log in/i }));
 
-  // error toast from api-client should appear; onSuccess must not fire
   await screen.findByText(/invalid credentials/i);
   expect(onSuccess).not.toHaveBeenCalled();
 });
@@ -62,5 +61,5 @@ test('register rejects short password client-side', async () => {
   expect(onSuccess).not.toHaveBeenCalled();
 });
 
-// keep token helper referenced so tree-shaken import stays honest
+// The reason this void statement exists is because setToken must stay referenced so the tree-shaken import stays honest.
 void setToken;

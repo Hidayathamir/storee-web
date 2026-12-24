@@ -97,6 +97,7 @@ module.exports = {
           },
         ],
         'import/no-cycle': 'error',
+        'no-bad-comments': 'error',
         'linebreak-style': ['error', 'unix'],
         'react/prop-types': 'off',
         'import/order': [

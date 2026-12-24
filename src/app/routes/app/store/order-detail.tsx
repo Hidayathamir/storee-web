@@ -50,7 +50,7 @@ const OrderDetailRoute = () => {
       if (payment.token)
         await confirmPayment({ id: payment.id, token: payment.token });
     } catch {
-      // toast shown by api-client
+      // The reason there is no catch body is because api-client already shows the error toast.
     } finally {
       setPaying(false);
     }

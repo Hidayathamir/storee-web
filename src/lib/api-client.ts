@@ -34,7 +34,6 @@ export const api = Axios.create({
 api.interceptors.request.use(authRequestInterceptor);
 api.interceptors.response.use(
   (response) => {
-    // Backend envelope: { data, paging, error_message, error_detail }
     const body = response.data;
     if (body && typeof body === 'object' && 'data' in body) {
       return body.data;
@@ -63,7 +62,6 @@ api.interceptors.response.use(
   },
 );
 
-/** Typed helpers: api-client unwraps the envelope, so these return `data`. */
 export const apiGet = <T>(url: string, params?: Record<string, unknown>) =>
   api.get<unknown, T>(url, { params });
 

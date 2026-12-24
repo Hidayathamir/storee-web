@@ -1,6 +1,4 @@
-// jsdom AbortSignal is rejected by Node's undici Request when react-router
-// navigates in tests (via MSW interceptors). Wrap global Request: retry
-// without the signal when undici rejects a foreign-realm AbortSignal.
+// The reason global Request is wrapped is because jsdom AbortSignal is rejected by Node undici Request when react-router navigates in tests, so requests retry without the signal.
 const NativeRequest = globalThis.Request;
 if (NativeRequest) {
   const PatchedRequest = function (
@@ -53,6 +51,6 @@ afterEach(() => {
   try {
     window.localStorage.clear();
   } catch {
-    // jsdom may not expose localStorage in some environments
+    // The reason this catch is empty is because jsdom may not expose localStorage in some environments.
   }
 });
