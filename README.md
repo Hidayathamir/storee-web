@@ -1,27 +1,60 @@
 # storee-web
 
-Frontend for storee backend (`../storee`). Separate repo.
+Frontend for the Storee backend (`../storee`). Separate repo.
 
 Built from [bulletproof-react](https://github.com/alan2207/bulletproof-react) `apps/react-vite` (MIT, see `LICENSE`).
 Next.js variants removed. Git history reset.
 
 ## Rules for AI / contributors
+
 Read `AGENTS.md` first. Copy existing feature patterns. Do not invent new structure.
+Design/API notes: `docs/superpowers/specs/2026-12-24-storee-frontend-design.md`, handoff: `docs/handoff-slice1.md`.
 
 ## Stack
-React 18 + Vite + TypeScript (strict) + Tailwind + TanStack Query + React Router + React Hook Form + Zod.
+
+React 18 + Vite + TypeScript (strict) + Tailwind + TanStack Query + Zustand + React Router + React Hook Form + Zod + Axios. Tests: Vitest + Testing Library + MSW.
 
 ## Run
-Requires Node 20-26 (see `.nvmrc` = 22).
+
+Requires Node 20-26 (see `.nvmrc` = 22). Backend must run first: `make run-all` in `../storee`.
+
 ```bash
-cp .env.example .env   # VITE_APP_API_URL=http://localhost:23001 (storee backend)
+cp .env.example .env.local   # VITE_APP_API_URL=http://localhost:23001 (default)
 npm install
-npm run dev
+npm run dev                  # http://localhost:3000
 ```
 
+`VITE_APP_ENABLE_API_MOCKING=false` uses the real API in dev. Set `true` to use MSW mocks in the browser instead of the backend.
+
 ## Verify
+
 ```bash
 npm run check-types && npm run lint && npm run build
-npm test   # vitest run; on Node 26 prefix NODE_OPTIONS=--localstorage-file=/tmp/ls.json
+npm test                     # vitest run; on Node 26 prefix NODE_OPTIONS=--localstorage-file=/tmp/ls.json
 ```
-Demo features (teams/discussions/comments/users) are upstream samples — replace per feature, keep structure.
+
+MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `{data, paging, error_message, error_detail}`. Playwright (`npm run test-e2e`) exists from upstream but is unused here; spot-check the live API once per slice instead.
+
+## Features
+
+### Buyer
+
+- Register/login (username), verify-email, profile (edit + password change).
+- Storefront: product search/filter, category filter, flash-sale products.
+- Product detail: variant picker, wishlist toggle, reviews.
+- Cart, checkout (address + voucher), mock pay/confirm, orders (pay/cancel/complete), addresses CRUD, wishlist, notifications.
+
+### Seller (`/app/seller/*`, login required)
+
+- Products: create/delete, image upload, search reindex, variant manager (add/edit/delete).
+- Categories, flash sales, vouchers: full CRUD incl. inline edit forms.
+- Ship order: courier/tracking form on paid order detail.
+- Follows: profile lists sellers followed; follow/unfollow by seller ID (product responses carry no seller ID).
+
+## API facts
+
+- Base URL: `VITE_APP_API_URL` (default `http://localhost:23001`); Swagger at `/swagger/doc.json`.
+- Auth: `Authorization: Bearer <token>`, token in `localStorage` key `storee_token` (`src/lib/token.ts`).
+- Envelope: `{data, paging, error_message, error_detail}`; list `data` is `{items, next_cursor, has_more}`.
+- Money: integer IDR. Order pay: `POST /api/orders/{id}/pay {method}` → token → `POST /api/payments/{id}/confirm?token=`.
+- Categories and flash-sales endpoints require auth.
