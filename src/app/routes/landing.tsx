@@ -53,6 +53,12 @@ const Storefront = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
+      >
+        Skip to content
+      </a>
       <Head
         title="Storee — Shop"
         description="Browse and buy products on Storee"
@@ -111,7 +117,11 @@ const Storefront = () => {
         </div>
       </header>
 
-      <main className="mx-auto min-h-[calc(100vh-140px)] max-w-7xl px-4 py-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto min-h-[calc(100vh-140px)] max-w-7xl px-4 py-6 focus:outline-none"
+      >
         <section className="mb-8 rounded-2xl bg-primary px-6 py-10 text-primary-foreground sm:px-10">
           <h1 className="max-w-2xl text-3xl font-bold sm:text-4xl">
             Products from independent sellers

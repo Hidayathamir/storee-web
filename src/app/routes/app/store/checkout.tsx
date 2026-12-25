@@ -281,9 +281,27 @@ const CheckoutRoute = () => {
           <h2 className="font-semibold">Order summary</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {(cartQuery.data?.items ?? []).map((i) => (
-              <li key={i.id} className="flex justify-between">
-                <span>
-                  {i.product_name} × {i.quantity}
+              <li
+                key={i.id}
+                className="flex items-center justify-between gap-3"
+              >
+                <span className="flex items-center gap-2">
+                  {i.image_url ? (
+                    <img
+                      src={i.image_url}
+                      alt=""
+                      loading="lazy"
+                      className="size-10 shrink-0 rounded object-cover"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="flex size-10 shrink-0 items-center justify-center rounded bg-muted"
+                    />
+                  )}
+                  <span>
+                    {i.product_name} × {i.quantity}
+                  </span>
                 </span>
                 <span>{formatPrice(i.subtotal)}</span>
               </li>

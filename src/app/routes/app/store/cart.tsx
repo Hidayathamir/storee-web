@@ -45,21 +45,40 @@ const CartRoute = () => {
         {items.map((item) => (
           <div
             key={item.id}
-            className="flex items-center justify-between gap-3 rounded border bg-card p-3"
+            className="flex flex-col gap-3 rounded border bg-card p-3 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div>
-              <p className="text-sm font-medium">{item.product_name}</p>
-              <p className="text-xs text-muted-foreground">
-                {item.variant_sku}
-                {item.options?.length
-                  ? ` · ${item.options.map((o) => `${o.name}: ${o.value}`).join(', ')}`
-                  : ''}
-              </p>
-              <p className="text-sm">
-                {formatPrice(item.flash_sale_price ?? item.price)}
-              </p>
+            <div className="flex min-w-0 items-center gap-3">
+              {item.image_url ? (
+                <img
+                  src={item.image_url}
+                  alt={item.product_name}
+                  loading="lazy"
+                  className="size-16 shrink-0 rounded-md object-cover"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground"
+                >
+                  No image
+                </div>
+              )}
+              <div>
+                <p className="break-words text-sm font-medium">
+                  {item.product_name}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {item.variant_sku}
+                  {item.options?.length
+                    ? ` · ${item.options.map((o) => `${o.name}: ${o.value}`).join(', ')}`
+                    : ''}
+                </p>
+                <p className="text-sm">
+                  {formatPrice(item.flash_sale_price ?? item.price)}
+                </p>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 type="number"
                 min={1}
