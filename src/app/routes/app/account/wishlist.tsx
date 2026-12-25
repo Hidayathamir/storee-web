@@ -37,6 +37,12 @@ const WishlistRoute = () => {
             <p className="mt-1 text-sm text-muted-foreground">
               Tap the heart on a product to save it here.
             </p>
+            <Link
+              to={paths.products.getHref()}
+              className="mt-2 inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+            >
+              Browse products
+            </Link>
           </div>
         )}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

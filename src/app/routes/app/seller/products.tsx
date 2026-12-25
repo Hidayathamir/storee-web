@@ -310,6 +310,7 @@ const ProductRow = ({ id }: { id: number }) => {
   const deleteProduct = useDeleteProduct();
   const updateProduct = useUpdateProduct();
   const uploadImage = useUploadProductImage();
+  const [uploadError, setUploadError] = useState('');
   const deleteImage = useDeleteProductImage();
   const [editing, setEditing] = useState(false);
   const categories = flattenCategories(categoriesQuery.data ?? []);
@@ -438,18 +439,46 @@ const ProductRow = ({ id }: { id: number }) => {
       <span className="text-sm text-muted-foreground">
         {product.status} · {formatPrice(product.price)}
       </span>
-      <label className="text-sm">
-        Upload image{' '}
+      <label
+        className="flex min-h-11 items-center gap-2 text-sm"
+        htmlFor={`upload-${product.id}`}
+      >
+        Upload image
         <input
+          id={`upload-${product.id}`}
           type="file"
           accept="image/*"
           className="min-h-11"
+          aria-label={`Upload image for ${product.name}`}
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) uploadImage.mutate({ productId: product.id, file: f });
+            e.target.value = '';
+            if (!f) return;
+            // The reason size and type are checked here is because the backend rejects non-images and oversized files, and the mutation error toast alone does not explain which file failed.
+            if (!f.type.startsWith('image/')) {
+              setUploadError('Please choose an image file.');
+              return;
+            }
+            if (f.size > 10 * 1024 * 1024) {
+              setUploadError('Image must be 10MB or smaller.');
+              return;
+            }
+            setUploadError('');
+            uploadImage.mutate(
+              { productId: product.id, file: f },
+              {
+                onError: (err) =>
+                  setUploadError(err.message || 'Upload failed.'),
+              },
+            );
           }}
         />
       </label>
+      {uploadError && (
+        <p className="w-full text-xs text-destructive" role="alert">
+          {uploadError}
+        </p>
+      )}
       <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
         Edit product
       </Button>
