@@ -111,7 +111,7 @@ const Storefront = () => {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6">
+      <main className="mx-auto min-h-[calc(100vh-140px)] max-w-7xl px-4 py-6">
         <section className="mb-8 rounded-2xl bg-primary px-6 py-10 text-primary-foreground sm:px-10">
           <h1 className="max-w-2xl text-3xl font-bold sm:text-4xl">
             Products from independent sellers
@@ -198,15 +198,30 @@ const Storefront = () => {
           </div>
         )}
 
-        <QueryState
-          isLoading={active.isLoading}
-          isError={active.isError}
-          onRetry={() => active.refetch()}
-          loadingLabel="Loading products"
-          errorMessage="Could not load products. Please try again."
-          skeletonClassName="aspect-square w-full"
-          skeletonCount={4}
-        />
+        {active.isLoading ? (
+          <div
+            role="status"
+            aria-label="Loading products"
+            className="grid min-h-[480px] grid-cols-2 content-start gap-4 sm:grid-cols-3 lg:grid-cols-4"
+          >
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div
+                key={i}
+                className="aspect-square w-full animate-pulse rounded-lg bg-muted"
+              />
+            ))}
+          </div>
+        ) : (
+          active.isError && (
+            <QueryState
+              isLoading={false}
+              isError
+              onRetry={() => active.refetch()}
+              loadingLabel="Loading products"
+              errorMessage="Could not load products. Please try again."
+            />
+          )
+        )}
         {!active.isLoading && !active.isError && items.length === 0 && (
           <div className="rounded border bg-card p-8 text-center">
             <p className="font-medium">No products yet</p>

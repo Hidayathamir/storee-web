@@ -30,6 +30,15 @@ export default defineConfig({
       external: ['fs/promises'],
       output: {
         experimentalMinChunkSize: 3500,
+        manualChunks(id) {
+          if (id.includes('node_modules/@tanstack/react-query-devtools')) return 'devtools';
+          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/') || id.includes('node_modules/scheduler')) return 'react-vendor';
+          if (id.includes('node_modules/@tanstack/react-query') || id.includes('node_modules/react-query-auth')) return 'query-vendor';
+          if (id.includes('node_modules/react-router')) return 'router-vendor';
+          if (id.includes('node_modules/zod')) return 'zod-vendor';
+          if (id.includes('node_modules/@radix-ui')) return 'radix-vendor';
+          if (id.includes('node_modules/lucide-react')) return 'icons-vendor';
+        },
       },
     },
   },

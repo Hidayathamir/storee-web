@@ -44,7 +44,7 @@ const ProductDetailRoute = () => {
 
   if (productQuery.isLoading || productQuery.isError) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-6">
+      <main className="mx-auto max-w-5xl px-4 py-6">
         <QueryState
           isLoading={productQuery.isLoading}
           isError={productQuery.isError}
@@ -54,10 +54,15 @@ const ProductDetailRoute = () => {
           skeletonClassName="aspect-square w-full"
           skeletonCount={1}
         />
-      </div>
+      </main>
     );
   }
-  if (!product) return <p className="p-6">Product not found.</p>;
+  if (!product)
+    return (
+      <main className="mx-auto max-w-5xl px-4 py-6">
+        <p>Product not found.</p>
+      </main>
+    );
 
   const handleAddToCart = () => {
     if (!loggedIn) {
