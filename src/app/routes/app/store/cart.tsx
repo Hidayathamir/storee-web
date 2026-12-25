@@ -86,7 +86,7 @@ const CartRoute = () => {
                 key={`${item.id}-${item.quantity}`}
                 defaultValue={item.quantity}
                 aria-label="Quantity"
-                className="w-16 rounded border px-2 py-1 text-sm"
+                className="min-h-11 w-16 rounded border px-2 py-1 text-sm"
                 onBlur={(e) => {
                   let qty = Number(e.target.value);
                   if (!Number.isFinite(qty) || qty < 1) qty = 1;

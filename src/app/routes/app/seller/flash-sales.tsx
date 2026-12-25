@@ -280,7 +280,11 @@ const SellerFlashSalesRoute = () => {
                   <select
                     className="mt-1 block min-h-11 w-full rounded-md border p-2 text-sm"
                     {...register('variant_id')}
+                    disabled={variants.length === 0}
                   >
+                    {variants.length === 0 && (
+                      <option value="">No variants available</option>
+                    )}
                     {variants.map((v) => (
                       <option key={v.id} value={v.id}>
                         {v.label}
