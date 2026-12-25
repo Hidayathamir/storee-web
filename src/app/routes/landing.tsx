@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
+import logo from '@/assets/logo.svg';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { paths } from '@/config/paths';
@@ -23,6 +24,7 @@ const Storefront = () => {
   const [searchInput, setSearchInput] = useState(q);
   const loggedIn = !!useUser().data;
 
+  // The reason categories stay logged-in-only is because GET /api/categories returns 401 for guests, so enabling it here would spam console errors on the public page.
   const categoriesQuery = useCategories({
     queryConfig: { enabled: loggedIn },
   });
@@ -51,142 +53,220 @@ const Storefront = () => {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
+    <div className="min-h-screen bg-background">
       <Head
         title="Storee — Shop"
         description="Browse and buy products on Storee"
       />
 
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Storee</h1>
-          <p className="text-sm text-gray-500">
-            Products from independent sellers.
-          </p>
-          {loggedIn ? (
-            <Link
-              to={paths.app.root.getHref()}
-              className="mt-1 inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-blue-600 hover:underline"
-            >
-              Dashboard
-            </Link>
-          ) : (
-            <Link
-              to={paths.auth.login.getHref()}
-              className="mt-1 inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-blue-600 hover:underline"
-            >
-              Log in
-            </Link>
-          )}
-        </div>
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            applySearch();
-          }}
-        >
-          <label className="sr-only" htmlFor="product-search">
-            Search products
-          </label>
-          <input
-            id="product-search"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search products…"
-            className="min-h-11 w-64 max-w-full rounded-md border px-3 text-sm"
-          />
-          <Button type="submit" size="sm">
-            Search
-          </Button>
-          {(q || categoryId) && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setSearchInput('');
-                setSearchParams({});
-              }}
-            >
-              Clear
-            </Button>
-          )}
-        </form>
-      </div>
-
-      {loggedIn && categories.length > 0 && (
-        <div className="mb-6 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              const next = new URLSearchParams(searchParams);
-              next.delete('category_id');
-              setSearchParams(next);
-            }}
-            className={`inline-flex min-h-11 items-center rounded-full border px-4 py-1 text-sm ${!categoryId ? 'bg-blue-600 text-white' : 'bg-white'}`}
+      <header className="border-b bg-card">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
+          <Link
+            to={paths.products.getHref()}
+            className="flex min-h-11 items-center gap-2"
           >
-            All
-          </button>
-          {categories.map((c) => (
+            <img className="h-9 w-auto" src={logo} alt="" />
+            <span className="text-lg font-bold text-card-foreground">
+              Storee
+            </span>
+          </Link>
+          <nav aria-label="Main" className="ml-auto flex items-center gap-1">
+            {loggedIn ? (
+              <>
+                <Link
+                  to={paths.app.cart.getHref()}
+                  className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium hover:bg-accent"
+                >
+                  Cart
+                </Link>
+                <Link
+                  to={paths.app.orders.getHref()}
+                  className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium hover:bg-accent"
+                >
+                  Orders
+                </Link>
+                <Link
+                  to={paths.app.root.getHref()}
+                  className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium hover:bg-accent"
+                >
+                  Dashboard
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  to={paths.auth.login.getHref()}
+                  className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-primary hover:bg-accent"
+                >
+                  Log in
+                </Link>
+                <Link
+                  to={paths.auth.register.getHref()}
+                  className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                >
+                  Register
+                </Link>
+              </>
+            )}
+          </nav>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 py-6">
+        <section className="mb-8 rounded-2xl bg-primary px-6 py-10 text-primary-foreground sm:px-10">
+          <h1 className="max-w-2xl text-3xl font-bold sm:text-4xl">
+            Products from independent sellers
+          </h1>
+          <p className="mt-2 max-w-xl text-primary-foreground/80">
+            Browse active listings, compare prices, and buy directly on Storee.
+          </p>
+        </section>
+
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold">Latest products</h2>
+            <p className="text-sm text-muted-foreground">
+              {q ? `Results for “${q}”` : 'Fresh listings from sellers'}
+            </p>
+          </div>
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              applySearch();
+            }}
+          >
+            <label className="sr-only" htmlFor="product-search">
+              Search products
+            </label>
+            <input
+              id="product-search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search products…"
+              className="min-h-11 w-64 max-w-full rounded-md border px-3 text-sm"
+            />
+            <Button type="submit" size="sm">
+              Search
+            </Button>
+            {(q || categoryId) && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setSearchInput('');
+                  setSearchParams({});
+                }}
+              >
+                Clear
+              </Button>
+            )}
+          </form>
+        </div>
+
+        {loggedIn && categories.length > 0 && (
+          <div className="mb-6 flex flex-wrap gap-2">
             <button
-              key={c.id}
               type="button"
               onClick={() => {
                 const next = new URLSearchParams(searchParams);
-                next.set('category_id', String(c.id));
+                next.delete('category_id');
                 setSearchParams(next);
               }}
-              className={`inline-flex min-h-11 items-center rounded-full border px-4 py-1 text-sm ${categoryId === c.id ? 'bg-blue-600 text-white' : 'bg-white'}`}
+              className={`inline-flex min-h-11 items-center rounded-full border px-4 py-1 text-sm ${!categoryId ? 'bg-blue-600 text-white' : 'bg-white'}`}
             >
-              {c.name}
+              All
             </button>
+            {categories.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  next.set('category_id', String(c.id));
+                  setSearchParams(next);
+                }}
+                className={`inline-flex min-h-11 items-center rounded-full border px-4 py-1 text-sm ${categoryId === c.id ? 'bg-blue-600 text-white' : 'bg-white'}`}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {active.isLoading && (
+          <p className="text-sm text-gray-500">Loading products…</p>
+        )}
+        {active.isError && (
+          <p className="text-sm text-red-600">
+            Could not load products. Is the API running?
+          </p>
+        )}
+        {!active.isLoading && items.length === 0 && (
+          <div className="rounded border bg-white p-8 text-center">
+            <p className="font-medium">No products yet</p>
+            <p className="mt-1 text-sm text-gray-500">
+              {q
+                ? `No results for “${q}”.`
+                : 'Sellers have not listed anything yet.'}
+            </p>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {items.map((product) => (
+            <ProductCard key={product.id} product={product} />
           ))}
         </div>
-      )}
 
-      {active.isLoading && (
-        <p className="text-sm text-gray-500">Loading products…</p>
-      )}
-      {active.isError && (
-        <p className="text-sm text-red-600">
-          Could not load products. Is the API running?
-        </p>
-      )}
-      {!active.isLoading && items.length === 0 && (
-        <div className="rounded border bg-white p-8 text-center">
-          <p className="font-medium">No products yet</p>
-          <p className="mt-1 text-sm text-gray-500">
-            {q
-              ? `No results for “${q}”.`
-              : 'Sellers have not listed anything yet.'}
-          </p>
+        {hasMore && (
+          <div className="mt-6 text-center">
+            <Button
+              variant="outline"
+              isLoading={
+                q
+                  ? searchQuery.isFetchingNextPage
+                  : productsQuery.isFetchingNextPage
+              }
+              onClick={() =>
+                q ? searchQuery.fetchNextPage() : productsQuery.fetchNextPage()
+              }
+            >
+              Load more
+            </Button>
+          </div>
+        )}
+      </main>
+
+      <footer className="border-t bg-card">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-muted-foreground">
+          <p>Storee — products from independent sellers.</p>
+          <nav aria-label="Footer" className="flex gap-1">
+            <Link
+              to={paths.products.getHref()}
+              className="inline-flex min-h-11 items-center rounded-md px-3 hover:bg-accent"
+            >
+              Shop
+            </Link>
+            {loggedIn ? (
+              <Link
+                to={paths.app.root.getHref()}
+                className="inline-flex min-h-11 items-center rounded-md px-3 hover:bg-accent"
+              >
+                Dashboard
+              </Link>
+            ) : (
+              <Link
+                to={paths.auth.login.getHref()}
+                className="inline-flex min-h-11 items-center rounded-md px-3 hover:bg-accent"
+              >
+                Log in
+              </Link>
+            )}
+          </nav>
         </div>
-      )}
-
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        {items.map((product) => (
-          <ProductCard key={product.id} product={product} />
-        ))}
-      </div>
-
-      {hasMore && (
-        <div className="mt-6 text-center">
-          <Button
-            variant="outline"
-            isLoading={
-              q
-                ? searchQuery.isFetchingNextPage
-                : productsQuery.isFetchingNextPage
-            }
-            onClick={() =>
-              q ? searchQuery.fetchNextPage() : productsQuery.fetchNextPage()
-            }
-          >
-            Load more
-          </Button>
-        </div>
-      )}
+      </footer>
     </div>
   );
 };

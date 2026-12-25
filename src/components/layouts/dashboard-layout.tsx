@@ -102,66 +102,92 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const cartCount = cartQuery.data?.items?.length ?? 0;
   const unreadCount = unreadQuery.data?.unread_count ?? 0;
 
-  const navigation: SideNavigationItem[] = [
-    { name: 'Store', to: paths.products.getHref(), icon: Home },
+  const navigationGroups: { label: string; items: SideNavigationItem[] }[] = [
     {
-      name: 'Cart',
-      to: paths.app.cart.getHref(),
-      icon: ShoppingCart,
-      badge: cartCount,
-    },
-    { name: 'Orders', to: paths.app.orders.getHref(), icon: Package },
-    { name: 'Wishlist', to: paths.app.wishlist.getHref(), icon: Heart },
-    { name: 'Addresses', to: paths.app.addresses.getHref(), icon: MapPin },
-    {
-      name: 'Notifications',
-      to: paths.app.notifications.getHref(),
-      icon: Bell,
-      badge: unreadCount,
-    },
-    { name: 'Profile', to: paths.app.profile.getHref(), icon: User2 },
-    {
-      name: 'Seller products',
-      to: paths.app.sellerProducts.getHref(),
-      icon: Store,
+      label: 'Store',
+      items: [
+        { name: 'Store', to: paths.products.getHref(), icon: Home },
+        {
+          name: 'Cart',
+          to: paths.app.cart.getHref(),
+          icon: ShoppingCart,
+          badge: cartCount,
+        },
+        { name: 'Orders', to: paths.app.orders.getHref(), icon: Package },
+        { name: 'Wishlist', to: paths.app.wishlist.getHref(), icon: Heart },
+        { name: 'Profile', to: paths.app.profile.getHref(), icon: User2 },
+      ],
     },
     {
-      name: 'Seller categories',
-      to: paths.app.sellerCategories.getHref(),
-      icon: Tags,
+      label: 'Account',
+      items: [
+        { name: 'Addresses', to: paths.app.addresses.getHref(), icon: MapPin },
+        {
+          name: 'Notifications',
+          to: paths.app.notifications.getHref(),
+          icon: Bell,
+          badge: unreadCount,
+        },
+      ],
     },
     {
-      name: 'Flash sales',
-      to: paths.app.sellerFlashSales.getHref(),
-      icon: Zap,
+      label: 'Seller',
+      items: [
+        {
+          name: 'Seller products',
+          to: paths.app.sellerProducts.getHref(),
+          icon: Store,
+        },
+        {
+          name: 'Seller categories',
+          to: paths.app.sellerCategories.getHref(),
+          icon: Tags,
+        },
+        {
+          name: 'Flash sales',
+          to: paths.app.sellerFlashSales.getHref(),
+          icon: Zap,
+        },
+        {
+          name: 'Vouchers',
+          to: paths.app.sellerVouchers.getHref(),
+          icon: Ticket,
+        },
+      ],
     },
-    { name: 'Vouchers', to: paths.app.sellerVouchers.getHref(), icon: Ticket },
   ];
 
   const renderNav = (compact = false) =>
-    navigation.map((item) => (
-      <NavLink
-        key={item.name}
-        to={item.to}
-        className={({ isActive }) =>
-          cn(
-            'group flex min-h-11 w-full items-center rounded-md p-2 text-base font-medium text-gray-300 hover:bg-gray-700 hover:text-white',
-            compact && 'text-lg',
-            isActive && 'bg-gray-900 text-white',
-          )
-        }
-      >
-        <item.icon
-          className="mr-3 size-6 shrink-0 text-gray-400 group-hover:text-gray-300"
-          aria-hidden="true"
-        />
-        {item.name}
-        {!!item.badge && (
-          <span className="ml-auto rounded-full bg-blue-600 px-2 text-xs font-semibold text-white">
-            {item.badge}
-          </span>
-        )}
-      </NavLink>
+    navigationGroups.map((group) => (
+      <div key={group.label} className="space-y-1">
+        <p className="px-2 pt-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+          {group.label}
+        </p>
+        {group.items.map((item) => (
+          <NavLink
+            key={item.name}
+            to={item.to}
+            className={({ isActive }) =>
+              cn(
+                'group flex min-h-11 w-full items-center rounded-md p-2 text-base font-medium text-gray-300 hover:bg-gray-700 hover:text-white',
+                compact && 'text-lg',
+                isActive && 'bg-gray-900 text-white',
+              )
+            }
+          >
+            <item.icon
+              className="mr-3 size-6 shrink-0 text-gray-400 group-hover:text-gray-300"
+              aria-hidden="true"
+            />
+            {item.name}
+            {!!item.badge && (
+              <span className="ml-auto rounded-full bg-blue-600 px-2 text-xs font-semibold text-white">
+                {item.badge}
+              </span>
+            )}
+          </NavLink>
+        ))}
+      </div>
     ));
 
   return (

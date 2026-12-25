@@ -1,8 +1,10 @@
+import { Star } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
-import { Form, Input, Textarea } from '@/components/ui/form';
+import { Form, Textarea } from '@/components/ui/form';
 import { paths } from '@/config/paths';
 import { useUser } from '@/lib/auth';
 
@@ -27,6 +29,8 @@ export const ProductReviews = ({ productId }: { productId: number }) => {
   const createReview = useCreateReview();
   const updateReview = useUpdateReview();
   const deleteReview = useDeleteReview();
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
 
   return (
     <section className="mt-10 space-y-4">
@@ -51,12 +55,51 @@ export const ProductReviews = ({ productId }: { productId: number }) => {
         >
           {({ register, formState }) => (
             <>
-              <Input
-                label="Rating (1-5)"
-                type="number"
-                registration={register('rating')}
-                error={formState.errors['rating']}
-              />
+              <div>
+                <p className="text-sm font-medium" id="rating-label">
+                  Your rating
+                </p>
+                <input type="hidden" {...register('rating')} value={rating} />
+                <div
+                  role="group"
+                  aria-labelledby="rating-label"
+                  className="mt-1 flex gap-1"
+                  onMouseLeave={() => setHoverRating(0)}
+                >
+                  {([1, 2, 3, 4, 5] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={rating === value}
+                      aria-label={`${value} star${value === 1 ? '' : 's'}`}
+                      className="flex size-11 items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      onClick={() => setRating(value)}
+                      onMouseEnter={() => setHoverRating(value)}
+                      onFocus={() => setHoverRating(value)}
+                    >
+                      <Star
+                        aria-hidden="true"
+                        className={
+                          (hoverRating || rating) >= value
+                            ? 'size-6 fill-amber-400 text-amber-400'
+                            : 'size-6 text-muted-foreground'
+                        }
+                      />
+                    </button>
+                  ))}
+                </div>
+                <p
+                  className="mt-1 text-sm text-muted-foreground"
+                  aria-live="polite"
+                >
+                  {rating ? `${rating} of 5 stars` : 'Select a rating'}
+                </p>
+                {formState.errors['rating'] && (
+                  <p className="mt-1 text-sm font-medium text-destructive">
+                    {formState.errors['rating']?.message as string}
+                  </p>
+                )}
+              </div>
               <Textarea
                 label="Review (optional)"
                 registration={register('review_text')}
@@ -76,7 +119,7 @@ export const ProductReviews = ({ productId }: { productId: number }) => {
         <p className="text-sm text-gray-500">
           <Link
             to={paths.auth.login.getHref()}
-            className="text-blue-600 hover:underline"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center text-blue-600 hover:underline"
           >
             Log in
           </Link>{' '}
@@ -94,7 +137,13 @@ export const ProductReviews = ({ productId }: { productId: number }) => {
       <ul className="space-y-3">
         {reviewsQuery.data?.items?.map((r) => (
           <li key={r.id} className="rounded border bg-white p-3">
-            <p className="text-sm font-medium">Rating: {r.rating}/5</p>
+            <p className="flex items-center gap-1 text-sm font-medium">
+              <Star
+                className="size-4 fill-amber-400 text-amber-400"
+                aria-hidden="true"
+              />
+              {r.rating}/5
+            </p>
             {r.review_text && (
               <p className="text-sm text-gray-700">{r.review_text}</p>
             )}

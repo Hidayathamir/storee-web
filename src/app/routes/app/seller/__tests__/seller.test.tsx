@@ -17,7 +17,7 @@ test('seller creates a product', async () => {
   await screen.findByText(/create product/i);
 
   await userEvent.type(screen.getByLabelText(/name/i), 'New Gadget');
-  await userEvent.type(screen.getByLabelText(/slug/i), 'new-gadget');
+  expect(screen.getByLabelText(/slug/i)).toHaveValue('new-gadget');
   await userEvent.click(screen.getByRole('button', { name: /^create$/i }));
 
   expect(await screen.findByText('Widget')).toBeInTheDocument();
@@ -131,11 +131,6 @@ test('seller deletes a product, uploads an image, and rebuilds index', async () 
   const file = new File(['png'], 'x.png', { type: 'image/png' });
   await userEvent.upload(fileInput, file);
   expect(await screen.findByText('Widget')).toBeInTheDocument();
-
-  await userEvent.click(
-    screen.getByRole('button', { name: /rebuild search index/i }),
-  );
-  expect(await screen.findByText(/indexed 1 products/i)).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
   await waitFor(() =>

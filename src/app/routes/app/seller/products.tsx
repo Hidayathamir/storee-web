@@ -15,7 +15,6 @@ import {
   useCreateVariant,
   useDeleteProduct,
   useDeleteVariant,
-  useReindexProducts,
   useUpdateProduct,
   useUpdateVariant,
   useUploadProductImage,
@@ -24,6 +23,15 @@ import { useUser } from '@/lib/auth';
 import type { Product, ProductVariant } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
 import { formatPrice } from '@/utils/format';
+
+const slugify = (value: string) =>
+  value
+    .toLowerCase()
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 
 const productSchema = z.object({
   name: z.string().min(1, 'Required').max(255),
@@ -409,7 +417,6 @@ const SellerProductsRoute = () => {
     queryConfig: { enabled: !!userQuery.data?.id },
   });
   const createProduct = useCreateProduct();
-  const reindex = useReindexProducts();
   const categories = flattenCategories(categoriesQuery.data ?? []);
   const products = productsQuery.data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -432,66 +439,64 @@ const SellerProductsRoute = () => {
               })
             }
           >
-            {({ register, formState }) => (
-              <>
-                <Input
-                  label="Name"
-                  registration={register('name')}
-                  error={formState.errors['name']}
-                />
-                <Input
-                  label="Slug"
-                  registration={register('slug')}
-                  error={formState.errors['slug']}
-                />
-                <Select
-                  label="Category"
-                  registration={register('category_id')}
-                  error={formState.errors['category_id']}
-                  options={categories.map((c) => ({
-                    label: c.name,
-                    value: c.id,
-                  }))}
-                />
-                <Select
-                  label="Status"
-                  registration={register('status')}
-                  error={formState.errors['status']}
-                  options={[
-                    { label: 'Draft', value: 'draft' },
-                    { label: 'Active', value: 'active' },
-                  ]}
-                />
-                <Textarea
-                  label="Description"
-                  registration={register('description')}
-                  error={formState.errors['description']}
-                />
-                <Button
-                  type="submit"
-                  size="sm"
-                  isLoading={createProduct.isPending}
-                >
-                  Create
-                </Button>
-              </>
-            )}
+            {({ register, formState, watch, setValue }) => {
+              const name = watch('name');
+              return (
+                <>
+                  <Input
+                    label="Name"
+                    registration={register('name', {
+                      onChange: (e) =>
+                        setValue(
+                          'slug',
+                          slugify((e.target as HTMLInputElement).value),
+                          { shouldValidate: true },
+                        ),
+                    })}
+                    error={formState.errors['name']}
+                  />
+                  <Input
+                    label="Slug (auto-generated)"
+                    registration={register('slug')}
+                    error={formState.errors['slug']}
+                  />
+                  <p className="text-sm text-muted-foreground">
+                    Preview: {slugify(name ?? '') || 'your-product-name'}
+                  </p>
+                  <Select
+                    label="Category"
+                    registration={register('category_id')}
+                    error={formState.errors['category_id']}
+                    options={categories.map((c) => ({
+                      label: c.name,
+                      value: c.id,
+                    }))}
+                  />
+                  <Select
+                    label="Status"
+                    registration={register('status')}
+                    error={formState.errors['status']}
+                    options={[
+                      { label: 'Draft', value: 'draft' },
+                      { label: 'Active', value: 'active' },
+                    ]}
+                  />
+                  <Textarea
+                    label="Description"
+                    registration={register('description')}
+                    error={formState.errors['description']}
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    isLoading={createProduct.isPending}
+                  >
+                    Create
+                  </Button>
+                </>
+              );
+            }}
           </Form>
-          <div className="mt-4 border-t pt-3">
-            <Button
-              size="sm"
-              variant="outline"
-              isLoading={reindex.isPending}
-              onClick={() => reindex.mutate()}
-            >
-              Rebuild search index
-            </Button>
-            {reindex.data && (
-              <p className="mt-1 text-sm">
-                Indexed {reindex.data.indexed} products.
-              </p>
-            )}
-          </div>
         </section>
 
         <section className="lg:col-span-2">

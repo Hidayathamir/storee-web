@@ -1,3 +1,4 @@
+import { Star } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router';
 
@@ -64,7 +65,7 @@ const ProductDetailRoute = () => {
         ← All products
       </Link>
       <div className="mt-4 grid gap-6 md:grid-cols-2">
-        <div className="flex aspect-square items-center justify-center rounded-lg bg-gray-100">
+        <div className="flex aspect-square items-center justify-center rounded-lg bg-muted">
           {product.images?.[0] ? (
             <img
               src={product.images[0]}
@@ -72,18 +73,28 @@ const ProductDetailRoute = () => {
               className="size-full object-cover"
             />
           ) : (
-            <span className="text-gray-400">No image</span>
+            <span className="text-muted-foreground">No image</span>
           )}
         </div>
         <div className="space-y-3">
           <h1 className="text-2xl font-bold">{product.name}</h1>
-          <p className="text-sm text-gray-500">
-            ★ {product.average_rating?.toFixed(1)} · {product.review_count}{' '}
-            reviews
-          </p>
-          <p className="text-xl font-semibold">{formatPrice(product.price)}</p>
-          <p className="whitespace-pre-line text-sm text-gray-700">
+          {product.review_count > 0 ? (
+            <p className="flex items-center gap-1 text-sm text-muted-foreground">
+              <Star
+                className="size-4 fill-amber-400 text-amber-400"
+                aria-hidden="true"
+              />
+              {product.average_rating?.toFixed(1)} · {product.review_count}{' '}
+              reviews
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">No reviews yet</p>
+          )}
+          <p className="whitespace-pre-line text-sm text-muted-foreground">
             {product.description}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Shipping is confirmed by the seller after you place the order.
           </p>
 
           <div>
@@ -116,6 +127,21 @@ const ProductDetailRoute = () => {
               )}
             </div>
           </div>
+
+          {selectedVariant && (
+            <p className="text-xl font-semibold">
+              {formatPrice(
+                (selectedVariant.flash_sale_price ?? selectedVariant.price) *
+                  quantity,
+              )}
+              {selectedVariant.flash_sale_price != null &&
+                selectedVariant.flash_sale_price < selectedVariant.price && (
+                  <span className="ml-2 text-base font-normal text-muted-foreground line-through">
+                    {formatPrice(selectedVariant.price * quantity)}
+                  </span>
+                )}
+            </p>
+          )}
 
           <div className="flex items-center gap-2">
             <label className="text-sm font-medium" htmlFor="qty">

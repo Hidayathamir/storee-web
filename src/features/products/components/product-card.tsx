@@ -29,31 +29,67 @@ export const ProductCard = ({ product }: { product: Product }) => {
     else addWish.mutate(product.id);
   };
 
+  const flashPrice = product.variants
+    .map((v) => v.flash_sale_price)
+    .filter((v): v is number => v != null && v > 0)
+    .sort((a, b) => a - b)[0];
+  const regularPrice =
+    flashPrice != null
+      ? (product.variants.find((v) => v.flash_sale_price === flashPrice)
+          ?.price ?? product.price)
+      : product.price;
+  const discountPercent =
+    flashPrice != null && regularPrice != null && regularPrice > flashPrice
+      ? Math.round(((regularPrice - flashPrice) / regularPrice) * 100)
+      : 0;
+
   return (
-    <div className="relative overflow-hidden rounded-lg border bg-white shadow-sm">
+    <div className="group relative overflow-hidden rounded-lg border bg-card shadow-sm transition-shadow hover:shadow-md">
       <Link to={paths.product.getHref(product.id)} className="block">
-        <div className="flex aspect-square items-center justify-center bg-gray-100">
+        <div className="flex aspect-square items-center justify-center bg-muted">
           {product.images?.[0] ? (
             <img
               src={product.images[0]}
               alt={product.name}
-              className="size-full object-cover"
+              loading="lazy"
+              className="size-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
             />
           ) : (
-            <ShoppingCart className="size-10 text-gray-400" />
+            <ShoppingCart
+              className="size-10 text-muted-foreground"
+              aria-hidden="true"
+            />
           )}
         </div>
+        {discountPercent > 0 && (
+          <span className="absolute left-2 top-2 rounded-full bg-destructive px-2 py-1 text-xs font-semibold text-destructive-foreground">
+            -{discountPercent}%
+          </span>
+        )}
         <div className="space-y-1 p-3">
-          <p className="truncate text-sm font-medium text-gray-900">
+          <p className="truncate text-sm font-medium text-card-foreground">
             {product.name}
           </p>
-          <p className="flex items-center gap-1 text-xs text-gray-500">
-            <Star className="size-3" />
-            {product.average_rating?.toFixed(1) ?? '0.0'} (
-            {product.review_count})
-          </p>
-          <p className="text-sm font-semibold text-gray-900">
-            {formatPrice(product.price)}
+          {product.review_count > 0 ? (
+            <p className="flex items-center gap-1 text-sm text-muted-foreground">
+              <Star
+                className="size-4 fill-amber-400 text-amber-400"
+                aria-hidden="true"
+              />
+              {product.average_rating?.toFixed(1)} ({product.review_count})
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">No reviews yet</p>
+          )}
+          <p className="flex flex-wrap items-baseline gap-2">
+            <span className="text-base font-semibold text-card-foreground">
+              {formatPrice(flashPrice ?? regularPrice)}
+            </span>
+            {discountPercent > 0 && (
+              <span className="text-sm text-muted-foreground line-through">
+                {formatPrice(regularPrice)}
+              </span>
+            )}
           </p>
         </div>
       </Link>

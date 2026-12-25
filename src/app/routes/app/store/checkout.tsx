@@ -104,6 +104,20 @@ const CheckoutRoute = () => {
   return (
     <ContentLayout title="Checkout">
       <Head title="Checkout" />
+      <ol
+        aria-label="Checkout steps"
+        className="mb-6 flex flex-wrap gap-2 text-sm font-medium"
+      >
+        <li className="rounded-full bg-primary px-4 py-2 text-primary-foreground">
+          1. Address
+        </li>
+        <li className="rounded-full bg-muted px-4 py-2 text-muted-foreground">
+          2. Voucher
+        </li>
+        <li className="rounded-full bg-muted px-4 py-2 text-muted-foreground">
+          3. Review &amp; pay
+        </li>
+      </ol>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <section className="rounded border bg-white p-4">
@@ -240,11 +254,10 @@ const CheckoutRoute = () => {
                 className="min-h-11 flex-1 rounded-md border px-3 text-sm"
               />
             </div>
-            {previewQuery.data && (
-              <p className="mt-2 text-sm text-gray-600">
-                Subtotal {formatPrice(previewQuery.data.subtotal)} · Discount{' '}
-                {formatPrice(previewQuery.data.discount_amount)} · Total{' '}
-                {formatPrice(previewQuery.data.total)}
+            {previewQuery.data && previewQuery.data.discount_amount > 0 && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Voucher applied — you save{' '}
+                {formatPrice(previewQuery.data.discount_amount)}.
               </p>
             )}
             {previewQuery.isError && (
