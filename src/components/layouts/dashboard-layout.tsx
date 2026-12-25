@@ -247,7 +247,15 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 className="overflow-hidden rounded-full"
               >
                 <span className="sr-only">Open user menu</span>
-                <User2 className="size-6 rounded-full" />
+                {user.data?.avatar_url ? (
+                  <img
+                    src={user.data.avatar_url}
+                    alt=""
+                    className="size-6 rounded-full object-cover"
+                  />
+                ) : (
+                  <User2 className="size-6 rounded-full" aria-hidden="true" />
+                )}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

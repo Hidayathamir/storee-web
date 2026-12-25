@@ -338,11 +338,18 @@ const CheckoutRoute = () => {
           <Button
             className="mt-4 w-full"
             isLoading={paying}
-            disabled={!cartQuery.data?.items.length}
+            disabled={
+              !cartQuery.data?.items.length || effectiveAddressId == null
+            }
             onClick={handlePlaceOrder}
           >
             Place order & pay
           </Button>
+          {cartQuery.data?.items.length && effectiveAddressId == null ? (
+            <p className="mt-2 text-center text-sm text-muted-foreground">
+              Add a delivery address to continue.
+            </p>
+          ) : null}
           {!cartQuery.data?.items.length && (
             <p className="mt-2 text-center text-sm">
               <Link

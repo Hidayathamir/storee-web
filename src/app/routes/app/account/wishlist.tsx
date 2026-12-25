@@ -5,6 +5,7 @@ import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
+import { useAddCartItem } from '@/features/cart/api/cart';
 import {
   useRemoveFromWishlist,
   useWishlist,
@@ -14,6 +15,7 @@ import { formatPrice } from '@/utils/format';
 const WishlistRoute = () => {
   const wishlistQuery = useWishlist();
   const removeWish = useRemoveFromWishlist();
+  const addCart = useAddCartItem();
   const items = wishlistQuery.data?.items ?? [];
 
   return (
@@ -74,7 +76,21 @@ const WishlistRoute = () => {
                 Product #{item.product_id} unavailable
               </p>
             )}
-            <div className="px-3 pb-3">
+            <div className="flex flex-wrap gap-2 px-3 pb-3">
+              {item.product?.variants?.[0] && (
+                <Button
+                  size="sm"
+                  isLoading={addCart.isPending}
+                  onClick={() =>
+                    addCart.mutate({
+                      variant_id: item.product!.variants![0].id,
+                      quantity: 1,
+                    })
+                  }
+                >
+                  Add to cart
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="outline"
