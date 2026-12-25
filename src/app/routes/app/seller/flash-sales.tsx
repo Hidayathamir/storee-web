@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useQueries } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
@@ -13,8 +14,11 @@ import {
   useUpdateFlashSale,
 } from '@/features/flash-sales/api/flash-sales';
 import { useProducts } from '@/features/products/api/get-products';
+import { getProductVariants } from '@/features/seller/api/products';
+import { useUser } from '@/lib/auth';
 import type { FlashSale } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
+import { formatPrice } from '@/utils/format';
 
 const toLocalInput = (iso: string) => {
   const d = new Date(iso);
@@ -22,7 +26,53 @@ const toLocalInput = (iso: string) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-const FlashSaleRow = ({ sale }: { sale: FlashSale }) => {
+const FlashSaleVariantRow = ({
+  variantId,
+  flashPrice,
+  flashStock,
+  flashUsed,
+  variantMap,
+}: {
+  variantId: number;
+  flashPrice: number;
+  flashStock: number;
+  flashUsed: number;
+  variantMap: Map<number, { productName: string; sku: string; image?: string }>;
+}) => {
+  const info = variantMap.get(variantId);
+  return (
+    <li className="flex flex-wrap items-center gap-2">
+      {info?.image ? (
+        <img
+          src={info.image}
+          alt=""
+          loading="lazy"
+          className="size-8 shrink-0 rounded object-cover"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="flex size-8 shrink-0 items-center justify-center rounded bg-muted text-[9px] text-muted-foreground"
+        >
+          None
+        </span>
+      )}
+      <span>
+        {info?.productName ?? `Variant #${variantId}`}
+        {info?.sku ? ` · ${info.sku}` : ''} — {formatPrice(flashPrice)} (stock{' '}
+        {flashStock}, used {flashUsed})
+      </span>
+    </li>
+  );
+};
+
+const FlashSaleRow = ({
+  sale,
+  variantMap,
+}: {
+  sale: FlashSale;
+  variantMap: Map<number, { productName: string; sku: string; image?: string }>;
+}) => {
   const [editing, setEditing] = useState(false);
   const updateSale = useUpdateFlashSale();
   const deleteSale = useDeleteFlashSale();
@@ -93,26 +143,42 @@ const FlashSaleRow = ({ sale }: { sale: FlashSale }) => {
     );
   }
   return (
-    <div className="flex items-center justify-between rounded border bg-card p-3 text-sm">
-      <p>
-        <strong>{sale.name}</strong> ·{' '}
-        {new Date(sale.starts_at).toLocaleString()} →{' '}
-        {new Date(sale.ends_at).toLocaleString()} · {sale.variants.length}{' '}
-        variant(s)
-      </p>
-      <div className="flex gap-2">
-        <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-          Edit
-        </Button>
-        <Button
-          size="sm"
-          variant="destructive"
-          isLoading={deleteSale.isPending}
-          onClick={confirmDelete(() => deleteSale.mutate(sale.id))}
-        >
-          Delete
-        </Button>
+    <div className="rounded border bg-card p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p>
+          <strong>{sale.name}</strong> ·{' '}
+          {new Date(sale.starts_at).toLocaleString()} →{' '}
+          {new Date(sale.ends_at).toLocaleString()} · {sale.variants.length}{' '}
+          variant(s)
+        </p>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+          <Button
+            size="sm"
+            variant="destructive"
+            isLoading={deleteSale.isPending}
+            onClick={confirmDelete(() => deleteSale.mutate(sale.id))}
+          >
+            Delete
+          </Button>
+        </div>
       </div>
+      {sale.variants.length > 0 && (
+        <ul className="mt-2 space-y-1 border-t pt-2">
+          {sale.variants.map((v) => (
+            <FlashSaleVariantRow
+              key={v.id}
+              variantId={v.variant_id}
+              flashPrice={v.flash_price}
+              flashStock={v.flash_stock}
+              flashUsed={v.flash_used}
+              variantMap={variantMap}
+            />
+          ))}
+        </ul>
+      )}
     </div>
   );
 };
@@ -127,18 +193,45 @@ const flashSaleSchema = z.object({
 });
 
 const SellerFlashSalesRoute = () => {
+  const userQuery = useUser();
   const salesQuery = useFlashSales();
-  const productsQuery = useProducts({ params: { limit: 50 } });
+  // The reason products are scoped to this seller is because flash-sale variants can only come from the seller's own catalog, and the variants endpoint requires auth.
+  const productsQuery = useProducts({
+    params: { limit: 50, seller_id: userQuery.data?.id },
+    queryConfig: { enabled: !!userQuery.data?.id },
+  });
   const createSale = useCreateFlashSale();
   const sales = salesQuery.data?.items ?? [];
-  const variants = (
-    productsQuery.data?.pages.flatMap((p) => p.items) ?? []
-  ).flatMap((p) =>
-    (p.variants ?? []).map((v) => ({
-      id: v.id,
-      label: `${p.name} · ${v.sku}`,
+  const allProducts = productsQuery.data?.pages.flatMap((p) => p.items) ?? [];
+  // The reason remaining pages load automatically is because the variant dropdown and row labels must cover every product, not just the first page.
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = productsQuery;
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  // The reason variants are fetched per product is because the product list endpoint returns empty variant arrays; only the variants endpoint has them.
+  const variantQueries = useQueries({
+    queries: allProducts.map((p) => ({
+      queryKey: ['product-variants', p.id],
+      queryFn: () => getProductVariants(p.id, { limit: 50 }),
+      enabled: !!userQuery.data?.id,
     })),
-  );
+  });
+  const variantMap = new Map<
+    number,
+    { productName: string; sku: string; image?: string }
+  >();
+  const variants: { id: number; label: string }[] = [];
+  allProducts.forEach((p, i) => {
+    const items = variantQueries[i]?.data?.items ?? [];
+    items.forEach((v) => {
+      variantMap.set(v.id, {
+        productName: p.name,
+        sku: v.sku,
+        image: p.images?.[0],
+      });
+      variants.push({ id: v.id, label: `${p.name} · ${v.sku}` });
+    });
+  });
 
   return (
     <ContentLayout title="Seller — Flash sales">
@@ -221,7 +314,7 @@ const SellerFlashSalesRoute = () => {
 
         <section className="space-y-2 lg:col-span-2">
           {sales.map((s) => (
-            <FlashSaleRow key={s.id} sale={s} />
+            <FlashSaleRow key={s.id} sale={s} variantMap={variantMap} />
           ))}
           <QueryState
             isLoading={salesQuery.isLoading}
