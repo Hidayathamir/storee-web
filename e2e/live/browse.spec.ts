@@ -8,6 +8,7 @@ import {
   makeSuffix,
   makeUser,
   makeVoucher,
+  searchAndOpen,
 } from './helpers';
 
 // The reason this spec seeds via the real API is because it drives the real UI against the live backend (npm run test:e2e:live, VITE_APP_API_URL default http://localhost:23001; workers=2, each file seeds its own user).
@@ -61,10 +62,7 @@ test('wishlist toggle from product detail', async ({ page }) => {
     .first()
     .click();
   await expect(page).toHaveURL(/\/products/, { timeout: 15_000 });
-  await page
-    .getByRole('link', { name: new RegExp(productName) })
-    .first()
-    .click();
+  await searchAndOpen(page, productName);
   const addBtn = page.getByRole('button', { name: /add to wishlist/i });
   await expect(addBtn).toBeVisible();
   await addBtn.click();
@@ -86,10 +84,7 @@ test('wishlist toggle from product detail', async ({ page }) => {
 
 test('reviews summary visible on product detail', async ({ page }) => {
   await page.goto('/');
-  await page
-    .getByRole('link', { name: new RegExp(productName) })
-    .first()
-    .click();
+  await searchAndOpen(page, productName);
   await expect(page.getByText(/average rating:/i)).toBeVisible({
     timeout: 15_000,
   });

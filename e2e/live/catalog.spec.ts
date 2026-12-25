@@ -35,12 +35,15 @@ test.beforeAll(async () => {
 
 test('landing and listing render seeded products', async ({ page }) => {
   await page.goto('/');
+  // The reason this searches by name instead of expecting first-page placement is because the landing sorts newest first, so older seeds scroll off page 1 as the catalog grows.
+  await expect(
+    page.getByRole('heading', { name: /latest products/i }),
+  ).toBeVisible({ timeout: 15_000 });
+  await page.getByPlaceholder(/search products/i).fill(cheapName);
+  await page.getByRole('button', { name: /^search$/i }).click();
   await expect(
     page.getByRole('link', { name: new RegExp(cheapName) }).first(),
   ).toBeVisible({ timeout: 15_000 });
-  await expect(
-    page.getByRole('link', { name: new RegExp(priceyName) }).first(),
-  ).toBeVisible();
 });
 
 test('category filter narrows listing', async ({ page }) => {

@@ -5,6 +5,7 @@ import {
   makeProduct,
   makeSuffix,
   makeUser,
+  searchAndOpen,
   seedAuthCookies,
 } from './helpers';
 
@@ -22,10 +23,7 @@ test('buyer buys a product and seller sees variant manager', async ({
 
   await seedAuthCookies(page, token);
   await page.goto('/');
-  await page
-    .getByRole('link', { name: new RegExp(`Widget ${suffix}`) })
-    .first()
-    .click();
+  await searchAndOpen(page, product.name);
   await expect(
     page.getByRole('button', { name: /add to cart/i }),
   ).toBeVisible();

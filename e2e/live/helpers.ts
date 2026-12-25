@@ -200,6 +200,20 @@ export async function enterApp(page: Page, token: string): Promise<void> {
   ).toBeVisible();
 }
 
+export async function searchAndOpen(
+  page: Page,
+  productName: string,
+): Promise<void> {
+  await page.getByPlaceholder(/search products/i).fill(productName);
+  await page.getByRole('button', { name: /^search$/i }).click();
+  await page
+    .getByRole('link', {
+      name: new RegExp(productName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
+    })
+    .first()
+    .click();
+}
+
 export async function loginUI(
   page: Page,
   creds: { username: string; password: string },

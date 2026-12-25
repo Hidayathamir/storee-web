@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import {
   api,
   enterApp,
+  searchAndOpen,
   makeCategory,
   makeProduct,
   makeSuffix,
@@ -48,10 +49,7 @@ test.beforeAll(async () => {
 
 async function openDetail(page: import('@playwright/test').Page) {
   await page.goto('/');
-  await page
-    .getByRole('link', { name: new RegExp(productName) })
-    .first()
-    .click();
+  await searchAndOpen(page, productName);
   await expect(
     page.getByRole('button', { name: /add to cart/i }),
   ).toBeVisible();
@@ -79,10 +77,7 @@ test('add to cart with quantity succeeds', async ({ page }) => {
     .first()
     .click();
   await expect(page).toHaveURL(/\/products/, { timeout: 15_000 });
-  await page
-    .getByRole('link', { name: new RegExp(productName) })
-    .first()
-    .click();
+  await searchAndOpen(page, productName);
   await page.getByRole('button', { name: /stock 5/i }).click();
   await page.getByLabel(/qty/i).fill('2');
   await page.getByRole('button', { name: /add to cart/i }).click();
@@ -98,10 +93,7 @@ test('out-of-stock variant cannot be added', async ({ page }) => {
     .first()
     .click();
   await expect(page).toHaveURL(/\/products/, { timeout: 15_000 });
-  await page
-    .getByRole('link', { name: new RegExp(productName) })
-    .first()
-    .click();
+  await searchAndOpen(page, productName);
   const oosButton = page.getByRole('button', { name: /-oos/i });
   await expect(oosButton).toBeVisible();
   await expect(oosButton).toBeDisabled();
@@ -138,10 +130,7 @@ test('quantity 1 minimum boundary', async ({ page }) => {
     .first()
     .click();
   await expect(page).toHaveURL(/\/products/, { timeout: 15_000 });
-  await page
-    .getByRole('link', { name: new RegExp(productName) })
-    .first()
-    .click();
+  await searchAndOpen(page, productName);
   await page.getByRole('button', { name: /stock 5/i }).click();
   const qty = page.getByLabel(/qty/i);
   await expect(qty).toHaveValue('1');

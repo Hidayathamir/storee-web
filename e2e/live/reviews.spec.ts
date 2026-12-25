@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   api,
   enterApp,
+  searchAndOpen,
   makeAddress,
   makeCategory,
   makeProduct,
@@ -75,10 +76,7 @@ async function openProduct(page: Page, token: string): Promise<void> {
     .first()
     .click();
   await expect(page).toHaveURL(/\/products/, { timeout: 15_000 });
-  await page
-    .getByRole('link', { name: new RegExp(productName) })
-    .first()
-    .click();
+  await searchAndOpen(page, productName);
   await expect(page.getByRole('heading', { name: /^reviews$/i })).toBeVisible({
     timeout: 15_000,
   });

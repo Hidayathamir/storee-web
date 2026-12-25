@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import {
   api,
   enterApp,
+  searchAndOpen,
   loginUI,
   makeAddress,
   makeCategory,
@@ -93,10 +94,7 @@ test('buyer buys with voucher and seller ships order', async ({ page }) => {
     .first()
     .click();
   await expect(page).toHaveURL(/\/products/, { timeout: 15_000 });
-  await page
-    .getByRole('link', { name: new RegExp(productName) })
-    .first()
-    .click();
+  await searchAndOpen(page, productName);
   await expect(
     page.getByRole('button', { name: /add to cart/i }),
   ).toBeVisible();
