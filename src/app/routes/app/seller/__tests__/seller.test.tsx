@@ -31,18 +31,24 @@ test('seller creates a category and it appears in list flow', async () => {
   await userEvent.type(screen.getByLabelText(/slug/i), 'gadgets');
   await userEvent.click(screen.getByRole('button', { name: /create/i }));
 
-  expect(await screen.findByText('Gadgets')).toBeInTheDocument();
+  expect(
+    await screen.findByText('Gadgets', { selector: 'p' }),
+  ).toBeInTheDocument();
 });
 
 test('seller edits and deletes a category', async () => {
   await renderApp(<SellerCategoriesRoute />, { user: null });
-  expect(await screen.findByText(/Tools/)).toBeInTheDocument();
+  expect(
+    await screen.findByText(/Tools/, { selector: 'p' }),
+  ).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: /^edit$/i }));
   await userEvent.clear(screen.getAllByLabelText(/name/i)[1]);
   await userEvent.type(screen.getAllByLabelText(/name/i)[1], 'Tools HD');
   await userEvent.click(screen.getByRole('button', { name: /^save$/i }));
-  expect(await screen.findByText('Tools HD')).toBeInTheDocument();
+  expect(
+    await screen.findByText('Tools HD', { selector: 'p' }),
+  ).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
   await waitFor(() =>

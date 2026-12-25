@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
-import { Form, Input } from '@/components/ui/form';
+import { Form, Input, Select } from '@/components/ui/form';
 import { QueryState } from '@/components/ui/query-state';
 import {
   flattenCategories,
@@ -75,11 +75,17 @@ const SellerCategoriesRoute = () => {
                   registration={register('slug')}
                   error={formState.errors['slug']}
                 />
-                <Input
-                  label="Parent ID (optional)"
-                  type="number"
+                <Select
+                  label="Parent category (optional)"
                   registration={register('parent_id')}
                   error={formState.errors['parent_id']}
+                  options={[
+                    { label: 'None (top level)', value: '' },
+                    ...categories.map((c) => ({
+                      label: c.name,
+                      value: c.id,
+                    })),
+                  ]}
                 />
                 <Button
                   type="submit"
@@ -157,11 +163,19 @@ const SellerCategoriesRoute = () => {
                         registration={register('slug')}
                         error={formState.errors['slug']}
                       />
-                      <Input
-                        label="Parent ID"
-                        type="number"
+                      <Select
+                        label="Parent category (optional)"
                         registration={register('parent_id')}
                         error={formState.errors['parent_id']}
+                        options={[
+                          { label: 'None (top level)', value: '' },
+                          ...categories
+                            .filter((p) => p.id !== c.id)
+                            .map((p) => ({
+                              label: p.name,
+                              value: p.id,
+                            })),
+                        ]}
                       />
                       <Button
                         type="submit"
