@@ -94,6 +94,7 @@ const ProductDetailRoute = () => {
                 src={product.images?.[imageIndex] ?? product.images?.[0]}
                 alt={product.name}
                 loading="lazy"
+                decoding="async"
                 className="size-full object-cover"
               />
             ) : (
@@ -122,6 +123,7 @@ const ProductDetailRoute = () => {
                     src={src}
                     alt=""
                     loading="lazy"
+                    decoding="async"
                     className="size-full object-cover"
                   />
                 </button>
@@ -153,6 +155,7 @@ const ProductDetailRoute = () => {
                   src={product.seller.avatar_url}
                   alt=""
                   loading="lazy"
+                  decoding="async"
                   className="size-6 shrink-0 rounded-full object-cover"
                 />
               ) : (

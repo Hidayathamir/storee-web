@@ -107,6 +107,7 @@ const OrdersRoute = () => {
                   src={o.items[0].image_url}
                   alt=""
                   loading="lazy"
+                  decoding="async"
                   className="size-12 shrink-0 rounded-md object-cover"
                 />
               ) : (

@@ -52,6 +52,7 @@ export const ProductCard = ({ product }: { product: Product }) => {
               src={product.images[0]}
               alt={product.name}
               loading="lazy"
+              decoding="async"
               className="size-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
             />
           ) : (
@@ -82,6 +83,7 @@ export const ProductCard = ({ product }: { product: Product }) => {
                   src={product.seller.avatar_url}
                   alt=""
                   loading="lazy"
+                  decoding="async"
                   className="size-4 shrink-0 rounded-full object-cover"
                 />
               ) : (

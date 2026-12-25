@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 
+import { MainErrorFallback } from '@/components/errors/main';
 import { paths } from '@/config/paths';
 import { ProtectedRoute } from '@/lib/auth';
 
@@ -26,14 +27,17 @@ export const createAppRouter = (queryClient: QueryClient) =>
     {
       path: paths.home.path,
       lazy: () => import('./routes/landing').then(convert(queryClient)),
+      ErrorBoundary: MainErrorFallback,
     },
     {
       path: paths.products.path,
       lazy: () => import('./routes/landing').then(convert(queryClient)),
+      ErrorBoundary: MainErrorFallback,
     },
     {
       path: paths.product.path,
       lazy: () => import('./routes/product-detail').then(convert(queryClient)),
+      ErrorBoundary: MainErrorFallback,
     },
     {
       path: paths.auth.register.path,

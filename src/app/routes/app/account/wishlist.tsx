@@ -62,6 +62,7 @@ const WishlistRoute = () => {
                       src={item.product.images[0]}
                       alt={item.product.name}
                       loading="lazy"
+                      decoding="async"
                       className="size-full object-cover"
                     />
                   ) : (

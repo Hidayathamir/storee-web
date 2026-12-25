@@ -293,6 +293,7 @@ const CheckoutRoute = () => {
                       src={i.image_url}
                       alt=""
                       loading="lazy"
+                      decoding="async"
                       className="size-10 shrink-0 rounded object-cover"
                     />
                   ) : (

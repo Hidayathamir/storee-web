@@ -411,6 +411,7 @@ const ProductRow = ({ id }: { id: number }) => {
                 src={src}
                 alt=""
                 loading="lazy"
+                decoding="async"
                 className="size-12 rounded-md object-cover"
               />
               <button

@@ -53,6 +53,7 @@ const CartRoute = () => {
                   src={item.image_url}
                   alt={item.product_name}
                   loading="lazy"
+                  decoding="async"
                   className="size-16 shrink-0 rounded-md object-cover"
                 />
               ) : (
