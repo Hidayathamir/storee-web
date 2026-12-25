@@ -6,6 +6,7 @@ import { markShipped } from './cart-orders';
 import {
   apiUrl,
   envelope,
+  errorEnvelope,
   listEnvelope,
   mockProduct,
   mockUser,
@@ -174,12 +175,17 @@ export const sellerHandlers = [
     }
     return envelope('deleted');
   }),
-  http.post(apiUrl('/api/products/:id/images'), () =>
-    envelope({
-      ...mockProduct,
-      images: ['http://localhost:23001/image/x.png'],
-    }),
-  ),
+  // The reason uploads append to the stored product is because the seller card re-renders from the product list after upload, so the image must exist on the stored record to appear.
+  http.post(apiUrl('/api/products/:id/images'), ({ params }) => {
+    const product = db.products.get(Number(params.id));
+    if (!product) return errorEnvelope('product not found', 404);
+    product.images = [
+      ...(product.images ?? []),
+      'http://localhost:23001/image/x.png',
+    ];
+    product.updated_at = new Date().toISOString();
+    return envelope(product);
+  }),
   http.delete(apiUrl('/api/products/:id/images'), ({ request, params }) => {
     const url = new URL(request.url);
     const imageUrl = url.searchParams.get('image_url') ?? '';
