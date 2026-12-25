@@ -113,7 +113,9 @@ const AddressCard = ({ address }: { address: Address }) => {
         </Button>
       </div>
       <details className="mt-3">
-        <summary className="cursor-pointer text-primary">Edit</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center text-primary">
+          Edit
+        </summary>
         <Form
           schema={addressSchema}
           options={{

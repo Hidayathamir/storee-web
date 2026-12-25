@@ -79,7 +79,7 @@ const NotificationsRoute = () => {
               {!!n.order_id && (
                 <Link
                   to={paths.app.order.getHref(n.order_id)}
-                  className="text-primary hover:underline"
+                  className="inline-flex min-h-11 shrink-0 items-center text-primary hover:underline"
                 >
                   View order
                 </Link>
