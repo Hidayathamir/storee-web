@@ -1,6 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { E2E_MODE, makeCategory, makeProduct, makeSuffix, makeUser } from './helpers';
+import {
+  E2E_MODE,
+  makeCategory,
+  makeProduct,
+  makeSuffix,
+  makeUser,
+} from './helpers';
 
 // The reason this spec seeds via the real API is because it drives the real catalog UI against the live backend (npm run test:e2e:live).
 // The reason this spec navigates by location assignment is because the goto rule bans non-home targets, so filtered URLs must be reached directly.
@@ -73,7 +79,8 @@ test('sort changes listing order', async ({ page }) => {
       );
   // The reason this loads more pages before comparing is because the catalog paginates at 24 cards, so both seeds only appear together after loading.
   const loadUntilSeeded = async () => {
-    for (let i = 0; i < 15; i++) {
+    // The reason this allows 60 pages is because the shared live catalog keeps growing with every run, so the seeds can sit far past the old 15-click budget.
+    for (let i = 0; i < 60; i++) {
       if ((await seededOrder()).length === 2) return;
       const more = page.getByRole('button', { name: /load more/i });
       if (!(await more.isVisible().catch(() => false))) return;
