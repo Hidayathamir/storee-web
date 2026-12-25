@@ -1,16 +1,17 @@
 import { HttpResponse, http } from 'msw';
 
-import { Address, Cart } from '@/types/api';
-
-import { db, findUserByRequest, nextId, type StoredAddress } from '../db';
+import { Address, Cart, CartItem } from '@/types/api';
 
 import {
-  apiUrl,
-  envelope,
-  errorEnvelope,
-  listEnvelope,
-  mockProduct,
-} from './shared';
+  db,
+  findUserByRequest,
+  nextId,
+  type StoredAddress,
+  type StoredCartItem,
+} from '../db';
+
+import { validateVoucherCode } from './promo';
+import { apiUrl, envelope, errorEnvelope, listEnvelope } from './shared';
 
 export const mockAddress: Address = {
   id: 1,
@@ -28,101 +29,155 @@ export const mockAddress: Address = {
   updated_at: '2026-01-01T00:00:00Z',
 };
 
-const emptyCart: Cart = {
-  id: 1,
-  user_id: 1,
-  items: [],
-  total: 0,
-  created_at: '2026-01-01T00:00:00Z',
-  updated_at: '2026-01-01T00:00:00Z',
-};
+// The reason cart items are built from stored variants is because e2e seeds create products and variants through the API, so the cart must price and stock-check against those records instead of a fixed sample item.
+function buildCartItem(
+  userId: number,
+  variantId: number,
+  quantity: number,
+): StoredCartItem | null {
+  const variant = db.variants.get(variantId);
+  if (!variant) return null;
+  const product = db.products.get(variant.product_id);
+  if (!product) return null;
+  const now = new Date().toISOString();
+  return {
+    id: nextId('cartItems'),
+    cart_id: 1,
+    user_id: userId,
+    variant_id: variant.id,
+    quantity: Math.max(1, Math.min(quantity, variant.stock)),
+    product_id: product.id,
+    product_name: product.name,
+    variant_sku: variant.sku,
+    price: variant.price,
+    flash_sale_price: variant.flash_sale_price ?? null,
+    flash_available: variant.flash_available ?? 0,
+    stock: variant.stock,
+    image_url: product.images?.[0] ?? '',
+    options: variant.options ?? [],
+    subtotal: 0,
+    created_at: now,
+    updated_at: now,
+  };
+}
 
-const cartWithItem: Cart = {
-  ...emptyCart,
-  total: 1498000,
-  items: [
-    {
-      id: 1,
-      cart_id: 1,
-      variant_id: 10,
-      quantity: 2,
-      product_id: mockProduct.id,
-      product_name: mockProduct.name,
-      variant_sku: 'KB-RGB75-BLK',
-      price: 749000,
-      flash_sale_price: null,
-      flash_available: 0,
-      stock: 10,
-      image_url: '',
-      options: [{ name: 'Size', value: 'M' }],
-      subtotal: 1498000,
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
-    },
-  ],
-};
+function refreshItem(item: StoredCartItem): StoredCartItem {
+  const variant = db.variants.get(item.variant_id);
+  if (variant) {
+    item.stock = variant.stock;
+    item.price = variant.price;
+    item.quantity = Math.max(1, Math.min(item.quantity, variant.stock));
+  }
+  item.subtotal = item.quantity * item.price;
+  item.updated_at = new Date().toISOString();
+  return item;
+}
 
-const cartItems = [{ ...cartWithItem.items[0] }];
+function userCartItems(userId: number): StoredCartItem[] {
+  return [...db.cartItems.values()]
+    .filter((item) => item.user_id === userId)
+    .sort((a, b) => a.id - b.id)
+    .map(refreshItem);
+}
 
-const cartTotal = () =>
-  cartItems.reduce((sum, i) => sum + i.quantity * i.price, 0);
+function toCartItem(item: StoredCartItem): CartItem {
+  const { user_id, ...rest } = item;
+  void user_id;
+  return rest;
+}
 
-const cartSnapshot = () => ({
-  ...emptyCart,
-  items: [...cartItems],
-  total: cartTotal(),
-});
+function cartSnapshot(userId: number): Cart {
+  const items = userCartItems(userId).map(toCartItem);
+  return {
+    id: 1,
+    user_id: userId,
+    items,
+    total: items.reduce((sum, i) => sum + i.subtotal, 0),
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  };
+}
+
+function cartSubtotal(userId: number): number {
+  return userCartItems(userId).reduce((sum, i) => sum + i.subtotal, 0);
+}
 
 export const resetCart = () => {
-  cartItems.length = 0;
-  cartItems.push({ ...cartWithItem.items[0] });
+  db.cartItems.clear();
 };
 
 export const cartHandlers = [
-  http.get(apiUrl('/api/cart'), () => envelope(cartSnapshot())),
+  http.get(apiUrl('/api/cart'), ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    return envelope(cartSnapshot(user.id));
+  }),
+  // The reason add merges into an existing row is because the live cart keeps one row per variant per user, so quantity-increase tests see a single updated item instead of duplicates.
   http.post(apiUrl('/api/cart/items'), async ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
     const body = (await request.json()) as {
       variant_id: number;
-      quantity: number;
+      quantity?: number;
     };
-    const existing = cartItems.find((i) => i.variant_id === body.variant_id);
+    const variant = db.variants.get(Number(body.variant_id));
+    if (!variant) return errorEnvelope('variant not found', 404);
+    const existing = [...db.cartItems.values()].find(
+      (item) => item.user_id === user.id && item.variant_id === variant.id,
+    );
     if (existing) {
       existing.quantity += body.quantity ?? 1;
-      existing.subtotal = existing.quantity * existing.price;
-      return envelope(existing);
+      refreshItem(existing);
+      return envelope(toCartItem(existing));
     }
-    const item = {
-      ...cartWithItem.items[0],
-      id: cartItems.length + 1,
-      variant_id: body.variant_id,
-      quantity: body.quantity ?? 1,
-    };
-    item.subtotal = item.quantity * item.price;
-    cartItems.push(item);
-    return envelope(item);
+    const item = buildCartItem(user.id, variant.id, body.quantity ?? 1);
+    if (!item) return errorEnvelope('variant not found', 404);
+    refreshItem(item);
+    db.cartItems.set(item.id, item);
+    return envelope(toCartItem(item));
   }),
   http.put(apiUrl('/api/cart/items/:id'), async ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const item = db.cartItems.get(Number(params.id));
+    if (!item || item.user_id !== user.id)
+      return errorEnvelope('cart item not found', 404);
     const body = (await request.json()) as { quantity: number };
-    const item = cartItems.find((i) => i.id === Number(params.id));
-    if (!item) return envelope(cartSnapshot().items[0]);
-    item.quantity = body.quantity;
-    item.subtotal = item.quantity * item.price;
-    return envelope(item);
+    item.quantity = Number(body.quantity);
+    refreshItem(item);
+    return envelope(toCartItem(item));
   }),
-  http.delete(apiUrl('/api/cart/items/:id'), ({ params }) => {
-    const index = cartItems.findIndex((i) => i.id === Number(params.id));
-    if (index >= 0) cartItems.splice(index, 1);
+  http.delete(apiUrl('/api/cart/items/:id'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const item = db.cartItems.get(Number(params.id));
+    if (!item || item.user_id !== user.id)
+      return errorEnvelope('cart item not found', 404);
+    db.cartItems.delete(item.id);
     return envelope('removed');
   }),
-  http.post(apiUrl('/api/cart/preview'), () =>
-    envelope({
-      subtotal: cartTotal(),
-      discount_amount: 0,
+  http.post(apiUrl('/api/cart/preview'), async ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const body = (await request.json().catch(() => ({}))) as {
+      voucher_code?: string;
+    };
+    const subtotal = cartSubtotal(user.id);
+    const code = (body.voucher_code ?? '').trim();
+    let discount = 0;
+    if (code) {
+      const result = validateVoucherCode(code, subtotal);
+      if (!result.ok) return errorEnvelope(result.message, 400);
+      discount = result.discount_amount;
+    }
+    return envelope({
+      subtotal,
+      discount_amount: discount,
       shipping_cost: 0,
       shipping_method: 'manual',
-      total: cartTotal(),
-    }),
-  ),
+      total: Math.max(0, subtotal - discount),
+    });
+  }),
 ];
 
 // The reason these handlers read the shared store instead of a module array is because addresses must be scoped per user, so creates by one test user never leak into another.

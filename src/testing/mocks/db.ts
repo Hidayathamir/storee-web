@@ -93,6 +93,38 @@ export function seedStore(): void {
     db.variants.set(variant.id, variant);
   }
   // The reason the fixture address is seeded for the fixture user is because unit tests render the addresses page against the mock server without a login step, so the saved address must already exist.
+  // The reason the fixture voucher and cart item are seeded here is because resetMockState reseeds the store last on every reset, so fixtures placed in this function survive while per-handler resets cannot.
+  db.vouchers.set(1, {
+    id: 1,
+    code: 'HEMAT10',
+    discount_type: 'percent',
+    discount_value: 10,
+    min_spend: 100000,
+    usage_limit: 5,
+    used_count: 0,
+    expires_at: '2027-01-01T00:00:00Z',
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  });
+  db.cartItems.set(1, {
+    id: 1,
+    cart_id: 1,
+    user_id: mockUser.id,
+    variant_id: 10,
+    quantity: 2,
+    product_id: mockProduct.id,
+    product_name: mockProduct.name,
+    variant_sku: 'KB-RGB75-BLK',
+    price: 749000,
+    flash_sale_price: null,
+    flash_available: 0,
+    stock: 25,
+    image_url: '',
+    options: [{ name: 'Size', value: 'M' }],
+    subtotal: 1498000,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  });
   db.addresses.set(1, {
     id: 1,
     user_id: mockUser.id,
