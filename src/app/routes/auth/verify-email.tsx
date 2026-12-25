@@ -36,12 +36,20 @@ const VerifyEmailRoute = () => {
 
   return (
     <AuthLayout title="Verify email">
-      {state === 'loading' && <p className="text-sm">Verifying…</p>}
+      {state === 'loading' && (
+        <p className="text-sm" role="status">
+          Verifying…
+        </p>
+      )}
       {state === 'success' && (
-        <p className="text-sm text-green-700">{message}</p>
+        <p className="text-sm text-green-700 dark:text-green-400" role="status">
+          {message}
+        </p>
       )}
       {state === 'error' && (
-        <p className="text-sm text-destructive">{message}</p>
+        <p className="text-sm text-destructive" role="alert">
+          {message}
+        </p>
       )}
       {state === 'idle' && (
         <p className="text-sm">Missing verification token.</p>
@@ -49,7 +57,7 @@ const VerifyEmailRoute = () => {
       <div className="mt-4 text-sm">
         <Link
           to={paths.auth.login.getHref()}
-          className="text-primary hover:underline"
+          className="inline-flex min-h-11 items-center text-primary hover:underline"
         >
           Go to login
         </Link>
