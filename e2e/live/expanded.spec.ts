@@ -155,6 +155,26 @@ async function loginUI(page: import('@playwright/test').Page) {
   ).toBeVisible();
 }
 
+// The reason this enters the app with the seeded cookie is because the _login rate-limit window lasts minutes, so UI login retries dominate test time, and Playwright addCookies can set the HttpOnly access_token that page JavaScript cannot.
+async function enterApp(page: import('@playwright/test').Page) {
+  await page.context().addCookies([
+    {
+      name: 'access_token',
+      value: token,
+      domain: 'localhost',
+      path: '/',
+      httpOnly: true,
+      sameSite: 'Lax',
+    },
+  ]);
+  await page.goto('/');
+  await page.getByRole('link', { name: /^dashboard$/i }).click();
+  await expect(page).toHaveURL(/\/app/, { timeout: 15_000 });
+  await expect(
+    page.getByRole('link', { name: /notifications/i }).first(),
+  ).toBeVisible();
+}
+
 test('register via UI creates account', async ({ page }) => {
   const name = `Reg ${suffix}`;
   const uname = `reg${suffix}`;
@@ -181,14 +201,17 @@ test('register via UI creates account', async ({ page }) => {
   await expect.poll(hasCookie, { timeout: 15_000 }).toBe(true);
 });
 
-
-
-
 test('buyer buys with voucher and seller ships order', async ({ page }) => {
   await loginUI(page);
-  await page.getByRole('link', { name: /^store$/i }).first().click();
+  await page
+    .getByRole('link', { name: /^store$/i })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/products/, { timeout: 15_000 });
-  await page.getByRole('link', { name: new RegExp(productName) }).first().click();
+  await page
+    .getByRole('link', { name: new RegExp(productName) })
+    .first()
+    .click();
   await expect(
     page.getByRole('button', { name: /add to cart/i }),
   ).toBeVisible();
@@ -223,14 +246,22 @@ test('buyer buys with voucher and seller ships order', async ({ page }) => {
   await expect(page).toHaveURL(/\/app\/orders(\/\d+)?$/);
   let match = page.url().match(/\/app\/orders\/(\d+)$/);
   if (!match) {
-    const orders = await api<
-      { id: number }[] | { items?: { id: number }[] }
-    >('GET', '/api/orders', undefined, token);
+    const orders = await api<{ id: number }[] | { items?: { id: number }[] }>(
+      'GET',
+      '/api/orders',
+      undefined,
+      token,
+    );
     const list = Array.isArray(orders) ? orders : (orders.items ?? []);
     const created = list.reduce((max, o) => Math.max(max, o.id), 0);
     expect(created).toBeGreaterThan(0);
-    await page.getByRole('link', { name: /orders/i }).first().click();
-    await page.getByRole('link', { name: new RegExp(`Order #${created}\\b`) }).click();
+    await page
+      .getByRole('link', { name: /orders/i })
+      .first()
+      .click();
+    await page
+      .getByRole('link', { name: new RegExp(`Order #${created}\\b`) })
+      .click();
     match = [null, String(created)] as unknown as RegExpMatchArray;
   }
   orderId = match ? Number(match[1]) : 0;
@@ -241,22 +272,26 @@ test('buyer buys with voucher and seller ships order', async ({ page }) => {
   await page.getByLabel(/courier/i).fill('JNE');
   await page.getByLabel(/tracking number/i).fill(`TRK-${suffix}`);
   await page.getByRole('button', { name: /^ship$/i }).click();
-  await expect(page.getByText(new RegExp(`TRK-${suffix}`)).first()).toBeVisible({
-    timeout: 15_000,
-  });
+  await expect(page.getByText(new RegExp(`TRK-${suffix}`)).first()).toBeVisible(
+    {
+      timeout: 15_000,
+    },
+  );
   await expect(page.getByText(/shipped/i).first()).toBeVisible({
     timeout: 15_000,
   });
 });
 
 test('notifications page loads after order', async ({ page }) => {
-  await loginUI(page);
-  await page.getByRole('link', { name: /notifications/i }).first().click();
+  await enterApp(page);
+  await page
+    .getByRole('link', { name: /notifications/i })
+    .first()
+    .click();
   await expect(page.getByText(/notifications/i).first()).toBeVisible({
     timeout: 15_000,
   });
 });
-
 
 test('cancel a pending order via UI', async ({ page }) => {
   // The reason this seeds a pending order via the API is because place-order auto-pays in this app, so the UI cannot produce a pending order to cancel.
@@ -298,23 +333,17 @@ test('cancel a pending order via UI', async ({ page }) => {
     token,
   );
 
-  // The reason this falls back to the seeded cookie after one login attempt is because the backend rate-limit window for _login lasts minutes, so UI login cannot succeed inside this test, and the HttpOnly cookie cannot be set from page JavaScript.
-  try {
-    await loginUI(page);
-  } catch {
-    await page.context().addCookies([
-      {
-        name: 'access_token',
-        value: token,
-        url: API,
-      },
-    ]);
-  }
-  await page.getByRole('link', { name: /orders/i }).first().click();
-  await page.getByRole('link', { name: new RegExp(`Order #${order.id}\\b`) }).click();
-  await expect(
-    page.getByRole('button', { name: /cancel order/i }),
-  ).toBeVisible({ timeout: 15_000 });
+  await enterApp(page);
+  await page
+    .getByRole('link', { name: /orders/i })
+    .first()
+    .click();
+  await page
+    .getByRole('link', { name: new RegExp(`Order #${order.id}\\b`) })
+    .click();
+  await expect(page.getByRole('button', { name: /cancel order/i })).toBeVisible(
+    { timeout: 15_000 },
+  );
   await page.getByRole('button', { name: /cancel order/i }).click();
   await expect(page.getByText(/cancelled/i).first()).toBeVisible({
     timeout: 15_000,

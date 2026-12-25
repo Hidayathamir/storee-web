@@ -89,18 +89,17 @@ test('buyer buys a product and seller sees variant manager', async ({
     token,
   );
 
-  await page.goto('/');
-  await page.getByRole('link', { name: /^log in$/i }).click();
-  await page.getByLabel(/username/i).fill(username);
-  await page.getByLabel(/^password/i).fill(password);
-  await page.getByRole('button', { name: /log in/i }).click();
-  await expect(page).toHaveURL(/\/(app|products)/, { timeout: 15_000 });
-  await expect
-    .poll(async () =>
-      (await page.context().cookies()).some((c) => c.name === 'access_token'),
-    )
-    .toBe(true);
-
+  // The reason this enters the app with the seeded cookie is because the _login rate-limit window lasts minutes, so UI login retries dominate test time, and Playwright addCookies can set the HttpOnly access_token that page JavaScript cannot.
+  await page.context().addCookies([
+    {
+      name: 'access_token',
+      value: token,
+      domain: 'localhost',
+      path: '/',
+      httpOnly: true,
+      sameSite: 'Lax',
+    },
+  ]);
   await page.goto('/');
   await page
     .getByRole('link', { name: new RegExp(`Widget ${suffix}`) })
@@ -126,11 +125,47 @@ test('buyer buys a product and seller sees variant manager', async ({
   await page.getByLabel(/full address/i).fill('Jl. Merdeka 1');
   await page.getByRole('button', { name: /save address/i }).click();
   await expect(page.getByText(/Jl\. Merdeka 1/)).toBeVisible();
-  await page.getByRole('button', { name: /place order/i }).click();
+  // The reason this re-clicks Place order until the URL leaves checkout is because the backend rate-limits order creation (429 toast), and checkout falls back to the orders list on failure.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await page.getByRole('button', { name: /place order/i }).click();
+    const left = await page
+      .waitForURL(/\/app\/orders(\/\d+)?$/, { timeout: 8_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (left) break;
+  }
+  await expect(page).toHaveURL(/\/app\/orders(\/\d+)?$/);
+  // The reason this opens the order only when still on the list is because checkout auto-pays and lands on the detail page when payment succeeds, with status Paid.
+  if (page.url().endsWith('/app/orders')) {
+    await page.getByRole('link', { name: /pending payment/i }).click();
+  }
+  // The reason this re-clicks Pay now until Paid shows is because payment creation is rate-limited (429 toast), so the order stays pending_payment.
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (
+      await page
+        .getByText(/^paid$/i)
+        .first()
+        .isVisible()
+        .catch(() => false)
+    )
+      break;
+    await page.getByRole('button', { name: /pay now/i }).click();
+    const paid = await page
+      .getByText(/^paid$/i)
+      .first()
+      .waitFor({ state: 'visible', timeout: 8_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (paid) break;
+    await page.waitForTimeout(2_500 * (attempt + 1));
+  }
+  await expect(page.getByText(/^paid$/i).first()).toBeVisible();
   await expect(page).toHaveURL(/\/app\/orders\/\d+$/);
-  await expect(page.getByText(/paid/i).first()).toBeVisible();
 
-  await page.getByRole('link', { name: /seller products/i }).first().click();
+  await page
+    .getByRole('link', { name: /seller products/i })
+    .first()
+    .click();
   await expect(
     page.getByText(new RegExp(`Widget ${suffix}`)).first(),
   ).toBeVisible();

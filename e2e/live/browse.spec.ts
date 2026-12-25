@@ -124,32 +124,21 @@ test.beforeAll(async () => {
   );
 });
 
-async function loginUI(page: import('@playwright/test').Page) {
+// The reason this enters the app with the seeded cookie is because the _login rate-limit window lasts minutes, so UI login retries dominate test time, and Playwright addCookies can set the HttpOnly access_token that page JavaScript cannot.
+async function enterApp(page: import('@playwright/test').Page) {
+  await page.context().addCookies([
+    {
+      name: 'access_token',
+      value: token,
+      domain: 'localhost',
+      path: '/',
+      httpOnly: true,
+      sameSite: 'Lax',
+    },
+  ]);
   await page.goto('/');
-  await page.getByRole('link', { name: /^log in$/i }).click();
-  await page.getByLabel(/username/i).fill(username);
-  await page.getByLabel(/^password/i).fill(password);
-  // The reason this retries with backoff is because the backend rate-limits login (429/internal error toast), so one retry is not enough.
-  for (let attempt = 0; attempt < 6; attempt++) {
-    await page.getByRole('button', { name: /log in/i }).click();
-    const ok = await page
-      .waitForURL(/\/(app|products)/, { timeout: 8_000 })
-      .then(() => true)
-      .catch(() => false);
-    if (ok) break;
-    await page.waitForTimeout(2_500 * (attempt + 1));
-  }
-  await expect(page).toHaveURL(/\/(app|products)/, { timeout: 15_000 });
-  await expect
-    .poll(async () =>
-      (await page.context().cookies()).some((c) => c.name === 'access_token'),
-    )
-    .toBe(true);
-  // The reason this clicks Dashboard and waits for the sidebar is because login can land on the public storefront, which has no sidebar, so navigation must start from the app layout.
-  if (!page.url().includes('/app')) {
-    await page.getByRole('link', { name: /^dashboard$/i }).click();
-    await expect(page).toHaveURL(/\/app/, { timeout: 15_000 });
-  }
+  await page.getByRole('link', { name: /^dashboard$/i }).click();
+  await expect(page).toHaveURL(/\/app/, { timeout: 15_000 });
   await expect(
     page.getByRole('link', { name: /notifications/i }).first(),
   ).toBeVisible();
@@ -165,10 +154,16 @@ test('search finds seeded product', async ({ page }) => {
 });
 
 test('wishlist toggle from product detail', async ({ page }) => {
-  await loginUI(page);
-  await page.getByRole('link', { name: /^store$/i }).first().click();
+  await enterApp(page);
+  await page
+    .getByRole('link', { name: /^store$/i })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/products/, { timeout: 15_000 });
-  await page.getByRole('link', { name: new RegExp(productName) }).first().click();
+  await page
+    .getByRole('link', { name: new RegExp(productName) })
+    .first()
+    .click();
   const addBtn = page.getByRole('button', { name: /add to wishlist/i });
   await expect(addBtn).toBeVisible();
   await addBtn.click();
@@ -178,13 +173,19 @@ test('wishlist toggle from product detail', async ({ page }) => {
 
   await page.getByRole('link', { name: /all products/i }).click();
   await page.getByRole('link', { name: /^dashboard$/i }).click();
-  await page.getByRole('link', { name: /wishlist/i }).first().click();
+  await page
+    .getByRole('link', { name: /wishlist/i })
+    .first()
+    .click();
   await expect(page.getByText(productName).first()).toBeVisible();
 });
 
 test('reviews summary visible on product detail', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: new RegExp(productName) }).first().click();
+  await page
+    .getByRole('link', { name: new RegExp(productName) })
+    .first()
+    .click();
   await expect(page.getByText(/average rating:/i)).toBeVisible({
     timeout: 15_000,
   });
@@ -192,12 +193,18 @@ test('reviews summary visible on product detail', async ({ page }) => {
 });
 
 test('seller flash sales and vouchers pages render', async ({ page }) => {
-  await loginUI(page);
-  await page.getByRole('link', { name: /flash sales/i }).first().click();
+  await enterApp(page);
+  await page
+    .getByRole('link', { name: /flash sales/i })
+    .first()
+    .click();
   await expect(page.getByText(/create flash sale/i)).toBeVisible({
     timeout: 15_000,
   });
-  await page.getByRole('link', { name: /vouchers/i }).first().click();
+  await page
+    .getByRole('link', { name: /vouchers/i })
+    .first()
+    .click();
   await expect(page.getByText(/create voucher/i)).toBeVisible({
     timeout: 15_000,
   });
