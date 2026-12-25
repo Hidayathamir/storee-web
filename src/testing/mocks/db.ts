@@ -126,6 +126,27 @@ export function seedStore(): void {
     updated_at: '2026-01-01T00:00:00Z',
   });
   // The reason fixture order 99 is seeded here is because resetMockState reseeds last, so unit tests that open an order page without creating one still find the pending_payment fixture.
+  // The reason the fixture flash sale is seeded here is because the seller flash-sales page lists the seeded sale in unit tests, so it must survive the store reseed.
+  db.flashSales.set(1, {
+    id: 1,
+    name: 'Flash Sale Payday',
+    starts_at: '2026-01-01T00:00:00Z',
+    ends_at: '2027-01-01T00:00:00Z',
+    variants: [
+      {
+        id: 1,
+        flash_sale_id: 1,
+        variant_id: 10,
+        flash_price: 100000,
+        flash_stock: 3,
+        flash_used: 0,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+      },
+    ],
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  });
   db.orders.set(99, {
     id: 99,
     user_id: mockUser.id,

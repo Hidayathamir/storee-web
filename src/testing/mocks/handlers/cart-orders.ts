@@ -640,15 +640,58 @@ export const orderHandlers = [
     return envelope(shipment);
   }),
 ];
+function userNotifications(userId: number) {
+  return [...db.notifications.values()]
+    .filter((n) => n.user_id === userId)
+    .sort((a, b) => b.id - a.id);
+}
+
+// The reason notification reads are owner-scoped is because the badge and list must show only the caller's records, so mark-read on another user's id must not change their state.
 export const notificationHandlers = [
-  http.get(apiUrl('/api/notifications'), () =>
-    envelope({ items: [], next_cursor: '', has_more: false, unread_count: 0 }),
-  ),
-  http.get(apiUrl('/api/notifications/unread-count'), () =>
-    envelope({ unread_count: 0 }),
-  ),
-  http.put(apiUrl('/api/notifications/:id/read'), () => envelope({})),
-  http.put(apiUrl('/api/notifications/read-all'), () => envelope({})),
+  http.get(apiUrl('/api/notifications'), ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const items = userNotifications(user.id);
+    const unread = items.filter((n) => n.read_at === null).length;
+    return envelope({
+      items,
+      next_cursor: '',
+      has_more: false,
+      unread_count: unread,
+    });
+  }),
+  http.get(apiUrl('/api/notifications/unread-count'), ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const unread_count = userNotifications(user.id).filter(
+      (n) => n.read_at === null,
+    ).length;
+    return envelope({ unread_count });
+  }),
+  http.put(apiUrl('/api/notifications/read-all'), ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const stamp = new Date().toISOString();
+    for (const n of db.notifications.values()) {
+      if (n.user_id === user.id && n.read_at === null) {
+        n.read_at = stamp;
+        n.updated_at = stamp;
+      }
+    }
+    return envelope({});
+  }),
+  http.put(apiUrl('/api/notifications/:id/read'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const item = db.notifications.get(Number(params.id));
+    if (!item || item.user_id !== user.id)
+      return errorEnvelope('notification not found', 404);
+    if (item.read_at === null) {
+      item.read_at = new Date().toISOString();
+      item.updated_at = item.read_at;
+    }
+    return envelope(item);
+  }),
 ];
 
 // The reason the wishlist list filters by caller is because the wishlist page shows only the signed-in user's toggled products, so another user's rows must never appear.

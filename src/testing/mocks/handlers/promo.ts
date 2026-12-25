@@ -40,12 +40,11 @@ export const mockVoucher = {
   updated_at: now,
 };
 
-const flashSales = [{ ...mockFlashSale }];
-
 // The reason the voucher fixture is seeded in seedStore and not here is because resetMockState calls seedStore last, so seeding here would be wiped before unit tests run.
 export const resetPromo = () => {
-  flashSales.length = 0;
-  flashSales.push({ ...mockFlashSale });
+  // The reason the flash fixture is reseeded into the store here is because seedStore also seeds it, so both reset paths converge on the same single fixture sale.
+  db.flashSales.clear();
+  db.flashSales.set(mockFlashSale.id, { ...mockFlashSale });
 };
 
 export function validateVoucherCode(
@@ -78,32 +77,108 @@ export function validateVoucherCode(
 }
 
 export const promoHandlers = [
-  http.get(apiUrl('/api/flash-sales'), () => listEnvelope([...flashSales])),
-  http.get(apiUrl('/api/flash-sales/:id'), ({ params }) =>
-    envelope(
-      flashSales.find((f) => f.id === Number(params.id)) ?? mockFlashSale,
-    ),
+  // The reason flash sales live in the shared store is because product detail must expose an active sale's price for seeded variants, so creates by e2e seeding must be visible to catalog reads.
+  http.get(apiUrl('/api/flash-sales'), () =>
+    listEnvelope([...db.flashSales.values()]),
   ),
+  http.get(apiUrl('/api/flash-sales/:id'), ({ params }) => {
+    const sale = db.flashSales.get(Number(params.id));
+    if (!sale) return errorEnvelope('flash sale not found', 404);
+    return envelope(sale);
+  }),
   http.post(apiUrl('/api/flash-sales'), async ({ request }) => {
-    const body = (await request.json()) as Record<string, unknown>;
-    const sale = {
-      ...mockFlashSale,
-      ...body,
-      variants:
-        (body.variants as typeof mockFlashSale.variants) ??
-        mockFlashSale.variants,
-      id: 2,
+    const body = (await request.json().catch(() => ({}))) as {
+      name?: string;
+      starts_at?: string;
+      ends_at?: string;
+      variants?: {
+        variant_id: number;
+        flash_price: number;
+        flash_stock: number;
+      }[];
     };
-    flashSales.push(sale);
+    if (
+      body.starts_at &&
+      body.ends_at &&
+      new Date(body.ends_at).getTime() <= new Date(body.starts_at).getTime()
+    ) {
+      return errorEnvelope('flash sale window invalid', 400);
+    }
+    for (const v of body.variants ?? []) {
+      if (Number(v.flash_stock) < 0)
+        return errorEnvelope('flash_stock must not be negative', 400);
+    }
+    const stamp = new Date().toISOString();
+    const id = nextId('flashSales');
+    const sale = {
+      id,
+      name: String(body.name ?? ''),
+      starts_at: String(body.starts_at ?? stamp),
+      ends_at: String(body.ends_at ?? stamp),
+      variants: (body.variants ?? []).map((v) => ({
+        id: nextId('flashSaleVariants'),
+        flash_sale_id: id,
+        variant_id: Number(v.variant_id),
+        flash_price: Number(v.flash_price),
+        flash_stock: Number(v.flash_stock),
+        flash_used: 0,
+        created_at: stamp,
+        updated_at: stamp,
+      })),
+      created_at: stamp,
+      updated_at: stamp,
+    };
+    db.flashSales.set(id, sale);
     return envelope(sale);
   }),
   http.put(apiUrl('/api/flash-sales/:id'), async ({ request, params }) => {
-    const body = (await request.json()) as Record<string, unknown>;
-    return envelope({ ...mockFlashSale, ...body, id: Number(params.id) });
+    const body = (await request.json().catch(() => ({}))) as Record<
+      string,
+      unknown
+    >;
+    const existing = db.flashSales.get(Number(params.id));
+    if (!existing) return errorEnvelope('flash sale not found', 404);
+    const updated = {
+      ...existing,
+      name: body.name === undefined ? existing.name : String(body.name),
+      starts_at:
+        body.starts_at === undefined
+          ? existing.starts_at
+          : String(body.starts_at),
+      ends_at:
+        body.ends_at === undefined ? existing.ends_at : String(body.ends_at),
+      variants:
+        body.variants === undefined
+          ? existing.variants
+          : (
+              (body.variants as {
+                variant_id: number;
+                flash_price: number;
+                flash_stock: number;
+              }[]) ?? []
+            ).map((v) => ({
+              id: nextId('flashSaleVariants'),
+              flash_sale_id: existing.id,
+              variant_id: Number(v.variant_id),
+              flash_price: Number(v.flash_price),
+              flash_stock: Number(v.flash_stock),
+              flash_used: 0,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            })),
+      updated_at: new Date().toISOString(),
+    };
+    if (
+      new Date(updated.ends_at).getTime() <=
+      new Date(updated.starts_at).getTime()
+    ) {
+      return errorEnvelope('flash sale window invalid', 400);
+    }
+    db.flashSales.set(updated.id, updated);
+    return envelope(updated);
   }),
   http.delete(apiUrl('/api/flash-sales/:id'), ({ params }) => {
-    const index = flashSales.findIndex((f) => f.id === Number(params.id));
-    if (index >= 0) flashSales.splice(index, 1);
+    db.flashSales.delete(Number(params.id));
     return envelope('deleted');
   }),
   // The reason vouchers live in the shared store is because checkout preview and order creation must validate codes created moments earlier by e2e seeding, so a static sample list would never match.

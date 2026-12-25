@@ -7,12 +7,37 @@ import { db, findUserByRequest, nextId } from '../db';
 import { apiUrl, envelope, errorEnvelope, listEnvelope } from './shared';
 
 // The reason the catalog reads the shared store is because e2e seeds create products through the API, so listing must return those created records instead of a fixed sample.
+// The reason active flash prices are stamped onto variants here is because product detail and search must show the flash price while its window is open, so the stamp reads the store's flash sales at read time.
 function withComputedPrice(product: Product): Product {
   const prices = (product.variants ?? [])
     .map((v) => v.price)
     .filter((p) => Number.isFinite(p));
+  const now = Date.now();
+  const activeByVariant = new Map<number, { price: number; stock: number }>();
+  for (const sale of db.flashSales.values()) {
+    const starts = new Date(sale.starts_at).getTime();
+    const ends = new Date(sale.ends_at).getTime();
+    if (now < starts || now > ends) continue;
+    for (const entry of sale.variants) {
+      activeByVariant.set(entry.variant_id, {
+        price: entry.flash_price,
+        stock: entry.flash_stock,
+      });
+    }
+  }
+  const variants = (product.variants ?? []).map((variant) => {
+    const flash = activeByVariant.get(variant.id);
+    return flash
+      ? {
+          ...variant,
+          flash_sale_price: flash.price,
+          flash_available: flash.stock,
+        }
+      : variant;
+  });
   return {
     ...product,
+    variants,
     price: prices.length ? Math.min(...prices) : product.price,
   };
 }
