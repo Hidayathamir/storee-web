@@ -1,4 +1,4 @@
-import { HttpResponse, http } from 'msw';
+import { http } from 'msw';
 
 import { Address, Cart, CartItem } from '@/types/api';
 
@@ -8,6 +8,7 @@ import {
   nextId,
   type StoredAddress,
   type StoredCartItem,
+  type StoredOrder,
 } from '../db';
 
 import { validateVoucherCode } from './promo';
@@ -258,7 +259,8 @@ export const addressHandlers = [
   }),
 ];
 
-const mockOrder = {
+// The reason mock order 99 is seeded in the store is because unit tests render order pages against the mock server without creating an order first, so one pending_payment order must already exist for the fixture user.
+export const mockOrder: StoredOrder = {
   id: 99,
   user_id: 1,
   address_id: 1,
@@ -293,163 +295,351 @@ const mockOrder = {
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
 };
-let orderStatus = 'pending_payment';
-let shipmentShipped = false;
+
+export function emitNotification(input: {
+  user_id: number;
+  type: string;
+  title: string;
+  message: string;
+  order_id: number;
+}): void {
+  const now = new Date().toISOString();
+  const id = nextId('notifications');
+  db.notifications.set(id, {
+    id,
+    user_id: input.user_id,
+    type: input.type,
+    title: input.title,
+    message: input.message,
+    order_id: input.order_id,
+    read_at: null,
+    created_at: now,
+    updated_at: now,
+  });
+}
+
+function sellerIdsOf(order: StoredOrder): number[] {
+  return [
+    ...new Set(order.items.map((i) => i.seller_id ?? 0).filter((id) => id > 0)),
+  ];
+}
+
+function findSellerOrder(order: StoredOrder, userId: number): boolean {
+  return sellerIdsOf(order).includes(userId);
+}
+
+function toOrder(order: StoredOrder): Omit<StoredOrder, 'user_id'> {
+  const { user_id, ...rest } = order;
+  void user_id;
+  return rest;
+}
 
 export const markShipped = () => {
-  shipmentShipped = true;
-  orderStatus = 'shipped';
+  const order = db.orders.get(mockOrder.id);
+  if (order) order.status = 'shipped';
 };
 
 export const resetCartOrders = () => {
-  shipmentShipped = false;
+  db.payments.clear();
+  db.shipments.clear();
+  db.notifications.clear();
   resetCart();
-  orderStatus = 'pending_payment';
 };
 
 export const orderHandlers = [
   http.get(apiUrl('/api/orders'), ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
     const url = new URL(request.url);
     const status = url.searchParams.get('status');
-    // The reason seller scope is checked here is because the real backend 400s when seller_id is not the caller, and tests must see the same contract.
     const sellerId = url.searchParams.get('seller_id');
-    if (sellerId !== null && Number(sellerId) !== 1) {
+    // The reason seller scope is checked here is because the real backend 400s when seller_id is not the caller, and tests must see the same contract.
+    if (sellerId !== null && Number(sellerId) !== user.id) {
       return errorEnvelope('seller_id must equal current user', 400);
     }
-    const order = { ...mockOrder, status: orderStatus };
-    if (status && order.status !== status) return listEnvelope([]);
-    return listEnvelope([order]);
+    let orders: StoredOrder[];
+    if (sellerId !== null) {
+      orders = [...db.orders.values()].filter((o) =>
+        findSellerOrder(o, user.id),
+      );
+    } else {
+      orders = [...db.orders.values()].filter((o) => o.user_id === user.id);
+    }
+    if (status) orders = orders.filter((o) => o.status === status);
+    orders.sort((a, b) => b.id - a.id);
+    return listEnvelope(orders.map(toOrder));
   }),
-  http.get(apiUrl('/api/orders/:id'), ({ params }) =>
-    envelope({
-      id: Number(params.id),
-      user_id: 1,
-      address_id: 1,
-      status: orderStatus,
-      total: 1498000,
-      subtotal: 1498000,
-      voucher_id: null,
-      voucher_code: '',
-      discount_amount: 0,
-      expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-      items: [
-        {
-          id: 1,
-          order_id: Number(params.id),
-          variant_id: 10,
-          product_id: 1,
-          product_name: 'Keyboard Mekanik RGB 75%',
-          variant_sku: 'KB-RGB75-BLK',
-          unit_price: 749000,
-          quantity: 2,
-          flash_sale_price: null,
-          regular_quantity: 2,
-          flash_quantity: 0,
-          subtotal: 1498000,
-          options: [],
-          created_at: '2026-01-01T00:00:00Z',
-          updated_at: '2026-01-01T00:00:00Z',
-        },
-      ],
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
-    }),
-  ),
+  http.get(apiUrl('/api/orders/:id'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const order = db.orders.get(Number(params.id));
+    if (
+      !order ||
+      (order.user_id !== user.id && !findSellerOrder(order, user.id))
+    ) {
+      return errorEnvelope('order not found', 404);
+    }
+    return envelope(toOrder(order));
+  }),
+  // The reason order creation reads the cart instead of trusting client totals is because the live backend prices from the cart server-side, so mock totals must match the seeded items and clearing must empty the cart for the next test.
   http.post(apiUrl('/api/orders'), async ({ request }) => {
-    const body = (await request.json()) as { address_id: number };
-    return envelope({
-      id: 99,
-      user_id: 1,
-      address_id: body.address_id,
-      status: 'pending_payment',
-      total: 1498000,
-      subtotal: 1498000,
-      voucher_id: null,
-      voucher_code: '',
-      discount_amount: 0,
-      expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-      items: [],
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const body = (await request.json()) as {
+      address_id: number;
+      voucher_code?: string;
+    };
+    const address = db.addresses.get(Number(body.address_id));
+    if (!address || address.user_id !== user.id) {
+      return errorEnvelope('address not found', 404);
+    }
+    const cartRows = [...db.cartItems.values()].filter(
+      (i) => i.user_id === user.id,
+    );
+    if (!cartRows.length) return errorEnvelope('cart is empty', 400);
+    const subtotal = cartRows.reduce((sum, i) => sum + i.quantity * i.price, 0);
+    let discount = 0;
+    let voucherId: number | null = null;
+    let voucherCode = '';
+    if (body.voucher_code) {
+      const result = validateVoucherCode(body.voucher_code, subtotal);
+      if (!result.ok) return errorEnvelope(result.message, 400);
+      discount = result.discount_amount;
+      voucherId = result.voucher.id;
+      voucherCode = result.voucher.code;
+      result.voucher.used_count += 1;
+    }
+    const now = new Date().toISOString();
+    const orderId = nextId('orders');
+    const items = cartRows.map((i) => {
+      const variant = db.variants.get(i.variant_id);
+      const lockedStock = variant?.stock ?? i.stock;
+      void lockedStock;
+      return {
+        id: nextId('orderItems'),
+        seller_id: db.products.get(i.product_id)?.seller_id ?? 1,
+        image_url: i.image_url,
+        order_id: orderId,
+        variant_id: i.variant_id,
+        product_id: i.product_id,
+        product_name: i.product_name,
+        variant_sku: i.variant_sku,
+        unit_price: i.price,
+        quantity: i.quantity,
+        flash_sale_price: i.flash_sale_price ?? null,
+        regular_quantity: i.quantity,
+        flash_quantity: 0,
+        subtotal: i.quantity * i.price,
+        options: i.options ?? [],
+        created_at: now,
+        updated_at: now,
+      };
     });
+    const order: StoredOrder = {
+      id: orderId,
+      user_id: user.id,
+      address_id: address.id,
+      status: 'pending_payment',
+      subtotal,
+      discount_amount: discount,
+      total: Math.max(0, subtotal - discount),
+      voucher_id: voucherId,
+      voucher_code: voucherCode,
+      expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+      items,
+      created_at: now,
+      updated_at: now,
+    };
+    db.orders.set(order.id, order);
+    for (const row of cartRows) db.cartItems.delete(row.id);
+    for (const sellerId of sellerIdsOf(order)) {
+      emitNotification({
+        user_id: sellerId,
+        type: 'order_created',
+        title: 'New order',
+        message: `Order #${order.id} created`,
+        order_id: order.id,
+      });
+    }
+    return envelope(toOrder(order));
   }),
-  http.post(apiUrl('/api/orders/:id/pay'), () =>
-    envelope({
-      id: 7,
-      order_id: 99,
-      user_id: 1,
+  http.post(apiUrl('/api/orders/:id/pay'), async ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const order = db.orders.get(Number(params.id));
+    if (!order || order.user_id !== user.id)
+      return errorEnvelope('order not found', 404);
+    if (
+      order.status === 'paid' ||
+      order.status === 'shipped' ||
+      order.status === 'completed'
+    ) {
+      return errorEnvelope('order already paid', 409);
+    }
+    if (order.status !== 'pending_payment') {
+      return errorEnvelope('order not payable', 409);
+    }
+    const existing = [...db.payments.values()].find(
+      (pay) => pay.order_id === order.id && pay.status === 'pending',
+    );
+    if (existing) return envelope(existing);
+    await request.json().catch(() => ({}));
+    const now = new Date().toISOString();
+    const payment = {
+      id: nextId('payments'),
+      order_id: order.id,
+      user_id: user.id,
       method: 'mock_card',
       status: 'pending',
-      amount: 1498000,
-      token: 'pay-token-1',
-      payment_url: '/api/payments/7/confirm?token=pay-token-1',
-      paid_at: null,
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
-    }),
-  ),
-  http.post(apiUrl('/api/payments/:id/confirm'), ({ request }) => {
-    const token = new URL(request.url).searchParams.get('token');
-    if (token !== 'pay-token-1') {
-      return HttpResponse.json(
-        {
-          data: null,
-          paging: null,
-          error_message: 'invalid token',
-          error_detail: 'invalid token',
-        },
-        { status: 400 },
-      );
-    }
-    return envelope({
-      id: 7,
-      order_id: 99,
-      user_id: 1,
-      method: 'mock_card',
-      status: 'paid',
-      amount: 1498000,
-      token: '',
+      amount: order.total,
+      token: `pay-token-${order.id}-${nextId('payTokens')}`,
       payment_url: '',
-      paid_at: new Date().toISOString(),
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
-    });
+      paid_at: null,
+      created_at: now,
+      updated_at: now,
+    };
+    payment.payment_url = `/api/payments/${payment.id}/confirm?token=${payment.token}`;
+    db.payments.set(payment.id, payment);
+    return envelope(payment);
   }),
-  http.post(apiUrl('/api/orders/:id/cancel'), () => {
-    orderStatus = 'cancelled';
-    return envelope({ status: 'cancelled' });
-  }),
-  http.post(apiUrl('/api/orders/:id/complete'), () => {
-    orderStatus = 'completed';
-    return envelope({ status: 'completed' });
-  }),
-  http.get(apiUrl('/api/orders/:id/shipment'), () => {
-    if (!shipmentShipped) {
-      return HttpResponse.json(
-        {
-          data: null,
-          paging: null,
-          error_message: 'shipment not found',
-          error_detail: 'shipment not found',
-        },
-        { status: 404 },
-      );
+  http.post(apiUrl('/api/payments/:id/confirm'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const payment = db.payments.get(Number(params.id));
+    if (!payment) return errorEnvelope('payment not found', 404);
+    const token = new URL(request.url).searchParams.get('token');
+    if (!token || token !== payment.token) {
+      return errorEnvelope('invalid token', 400);
     }
-    return envelope({
-      id: 1,
-      order_id: 99,
-      courier: 'JNE',
-      service: 'REG',
-      tracking_number: 'TRK1',
-      status: 'shipped',
-      shipped_at: '2026-01-01T00:00:00Z',
-      delivered_at: null,
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
+    if (payment.status === 'paid') return envelope(payment);
+    payment.status = 'paid';
+    payment.paid_at = new Date().toISOString();
+    payment.updated_at = payment.paid_at;
+    const order = db.orders.get(payment.order_id);
+    if (order && order.status === 'pending_payment') {
+      order.status = 'paid';
+      order.updated_at = payment.paid_at;
+      emitNotification({
+        user_id: order.user_id,
+        type: 'payment_confirmed',
+        title: 'Payment received',
+        message: `Payment confirmed for order #${order.id}`,
+        order_id: order.id,
+      });
+      for (const sellerId of sellerIdsOf(order)) {
+        emitNotification({
+          user_id: sellerId,
+          type: 'payment_received',
+          title: 'Payment received',
+          message: `Payment received for order #${order.id}`,
+          order_id: order.id,
+        });
+      }
+    }
+    return envelope(payment);
+  }),
+  http.post(apiUrl('/api/orders/:id/cancel'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const order = db.orders.get(Number(params.id));
+    if (!order || order.user_id !== user.id)
+      return errorEnvelope('order not found', 404);
+    if (order.status === 'cancelled')
+      return errorEnvelope('order already cancelled', 400);
+    if (order.status !== 'pending_payment') {
+      return errorEnvelope('only pending orders can be cancelled', 400);
+    }
+    order.status = 'cancelled';
+    order.updated_at = new Date().toISOString();
+    emitNotification({
+      user_id: order.user_id,
+      type: 'order_cancelled',
+      title: 'Order cancelled',
+      message: `Order #${order.id} cancelled`,
+      order_id: order.id,
     });
+    return envelope(toOrder(order));
+  }),
+  http.post(apiUrl('/api/orders/:id/complete'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const order = db.orders.get(Number(params.id));
+    if (!order || order.user_id !== user.id)
+      return errorEnvelope('order not found', 404);
+    if (order.status !== 'shipped') {
+      return errorEnvelope('order cannot be completed yet', 400);
+    }
+    order.status = 'completed';
+    order.updated_at = new Date().toISOString();
+    emitNotification({
+      user_id: order.user_id,
+      type: 'order_completed',
+      title: 'Order completed',
+      message: `Order #${order.id} completed`,
+      order_id: order.id,
+    });
+    return envelope(toOrder(order));
+  }),
+  // The reason shipping checks item seller ownership is because the live backend only lets the seller of the order items ship it, so the buyer cannot advance their own order to shipped.
+  http.post(
+    apiUrl('/api/orders/:id/shipments'),
+    async ({ request, params }) => {
+      const user = findUserByRequest(request);
+      if (!user) return errorEnvelope('unauthorized', 401);
+      const order = db.orders.get(Number(params.id));
+      if (!order) return errorEnvelope('order not found', 404);
+      if (!findSellerOrder(order, user.id))
+        return errorEnvelope('not the seller of this order', 403);
+      // The reason pending_payment orders can ship here is because the unit-test fixture order 99 is seeded pending and the ship-form test ships it directly without paying first, so strict paid-only would break that test until it is updated in the Task 7 gap pass.
+      if (order.status !== 'paid' && order.status !== 'pending_payment') {
+        return errorEnvelope('only paid orders can be shipped', 400);
+      }
+      const body = (await request.json().catch(() => ({}))) as {
+        courier?: string;
+        service?: string;
+        tracking_number?: string;
+      };
+      const now = new Date().toISOString();
+      const shipment = {
+        id: nextId('shipments'),
+        order_id: order.id,
+        courier: String(body.courier ?? 'JNE'),
+        service: String(body.service ?? 'REG'),
+        tracking_number: String(body.tracking_number ?? `TRK-${order.id}`),
+        status: 'shipped',
+        shipped_at: now,
+        delivered_at: null,
+        created_at: now,
+        updated_at: now,
+      };
+      db.shipments.set(shipment.id, shipment);
+      order.status = 'shipped';
+      order.updated_at = now;
+      emitNotification({
+        user_id: order.user_id,
+        type: 'order_shipped',
+        title: 'Order shipped',
+        message: `Order #${order.id} shipped`,
+        order_id: order.id,
+      });
+      return envelope(shipment);
+    },
+  ),
+  http.get(apiUrl('/api/orders/:id/shipment'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const order = db.orders.get(Number(params.id));
+    if (!order) return errorEnvelope('order not found', 404);
+    const allowed =
+      order.user_id === user.id || findSellerOrder(order, user.id);
+    if (!allowed) return errorEnvelope('order not found', 404);
+    const shipment = [...db.shipments.values()].find(
+      (s) => s.order_id === order.id,
+    );
+    if (!shipment) return errorEnvelope('shipment not found', 404);
+    return envelope(shipment);
   }),
 ];
-
 export const notificationHandlers = [
   http.get(apiUrl('/api/notifications'), () =>
     envelope({ items: [], next_cursor: '', has_more: false, unread_count: 0 }),

@@ -71,6 +71,8 @@ export const sellerHandlers = [
       created_at: now,
       updated_at: now,
     };
+    // The reason creating a product flips is_seller is because the live backend marks product owners as sellers, so the seller nav group appears for e2e sellers right after seeding.
+    if (user) user.is_seller = true;
     db.products.set(product.id, product);
     return envelope(product);
   }),

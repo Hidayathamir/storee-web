@@ -125,6 +125,42 @@ export function seedStore(): void {
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
   });
+  // The reason fixture order 99 is seeded here is because resetMockState reseeds last, so unit tests that open an order page without creating one still find the pending_payment fixture.
+  db.orders.set(99, {
+    id: 99,
+    user_id: mockUser.id,
+    address_id: 1,
+    status: 'pending_payment',
+    total: 1498000,
+    subtotal: 1498000,
+    voucher_id: null,
+    voucher_code: '',
+    discount_amount: 0,
+    expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+    items: [
+      {
+        id: 1,
+        seller_id: 1,
+        image_url: '',
+        order_id: 99,
+        variant_id: 10,
+        product_id: 1,
+        product_name: 'Keyboard Mekanik RGB 75%',
+        variant_sku: 'KB-RGB75-BLK',
+        unit_price: 749000,
+        quantity: 2,
+        flash_sale_price: null,
+        regular_quantity: 2,
+        flash_quantity: 0,
+        subtotal: 1498000,
+        options: [],
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+      },
+    ],
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  });
   db.addresses.set(1, {
     id: 1,
     user_id: mockUser.id,
