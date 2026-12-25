@@ -48,8 +48,8 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: {
-    command: `yarn dev --port ${PORT}`,
-    timeout: 10 * 1000,
+    command: `npm run dev -- --port ${PORT} --strictPort`,
+    timeout: 30 * 1000,
     port: PORT,
     reuseExistingServer: !process.env.CI,
   },
