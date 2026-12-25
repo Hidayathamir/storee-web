@@ -545,7 +545,7 @@ export const orderHandlers = [
     if (!order || order.user_id !== user.id)
       return errorEnvelope('order not found', 404);
     if (order.status === 'cancelled')
-      return errorEnvelope('order already cancelled', 400);
+      return errorEnvelope('order already cancelled', 409);
     if (order.status !== 'pending_payment') {
       return errorEnvelope('only pending orders can be cancelled', 400);
     }

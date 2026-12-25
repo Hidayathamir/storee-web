@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import {
-  E2E_MODE,
   makeCategory,
   makeProduct,
   makeSuffix,
@@ -99,12 +98,8 @@ test('sort changes listing order', async ({ page }) => {
   await loadUntilSeeded();
   const desc = await seededOrder();
   expect(desc.length).toBe(2);
-  // The reason this branches on mode is because probed behaviour shows the live _search returns ascending order under price_desc (a backend bug), while the mock honours descending order.
-  if (E2E_MODE === 'mock') {
-    expect(desc[0]).toContain(priceyName);
-  } else {
-    expect(desc[0]).toContain(cheapName);
-  }
+  // The reason this asserts descending order is because _search with sort=price_desc returns strictly descending prices, with priceless products last.
+  expect(desc[0]).toContain(priceyName);
 });
 
 test('search with no matches shows empty state', async ({ page }) => {
@@ -115,14 +110,10 @@ test('search with no matches shows empty state', async ({ page }) => {
   await expect(
     page.getByText(new RegExp(`Results for “${gibberish}”`)),
   ).toBeVisible({ timeout: 15_000 });
-  // The reason this branches on mode is because probed behaviour shows the live _search ignores q and returns the full catalog (a backend bug), while the mock honours q and shows the empty state.
-  if (E2E_MODE === 'mock') {
-    await expect(page.getByText(/no products yet/i)).toBeVisible({
-      timeout: 15_000,
-    });
-  } else {
-    await expect(page.getByText(/no products yet/i)).toHaveCount(0);
-  }
+  // The reason this asserts the empty state is because _search now filters by q, so a nonsense query returns no products.
+  await expect(page.getByText(/no products yet/i)).toBeVisible({
+    timeout: 15_000,
+  });
 });
 
 test('unknown product id shows 404', async ({ page }) => {
