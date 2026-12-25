@@ -19,6 +19,7 @@ import {
   useUpdateProduct,
   useUpdateVariant,
   useUploadProductImage,
+  useProductVariants,
 } from '@/features/seller/api/products';
 import { useUser } from '@/lib/auth';
 import type { Product, ProductVariant } from '@/types/api';
@@ -177,17 +178,37 @@ const VariantRow = ({ variant }: { variant: ProductVariant }) => {
 const VariantManager = ({ product }: { product: Product }) => {
   const [adding, setAdding] = useState(false);
   const createVariant = useCreateVariant();
+  // The reason variants load from the variants endpoint is because the product list returns empty variant arrays, so product.variants is always empty here.
+  const variantsQuery = useProductVariants({ productId: product.id });
+  const variants = variantsQuery.data?.items ?? [];
   return (
     <div className="mt-2 w-full border-t pt-2">
       <p className="text-sm font-medium">Variants</p>
       <ul className="mt-1 space-y-1">
-        {(product.variants ?? []).map((v) => (
+        {variants.map((v) => (
           <VariantRow key={v.id} variant={v} />
         ))}
       </ul>
-      {(product.variants ?? []).length === 0 && (
-        <p className="text-sm text-muted-foreground">No variants yet.</p>
+      {variantsQuery.isLoading && (
+        <p className="text-sm text-muted-foreground">Loading variants…</p>
       )}
+      {variantsQuery.isError && (
+        <p className="text-sm text-destructive">
+          Could not load variants.{' '}
+          <button
+            type="button"
+            className="underline"
+            onClick={() => variantsQuery.refetch()}
+          >
+            Try again
+          </button>
+        </p>
+      )}
+      {!variantsQuery.isLoading &&
+        !variantsQuery.isError &&
+        variants.length === 0 && (
+          <p className="text-sm text-muted-foreground">No variants yet.</p>
+        )}
       {!adding ? (
         <Button
           size="sm"

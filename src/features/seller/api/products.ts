@@ -1,7 +1,9 @@
 import {
   useMutation,
+  useQuery,
   useQueryClient,
   UseMutationOptions,
+  UseQueryOptions,
 } from '@tanstack/react-query';
 
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api-client';
@@ -209,3 +211,21 @@ export const getProductVariants = (
     `/api/products/${productId}/variants`,
     params,
   );
+
+// The reason this hook exists is because the product list endpoint returns empty variant arrays, so seller variant management must read from the variants endpoint.
+export function useProductVariants({
+  productId,
+  queryConfig,
+}: {
+  productId: number | string;
+  queryConfig?: Omit<
+    UseQueryOptions<ListResponse<ProductVariant>, Error>,
+    'queryKey' | 'queryFn'
+  >;
+}) {
+  return useQuery({
+    queryKey: ['product-variants', productId],
+    queryFn: () => getProductVariants(productId, { limit: 50 }),
+    ...queryConfig,
+  });
+}
