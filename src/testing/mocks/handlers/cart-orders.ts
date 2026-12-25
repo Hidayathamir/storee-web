@@ -651,6 +651,18 @@ export const notificationHandlers = [
   http.put(apiUrl('/api/notifications/read-all'), () => envelope({})),
 ];
 
+// The reason the wishlist list filters by caller is because the wishlist page shows only the signed-in user's toggled products, so another user's rows must never appear.
 export const wishlistHandlers = [
-  http.get(apiUrl('/api/wishlist'), () => listEnvelope([])),
+  http.get(apiUrl('/api/wishlist'), ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const items = [...db.wishlist.values()]
+      .filter((item) => item.user_id === user.id)
+      .sort((a, b) => b.id - a.id)
+      .map((item) => {
+        const product = db.products.get(item.product_id);
+        return product ? { ...item, product } : item;
+      });
+    return listEnvelope(items);
+  }),
 ];

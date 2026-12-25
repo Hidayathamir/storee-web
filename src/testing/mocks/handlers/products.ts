@@ -2,7 +2,7 @@ import { HttpResponse, http } from 'msw';
 
 import type { Product } from '@/types/api';
 
-import { db } from '../db';
+import { db, findUserByRequest, nextId } from '../db';
 
 import { apiUrl, envelope, errorEnvelope, listEnvelope } from './shared';
 
@@ -15,6 +15,21 @@ function withComputedPrice(product: Product): Product {
     ...product,
     price: prices.length ? Math.min(...prices) : product.price,
   };
+}
+
+// The reason product rating fields are recomputed from stored reviews is because listing sort and detail summary must reflect reviews created during the test, so they cannot stay at the seeded zeros.
+function refreshProductRating(productId: number): void {
+  const product = db.products.get(productId);
+  if (!product) return;
+  const items = [...db.reviews.values()].filter(
+    (r) => r.product_id === productId,
+  );
+  product.review_count = items.length;
+  product.average_rating = items.length
+    ? Math.round(
+        (items.reduce((sum, r) => sum + r.rating, 0) / items.length) * 10,
+      ) / 10
+    : 0;
 }
 
 function minVariantPrice(product: Product): number {
@@ -160,30 +175,174 @@ export const productHandlers = [
     }
     return envelope(withComputedPrice(product));
   }),
-  http.get(apiUrl('/api/products/:id/reviews'), () => listEnvelope([])),
-  http.get(apiUrl('/api/products/:id/reviews/summary'), ({ params }) =>
-    envelope({
-      product_id: Number(params.id),
-      average_rating: 0,
-      review_count: 0,
-    }),
+  // The reason review creates check a completed order first is because the live backend only allows buyers who received the product to review it, so pending-order reviews must 403 and duplicates must 409.
+  http.post(
+    apiUrl('/api/products/:id/reviews'),
+    async ({ request, params }) => {
+      const user = findUserByRequest(request);
+      if (!user) return errorEnvelope('unauthorized', 401);
+      const productId = Number(params.id);
+      const body = (await request.json().catch(() => ({}))) as {
+        rating?: number;
+        review_text?: string;
+      };
+      const rating = Number(body.rating);
+      if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+        return errorEnvelope('rating must be between 1 and 5', 400);
+      }
+      const eligible = [...db.orders.values()].some(
+        (order) =>
+          order.user_id === user.id &&
+          order.status === 'completed' &&
+          order.items.some((item) => item.product_id === productId),
+      );
+      if (!eligible)
+        return errorEnvelope(
+          'only buyers who received the order can review',
+          403,
+        );
+      const duplicate = [...db.reviews.values()].some(
+        (review) =>
+          review.product_id === productId && review.user_id === user.id,
+      );
+      if (duplicate) return errorEnvelope('review already exists', 409);
+      const now = new Date().toISOString();
+      const review = {
+        id: nextId('reviews'),
+        product_id: productId,
+        user_id: user.id,
+        rating,
+        review_text: String(body.review_text ?? ''),
+        created_at: now,
+        updated_at: now,
+      };
+      db.reviews.set(review.id, review);
+      refreshProductRating(productId);
+      return envelope(review);
+    },
   ),
-  http.get(apiUrl('/api/products/:id/wishlist/status'), () =>
-    envelope({ wishlisted: false }),
-  ),
-  http.post(apiUrl('/api/products/:id/wishlist'), ({ params }) => {
+  http.get(apiUrl('/api/products/:id/reviews'), ({ params }) => {
     const productId = Number(params.id);
-    const product = db.products.get(productId);
+    const items = [...db.reviews.values()]
+      .filter((review) => review.product_id === productId)
+      .sort((a, b) => b.id - a.id);
+    return listEnvelope(items);
+  }),
+  http.get(apiUrl('/api/products/:id/reviews/summary'), ({ params }) => {
+    const productId = Number(params.id);
+    const items = [...db.reviews.values()].filter(
+      (review) => review.product_id === productId,
+    );
+    const average =
+      items.length > 0
+        ? Math.round(
+            (items.reduce((sum, r) => sum + r.rating, 0) / items.length) * 10,
+          ) / 10
+        : 0;
     return envelope({
-      id: productId,
-      user_id: 1,
       product_id: productId,
-      product: product ? withComputedPrice(product) : null,
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
+      average_rating: average,
+      review_count: items.length,
     });
   }),
-  http.delete(apiUrl('/api/products/:id/wishlist'), () => envelope('removed')),
+  http.put(
+    apiUrl('/api/products/:id/reviews/:reviewId'),
+    async ({ request, params }) => {
+      const user = findUserByRequest(request);
+      if (!user) return errorEnvelope('unauthorized', 401);
+      const review = db.reviews.get(Number(params.reviewId));
+      if (
+        !review ||
+        review.product_id !== Number(params.id) ||
+        review.user_id !== user.id
+      ) {
+        return errorEnvelope('review not found', 404);
+      }
+      const body = (await request.json().catch(() => ({}))) as {
+        rating?: number;
+        review_text?: string;
+      };
+      if (body.rating !== undefined) {
+        const rating = Number(body.rating);
+        if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+          return errorEnvelope('rating must be between 1 and 5', 400);
+        }
+        review.rating = rating;
+      }
+      if (body.review_text !== undefined)
+        review.review_text = String(body.review_text);
+      review.updated_at = new Date().toISOString();
+      refreshProductRating(review.product_id);
+      return envelope(review);
+    },
+  ),
+  http.delete(
+    apiUrl('/api/products/:id/reviews/:reviewId'),
+    ({ request, params }) => {
+      const user = findUserByRequest(request);
+      if (!user) return errorEnvelope('unauthorized', 401);
+      const review = db.reviews.get(Number(params.reviewId));
+      if (
+        !review ||
+        review.product_id !== Number(params.id) ||
+        review.user_id !== user.id
+      ) {
+        return errorEnvelope('review not found', 404);
+      }
+      db.reviews.delete(review.id);
+      refreshProductRating(review.product_id);
+      return envelope('removed');
+    },
+  ),
+  // The reason wishlist rows are stored per user is because the wishlist page lists only the caller's toggled products, so status and list must read the caller's rows instead of a fixed sample.
+  http.get(
+    apiUrl('/api/products/:id/wishlist/status'),
+    ({ request, params }) => {
+      const user = findUserByRequest(request);
+      const productId = Number(params.id);
+      const row = user
+        ? [...db.wishlist.values()].find(
+            (item) => item.user_id === user.id && item.product_id === productId,
+          )
+        : undefined;
+      return envelope({ wishlisted: Boolean(row), id: row?.id ?? 0 });
+    },
+  ),
+  http.post(apiUrl('/api/products/:id/wishlist'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const productId = Number(params.id);
+    const product = db.products.get(productId);
+    if (!product) return errorEnvelope('product not found', 404);
+    const existing = [...db.wishlist.values()].find(
+      (item) => item.user_id === user.id && item.product_id === productId,
+    );
+    if (existing) {
+      existing.product = withComputedPrice(product);
+      return envelope(existing);
+    }
+    const now = new Date().toISOString();
+    const item = {
+      id: nextId('wishlist'),
+      user_id: user.id,
+      product_id: productId,
+      product: withComputedPrice(product),
+      created_at: now,
+      updated_at: now,
+    };
+    db.wishlist.set(item.id, item);
+    return envelope(item);
+  }),
+  http.delete(apiUrl('/api/products/:id/wishlist'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const productId = Number(params.id);
+    const row = [...db.wishlist.values()].find(
+      (item) => item.user_id === user.id && item.product_id === productId,
+    );
+    if (row) db.wishlist.delete(row.id);
+    return envelope('removed');
+  }),
   http.delete(apiUrl('/api/products/:id'), ({ params }) => {
     const id = Number(params.id);
     db.products.delete(id);
