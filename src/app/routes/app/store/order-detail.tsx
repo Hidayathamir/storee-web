@@ -132,9 +132,29 @@ const OrderDetailRoute = () => {
           <h2 className="font-semibold">Items</h2>
           <ul className="mt-2 space-y-2 text-sm">
             {order.items.map((i) => (
-              <li key={i.id} className="flex justify-between">
-                <span>
-                  {i.product_name} ({i.variant_sku}) × {i.quantity}
+              <li
+                key={i.id}
+                className="flex items-center justify-between gap-3"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  {i.image_url ? (
+                    <img
+                      src={i.image_url}
+                      alt=""
+                      loading="lazy"
+                      className="size-12 shrink-0 rounded-md object-cover"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] text-muted-foreground"
+                    >
+                      No image
+                    </span>
+                  )}
+                  <span>
+                    {i.product_name} ({i.variant_sku}) × {i.quantity}
+                  </span>
                 </span>
                 <span>{formatPrice(i.subtotal)}</span>
               </li>

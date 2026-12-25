@@ -183,6 +183,8 @@ export type OrderItem = {
   product_id: number;
   product_name: string;
   variant_sku: string;
+  // The reason image_url is optional here is because the backend does not return it on order items yet; the UI renders a thumbnail only when it is present.
+  image_url?: string;
   unit_price: number;
   quantity: number;
   flash_sale_price: number | null;

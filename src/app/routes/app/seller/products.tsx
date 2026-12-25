@@ -379,6 +379,21 @@ const ProductRow = ({ id }: { id: number }) => {
   }
   return (
     <li className="flex flex-wrap items-center gap-3 rounded border bg-card p-3">
+      {product.images?.[0] ? (
+        <img
+          src={product.images[0]}
+          alt=""
+          loading="lazy"
+          className="size-12 shrink-0 rounded-md object-cover"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] text-muted-foreground"
+        >
+          No image
+        </span>
+      )}
       <span className="font-medium">{product.name}</span>
       <span className="text-sm text-muted-foreground">
         {product.status} · {formatPrice(product.price)}
