@@ -4,7 +4,10 @@ import { paths } from '@/config/paths';
 
 const NotFoundRoute = () => {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-4 text-center">
+    <main
+      id="main-content"
+      className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-4 text-center"
+    >
       <Head title="Page not found" />
       <h1 className="text-2xl font-bold">404 - Not Found</h1>
       <p className="text-muted-foreground">
@@ -17,7 +20,7 @@ const NotFoundRoute = () => {
       >
         Go to Home
       </Link>
-    </div>
+    </main>
   );
 };
 
