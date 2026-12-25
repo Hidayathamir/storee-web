@@ -102,19 +102,35 @@ const ProfileRoute = () => {
         <p className="text-sm">Loading profile…</p>
       ) : (
         <div className="max-w-xl space-y-6">
-          <section className="rounded border bg-card p-4 text-sm">
-            <p>
-              <strong>Username:</strong> {u.username}
-            </p>
-            <p>
-              <strong>Email:</strong> {u.email || '—'}
-            </p>
-            <p>
-              <strong>Email verified:</strong>{' '}
-              {u.email_verified_at
-                ? new Date(u.email_verified_at).toLocaleString()
-                : 'No — check your inbox for the verification link'}
-            </p>
+          <section className="flex items-center gap-4 rounded border bg-card p-4 text-sm">
+            {u.avatar_url ? (
+              <img
+                src={u.avatar_url}
+                alt=""
+                className="size-16 shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="flex size-16 shrink-0 items-center justify-center rounded-full bg-primary text-xl font-semibold text-primary-foreground"
+              >
+                {u.name.charAt(0).toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="truncate">
+                <strong>Username:</strong> {u.username}
+              </p>
+              <p className="truncate">
+                <strong>Email:</strong> {u.email || '—'}
+              </p>
+              <p>
+                <strong>Email verified:</strong>{' '}
+                {u.email_verified_at
+                  ? new Date(u.email_verified_at).toLocaleString()
+                  : 'No — check your inbox for the verification link'}
+              </p>
+            </div>
           </section>
 
           <section className="rounded border bg-card p-4">

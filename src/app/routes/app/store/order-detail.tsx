@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams, useLocation } from 'react-router';
+import { Link, useParams, useLocation } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
@@ -21,7 +21,6 @@ import { formatPrice } from '@/utils/format';
 import { orderStatusLabel } from './orders';
 
 const OrderDetailRoute = () => {
-  const navigate = useNavigate();
   const { orderId: oid } = useParams();
   const location = useLocation();
   const orderId = Number(oid ?? location.pathname.split('/').pop());
@@ -176,7 +175,7 @@ const OrderDetailRoute = () => {
           </div>
         </section>
 
-        {shipment && (
+        {shipment && shipment.id > 0 && (
           <section className="rounded border bg-card p-4 text-sm">
             <h2 className="font-semibold">Shipment</h2>
             <p className="mt-1">
@@ -202,11 +201,6 @@ const OrderDetailRoute = () => {
           </p>
         )}
       </div>
-      <button
-        type="button"
-        className="hidden"
-        onClick={() => navigate(paths.app.orders.getHref())}
-      />
     </ContentLayout>
   );
 };
