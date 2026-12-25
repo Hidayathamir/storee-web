@@ -1,110 +1,26 @@
 import { expect, test } from '@playwright/test';
 
-// The reason this spec seeds via the real API is because it drives the real UI against the live backend (npm run test:e2e:live, VITE_APP_API_URL default http://localhost:23001).
-const API = process.env.VITE_APP_API_URL ?? 'http://localhost:23001';
-const suffix = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
-const username = `e2e${suffix}`;
-const password = 'Password123456!';
+import {
+  makeCategory,
+  makeProduct,
+  makeSuffix,
+  makeUser,
+  seedAuthCookies,
+} from './helpers';
 
-type Envelope<T> = { data: T };
-async function api<T>(
-  method: string,
-  path: string,
-  body?: unknown,
-  token?: string,
-  attempt = 0,
-): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await res.text();
-  let json: Envelope<T> & { error_message?: string } = {} as never;
-  try {
-    json = JSON.parse(text) as Envelope<T> & { error_message?: string };
-  } catch {
-    json = {} as never;
-  }
-  if (res.status === 429 && attempt < 7) {
-    await new Promise((r) => setTimeout(r, 2500 * (attempt + 1)));
-    return api<T>(method, path, body, token, attempt + 1);
-  }
-  if (!res.ok)
-    throw new Error(
-      `${method} ${path} -> ${res.status}: ${json.error_message ?? ''}`,
-    );
-  return json.data;
-}
+// The reason this spec seeds via the real API is because it drives the real UI against the live backend (npm run test:e2e:live, VITE_APP_API_URL default http://localhost:23001).
 
 test('buyer buys a product and seller sees variant manager', async ({
   page,
 }) => {
-  await api('POST', '/api/users', {
-    username,
-    name: 'E2E Tester',
-    email: `${username}@example.com`,
-    password,
-  });
-  const login = await api<{ token: string }>('POST', '/api/users/_login', {
-    username,
-    password,
-  });
-  const token = login.token;
+  const suffix = makeSuffix();
+  const user = await makeUser(suffix);
+  const token = user.token;
 
-  const category = await api<{ id: number }>(
-    'POST',
-    '/api/categories',
-    {
-      name: `Cat${suffix}`,
-      slug: `cat-${suffix}`,
-    },
-    token,
-  );
-  const product = await api<{ id: number }>(
-    'POST',
-    '/api/products',
-    {
-      name: `Widget ${suffix}`,
-      slug: `widget-${suffix}`,
-      category_id: category.id,
-      description: 'e2e seed',
-      status: 'active',
-      images: [],
-    },
-    token,
-  );
-  await api(
-    'POST',
-    `/api/products/${product.id}/variants`,
-    {
-      sku: `SKU-${suffix}`,
-      price: 100000,
-      stock: 5,
-      options: [{ name: 'Size', value: 'M' }],
-    },
-    token,
-  );
+  const category = await makeCategory(token, suffix);
+  const product = await makeProduct(token, suffix, category.id);
 
-  // The reason this enters the app with the seeded cookie is because the _login rate-limit window lasts minutes, so UI login retries dominate test time, and Playwright addCookies can set the HttpOnly access_token that page JavaScript cannot.
-  await page.context().addCookies([
-    {
-      name: 'access_token',
-      value: token,
-      domain: 'localhost',
-      path: '/',
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ]);
-  await page.addInitScript(() => {
-    try {
-      sessionStorage.setItem('storee-session', '1');
-    } catch {}
-  });
+  await seedAuthCookies(page, token);
   await page.goto('/');
   await page
     .getByRole('link', { name: new RegExp(`Widget ${suffix}`) })

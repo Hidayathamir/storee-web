@@ -1,0 +1,246 @@
+import { expect, type Page } from '@playwright/test';
+
+// Shared seeding for live specs: real API (npm run test:e2e:live, VITE_APP_API_URL default http://localhost:23001).
+export const API = process.env.VITE_APP_API_URL ?? 'http://localhost:23001';
+export const PASSWORD = 'Password123456!';
+
+export function makeSuffix(): string {
+  return `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+}
+
+type Envelope<T> = { data: T };
+
+export async function api<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  token?: string,
+  attempt = 0,
+): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  let json: Envelope<T> & { error_message?: string } = {} as never;
+  try {
+    json = JSON.parse(text) as Envelope<T> & { error_message?: string };
+  } catch {
+    json = {} as never;
+  }
+  if (res.status === 429 && attempt < 7) {
+    await new Promise((r) => setTimeout(r, 2500 * (attempt + 1)));
+    return api<T>(method, path, body, token, attempt + 1);
+  }
+  if (!res.ok)
+    throw new Error(
+      `${method} ${path} -> ${res.status}: ${json.error_message ?? ''}`,
+    );
+  return json.data;
+}
+
+export interface SeededUser {
+  username: string;
+  email: string;
+  password: string;
+  token: string;
+}
+
+export async function makeUser(sfx: string): Promise<SeededUser> {
+  const username = `e2e${sfx}`;
+  const email = `${username}@example.com`;
+  await api('POST', '/api/users', {
+    username,
+    name: 'E2E Tester',
+    email,
+    password: PASSWORD,
+  });
+  const login = await api<{ token: string }>('POST', '/api/users/_login', {
+    username,
+    password: PASSWORD,
+  });
+  return { username, email, password: PASSWORD, token: login.token };
+}
+
+export async function makeCategory(
+  token: string,
+  sfx: string,
+): Promise<{ id: number }> {
+  return api<{ id: number }>(
+    'POST',
+    '/api/categories',
+    { name: `Cat${sfx}`, slug: `cat-${sfx}` },
+    token,
+  );
+}
+
+export interface SeededProduct {
+  id: number;
+  name: string;
+  variantId: number;
+}
+
+export async function makeProduct(
+  token: string,
+  sfx: string,
+  categoryId: number,
+  over?: { name?: string; price?: number; stock?: number },
+): Promise<SeededProduct> {
+  const name = over?.name ?? `Widget ${sfx}`;
+  const product = await api<{ id: number }>(
+    'POST',
+    '/api/products',
+    {
+      name,
+      slug: `widget-${sfx}`,
+      category_id: categoryId,
+      description: 'e2e seed',
+      status: 'active',
+      images: [],
+    },
+    token,
+  );
+  const variant = await api<{ id: number }>(
+    'POST',
+    `/api/products/${product.id}/variants`,
+    {
+      sku: `SKU-${sfx}`,
+      price: over?.price ?? 100000,
+      stock: over?.stock ?? 5,
+      options: [{ name: 'Size', value: 'M' }],
+    },
+    token,
+  );
+  return { id: product.id, name, variantId: variant.id };
+}
+
+export async function makeVoucher(
+  token: string,
+  sfx: string,
+  over?: Record<string, unknown>,
+): Promise<{ code: string }> {
+  return api<{ code: string }>(
+    'POST',
+    '/api/vouchers',
+    {
+      code: `SAVE${sfx}`.slice(0, 20).toUpperCase(),
+      discount_type: 'percent',
+      discount_value: 10,
+      min_spend: 0,
+      usage_limit: 100,
+      expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      ...over,
+    },
+    token,
+  );
+}
+
+export async function makeAddress(
+  token: string,
+  over?: Record<string, unknown>,
+): Promise<{ id: number }> {
+  return api<{ id: number }>(
+    'POST',
+    '/api/addresses',
+    {
+      label: 'home',
+      recipient_name: 'E2E Tester',
+      phone: '081234567890',
+      province: 'DKI Jakarta',
+      city: 'Jakarta',
+      district: 'Gambir',
+      postal_code: '10110',
+      detail: 'Jl. Merdeka 1',
+      ...over,
+    },
+    token,
+  );
+}
+
+// The reason this enters the app with the seeded cookie is because the _login rate-limit window lasts minutes, so UI login retries dominate test time, and Playwright addCookies can set the HttpOnly access_token that page JavaScript cannot.
+export async function seedAuthCookies(
+  page: Page,
+  token: string,
+): Promise<void> {
+  const hosts = new Set(['localhost']);
+  try {
+    hosts.add(new URL(API).hostname);
+  } catch {}
+  await page.context().addCookies(
+    [...hosts].map((domain) => ({
+      name: 'access_token',
+      value: token,
+      domain,
+      path: '/',
+      httpOnly: true,
+      sameSite: 'Lax' as const,
+    })),
+  );
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem('storee-session', '1');
+    } catch {}
+  });
+}
+
+export async function enterApp(page: Page, token: string): Promise<void> {
+  await seedAuthCookies(page, token);
+  await page.goto('/');
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: /^dashboard$/i })
+    .click();
+  await expect(page).toHaveURL(/\/app/, { timeout: 15_000 });
+  await expect(
+    page.getByRole('link', { name: /notifications/i }).first(),
+  ).toBeVisible();
+}
+
+export async function loginUI(
+  page: Page,
+  creds: { username: string; password: string },
+): Promise<void> {
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem('storee-session', '1');
+    } catch {}
+  });
+  await page.goto('/');
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: /^log in$/i })
+    .click();
+  await page.getByLabel(/username/i).fill(creds.username);
+  await page.getByLabel(/^password/i).fill(creds.password);
+  // The reason this retries with backoff is because the backend rate-limits login (429/internal error toast), so one retry is not enough.
+  for (let attempt = 0; attempt < 6; attempt++) {
+    await page.getByRole('button', { name: /log in/i }).click();
+    const ok = await page
+      .waitForURL(/\/(app|products)/, { timeout: 8_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (ok) break;
+    await page.waitForTimeout(2_500 * (attempt + 1));
+  }
+  await expect(page).toHaveURL(/\/(app|products)/, { timeout: 15_000 });
+  await expect
+    .poll(async () =>
+      (await page.context().cookies()).some((c) => c.name === 'access_token'),
+    )
+    .toBe(true);
+  // The reason this clicks Dashboard and waits for the sidebar is because login can land on the public storefront, which has no sidebar, so navigation must start from the app layout.
+  if (!page.url().includes('/app')) {
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: /^dashboard$/i })
+      .click();
+    await expect(page).toHaveURL(/\/app/, { timeout: 15_000 });
+  }
+  await expect(
+    page.getByRole('link', { name: /notifications/i }).first(),
+  ).toBeVisible();
+}

@@ -1,112 +1,30 @@
 import { expect, test } from '@playwright/test';
 
+import { api, enterApp, loginUI, makeAddress, makeCategory, makeProduct, makeSuffix, makeUser, makeVoucher, PASSWORD } from './helpers';
+
 // The reason this spec seeds via the real API is because it drives the real UI against the live backend (npm run test:e2e:live, VITE_APP_API_URL default http://localhost:23001; workers=1, tests share the seeded user).
-const API = process.env.VITE_APP_API_URL ?? 'http://localhost:23001';
-const suffix = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
-const username = `e2e${suffix}`;
-const password = 'Password123456!';
 
-type Envelope<T> = { data: T };
-async function api<T>(
-  method: string,
-  path: string,
-  body?: unknown,
-  token?: string,
-  attempt = 0,
-): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await res.text();
-  let json: Envelope<T> & { error_message?: string } = {} as never;
-  try {
-    json = JSON.parse(text) as Envelope<T> & { error_message?: string };
-  } catch {
-    json = {} as never;
-  }
-  if (res.status === 429 && attempt < 7) {
-    await new Promise((r) => setTimeout(r, 2500 * (attempt + 1)));
-    return api<T>(method, path, body, token, attempt + 1);
-  }
-  if (!res.ok)
-    throw new Error(
-      `${method} ${path} -> ${res.status}: ${json.error_message ?? ''}`,
-    );
-  return json.data;
-}
 
+const suffix = makeSuffix();
 let token = '';
-let productId = 0;
 let productName = '';
 let variantId = 0;
 let orderId = 0;
 let voucherCode = '';
+let username = '';
+let password = PASSWORD;
 
 test.beforeAll(async () => {
-  await api('POST', '/api/users', {
-    username,
-    name: 'E2E Tester',
-    email: `${username}@example.com`,
-    password,
-  });
-  const login = await api<{ token: string }>('POST', '/api/users/_login', {
-    username,
-    password,
-  });
-  token = login.token;
+  const user = await makeUser(suffix);
+  username = user.username;
+  token = user.token;
 
-  const category = await api<{ id: number }>(
-    'POST',
-    '/api/categories',
-    { name: `Cat${suffix}`, slug: `cat-${suffix}` },
-    token,
-  );
-  productName = `Widget ${suffix}`;
-  const product = await api<{ id: number }>(
-    'POST',
-    '/api/products',
-    {
-      name: productName,
-      slug: `widget-${suffix}`,
-      category_id: category.id,
-      description: 'e2e seed',
-      status: 'active',
-      images: [],
-    },
-    token,
-  );
-  productId = product.id;
-  const variant = await api<{ id: number }>(
-    'POST',
-    `/api/products/${product.id}/variants`,
-    {
-      sku: `SKU-${suffix}`,
-      price: 100000,
-      stock: 5,
-      options: [{ name: 'Size', value: 'M' }],
-    },
-    token,
-  );
-  variantId = variant.id;
+  const category = await makeCategory(token, suffix);
+  const product = await makeProduct(token, suffix, category.id);
+  productName = product.name;
+  variantId = product.variantId;
 
-  const voucher = await api<{ code: string }>(
-    'POST',
-    '/api/vouchers',
-    {
-      code: `SAVE${suffix}`.slice(0, 20).toUpperCase(),
-      discount_type: 'percent',
-      discount_value: 10,
-      min_spend: 0,
-      usage_limit: 100,
-      expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-    },
-    token,
-  );
+  const voucher = await makeVoucher(token, suffix);
   voucherCode = voucher.code;
 
   const starts = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -124,75 +42,7 @@ test.beforeAll(async () => {
   );
 });
 
-async function loginUI(page: import('@playwright/test').Page) {
-  await page.addInitScript(() => {
-    try {
-      sessionStorage.setItem('storee-session', '1');
-    } catch {}
-  });
-  await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: /^log in$/i })
-    .click();
-  await page.getByLabel(/username/i).fill(username);
-  await page.getByLabel(/^password/i).fill(password);
-  // The reason this retries with backoff is because the backend rate-limits login (429/internal error toast), so one retry is not enough.
-  for (let attempt = 0; attempt < 6; attempt++) {
-    await page.getByRole('button', { name: /log in/i }).click();
-    const ok = await page
-      .waitForURL(/\/(app|products)/, { timeout: 8_000 })
-      .then(() => true)
-      .catch(() => false);
-    if (ok) break;
-    await page.waitForTimeout(2_500 * (attempt + 1));
-  }
-  await expect(page).toHaveURL(/\/(app|products)/, { timeout: 15_000 });
-  await expect
-    .poll(async () =>
-      (await page.context().cookies()).some((c) => c.name === 'access_token'),
-    )
-    .toBe(true);
-  // The reason this clicks Dashboard and waits for the sidebar is because login can land on the public storefront, which has no sidebar, so navigation must start from the app layout.
-  if (!page.url().includes('/app')) {
-    await page
-      .getByRole('navigation', { name: 'Main' })
-      .getByRole('link', { name: /^dashboard$/i })
-      .click();
-    await expect(page).toHaveURL(/\/app/, { timeout: 15_000 });
-  }
-  await expect(
-    page.getByRole('link', { name: /notifications/i }).first(),
-  ).toBeVisible();
-}
 
-// The reason this enters the app with the seeded cookie is because the _login rate-limit window lasts minutes, so UI login retries dominate test time, and Playwright addCookies can set the HttpOnly access_token that page JavaScript cannot.
-async function enterApp(page: import('@playwright/test').Page) {
-  await page.context().addCookies([
-    {
-      name: 'access_token',
-      value: token,
-      domain: 'localhost',
-      path: '/',
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ]);
-  await page.addInitScript(() => {
-    try {
-      sessionStorage.setItem('storee-session', '1');
-    } catch {}
-  });
-  await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: /^dashboard$/i })
-    .click();
-  await expect(page).toHaveURL(/\/app/, { timeout: 15_000 });
-  await expect(
-    page.getByRole('link', { name: /notifications/i }).first(),
-  ).toBeVisible();
-}
 
 test('register via UI creates account', async ({ page }) => {
   const name = `Reg ${suffix}`;
@@ -224,7 +74,7 @@ test('register via UI creates account', async ({ page }) => {
 });
 
 test('buyer buys with voucher and seller ships order', async ({ page }) => {
-  await loginUI(page);
+  await loginUI(page, { username, password });
   await page
     .getByRole('link', { name: /^store$/i })
     .first()
@@ -305,7 +155,7 @@ test('buyer buys with voucher and seller ships order', async ({ page }) => {
 });
 
 test('notifications page loads after order', async ({ page }) => {
-  await enterApp(page);
+  await enterApp(page, token);
   await page
     .getByRole('link', { name: /notifications/i })
     .first()
@@ -325,21 +175,7 @@ test('cancel a pending order via UI', async ({ page }) => {
   );
   let addressId = addresses[0]?.id;
   if (!addressId) {
-    const created = await api<{ id: number }>(
-      'POST',
-      '/api/addresses',
-      {
-        label: 'home',
-        recipient_name: 'E2E Tester',
-        phone: '081234567890',
-        province: 'DKI Jakarta',
-        city: 'Jakarta',
-        district: 'Gambir',
-        postal_code: '10110',
-        detail: 'Jl. Merdeka 3',
-      },
-      token,
-    );
+    const created = await makeAddress(token, { detail: 'Jl. Merdeka 3' });
     addressId = created.id;
   }
   await api(
@@ -355,7 +191,7 @@ test('cancel a pending order via UI', async ({ page }) => {
     token,
   );
 
-  await enterApp(page);
+  await enterApp(page, token);
   await page
     .getByRole('link', { name: /orders/i })
     .first()
