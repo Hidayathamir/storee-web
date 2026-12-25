@@ -5,6 +5,7 @@ import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { Form, Input } from '@/components/ui/form';
+import { QueryState } from '@/components/ui/query-state';
 import {
   useCreateFlashSale,
   useDeleteFlashSale,
@@ -27,7 +28,7 @@ const FlashSaleRow = ({ sale }: { sale: FlashSale }) => {
   const deleteSale = useDeleteFlashSale();
   if (editing) {
     return (
-      <div className="rounded border bg-gray-50 p-3">
+      <div className="rounded border bg-muted/40 p-3">
         <Form
           schema={flashSaleSchema.pick({
             name: true,
@@ -92,7 +93,7 @@ const FlashSaleRow = ({ sale }: { sale: FlashSale }) => {
     );
   }
   return (
-    <div className="flex items-center justify-between rounded border bg-white p-3 text-sm">
+    <div className="flex items-center justify-between rounded border bg-card p-3 text-sm">
       <p>
         <strong>{sale.name}</strong> ·{' '}
         {new Date(sale.starts_at).toLocaleString()} →{' '}
@@ -143,7 +144,7 @@ const SellerFlashSalesRoute = () => {
     <ContentLayout title="Seller — Flash sales">
       <Head title="Seller flash sales" />
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="h-fit rounded border bg-white p-4">
+        <section className="h-fit rounded border bg-card p-4">
           <h2 className="font-semibold">Create flash sale</h2>
           <Form
             schema={flashSaleSchema}
@@ -222,9 +223,22 @@ const SellerFlashSalesRoute = () => {
           {sales.map((s) => (
             <FlashSaleRow key={s.id} sale={s} />
           ))}
-          {sales.length === 0 && !salesQuery.isLoading && (
-            <p className="text-sm text-gray-500">No flash sales yet.</p>
-          )}
+          <QueryState
+            isLoading={salesQuery.isLoading}
+            isError={salesQuery.isError}
+            onRetry={() => salesQuery.refetch()}
+            loadingLabel="Loading flash sales"
+            errorMessage="Could not load this list."
+            skeletonClassName="h-16 w-full"
+            skeletonCount={2}
+          />
+          {sales.length === 0 &&
+            !salesQuery.isLoading &&
+            !salesQuery.isError && (
+              <p className="text-sm text-muted-foreground">
+                No flash sales yet.
+              </p>
+            )}
         </section>
       </div>
     </ContentLayout>

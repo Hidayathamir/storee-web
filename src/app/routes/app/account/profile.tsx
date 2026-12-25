@@ -5,6 +5,7 @@ import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { Form, Input, Textarea } from '@/components/ui/form';
+import { QueryState } from '@/components/ui/query-state';
 import {
   useFollowing,
   useFollowSeller,
@@ -32,9 +33,17 @@ const FollowingSection = ({ userId }: { userId: number }) => {
   const [sellerId, setSellerId] = useState('');
   const items = following.data?.items ?? [];
   return (
-    <section className="rounded border bg-white p-4">
+    <section className="rounded border bg-card p-4">
       <h2 className="font-semibold">Sellers I follow</h2>
-      {following.isLoading && <p className="mt-2 text-sm">Loading…</p>}
+      <QueryState
+        isLoading={following.isLoading}
+        isError={following.isError}
+        onRetry={() => following.refetch()}
+        loadingLabel="Loading sellers you follow"
+        errorMessage="Could not load sellers you follow."
+        skeletonClassName="h-10 w-full"
+        skeletonCount={2}
+      />
       <ul className="mt-2 space-y-1 text-sm">
         {items.map((s) => (
           <li key={s.id} className="flex items-center justify-between">
@@ -53,7 +62,9 @@ const FollowingSection = ({ userId }: { userId: number }) => {
         ))}
       </ul>
       {items.length === 0 && !following.isLoading && (
-        <p className="text-sm text-gray-500">Not following anyone yet.</p>
+        <p className="text-sm text-muted-foreground">
+          Not following anyone yet.
+        </p>
       )}
       <div className="mt-3 flex gap-2">
         <label className="sr-only" htmlFor="seller-user-id">
@@ -91,7 +102,7 @@ const ProfileRoute = () => {
         <p className="text-sm">Loading profile…</p>
       ) : (
         <div className="max-w-xl space-y-6">
-          <section className="rounded border bg-white p-4 text-sm">
+          <section className="rounded border bg-card p-4 text-sm">
             <p>
               <strong>Username:</strong> {u.username}
             </p>
@@ -106,7 +117,7 @@ const ProfileRoute = () => {
             </p>
           </section>
 
-          <section className="rounded border bg-white p-4">
+          <section className="rounded border bg-card p-4">
             <h2 className="font-semibold">Edit profile</h2>
             <Form
               schema={profileSchema}

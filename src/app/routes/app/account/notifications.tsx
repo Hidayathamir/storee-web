@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
   useMarkAllRead,
@@ -22,7 +23,7 @@ const NotificationsRoute = () => {
     <ContentLayout title="Notifications">
       <Head title="Notifications" />
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm text-gray-600">{unread} unread</p>
+        <p className="text-sm text-muted-foreground">{unread} unread</p>
         <Button
           size="sm"
           variant="outline"
@@ -34,9 +35,16 @@ const NotificationsRoute = () => {
         </Button>
       </div>
 
-      {listQuery.isLoading && <p className="text-sm">Loading notifications…</p>}
-      {!listQuery.isLoading && items.length === 0 && (
-        <div className="rounded border bg-white p-8 text-center">
+      <QueryState
+        isLoading={listQuery.isLoading}
+        isError={listQuery.isError}
+        onRetry={() => listQuery.refetch()}
+        loadingLabel="Loading notifications"
+        errorMessage="Could not load notifications."
+        skeletonClassName="h-16 w-full"
+      />
+      {!listQuery.isLoading && !listQuery.isError && items.length === 0 && (
+        <div className="rounded border bg-card p-8 text-center">
           <p className="font-medium">No notifications</p>
         </div>
       )}
@@ -46,15 +54,15 @@ const NotificationsRoute = () => {
           <div
             key={n.id}
             className={cn(
-              'rounded border bg-white p-3 text-sm',
-              !n.read_at && 'border-blue-300 bg-blue-50',
+              'rounded border bg-card p-3 text-sm',
+              !n.read_at && 'border-primary bg-accent',
             )}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-medium">{n.title}</p>
-                <p className="text-gray-700">{n.message}</p>
-                <p className="text-xs text-gray-400">
+                <p className="text-foreground">{n.message}</p>
+                <p className="text-xs text-muted-foreground">
                   {new Date(n.created_at).toLocaleString()}
                 </p>
               </div>
@@ -71,7 +79,7 @@ const NotificationsRoute = () => {
               {!!n.order_id && (
                 <Link
                   to={paths.app.order.getHref(n.order_id)}
-                  className="text-blue-600 hover:underline"
+                  className="text-primary hover:underline"
                 >
                   View order
                 </Link>

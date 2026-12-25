@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useAddCartItem } from '@/features/cart/api/cart';
 import { useProduct } from '@/features/products/api/get-products';
@@ -41,7 +42,21 @@ const ProductDetailRoute = () => {
     variants.find((v) => v.id === variantId) ??
     (variants.length === 1 ? variants[0] : undefined);
 
-  if (productQuery.isLoading) return <p className="p-6">Loading…</p>;
+  if (productQuery.isLoading || productQuery.isError) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-6">
+        <QueryState
+          isLoading={productQuery.isLoading}
+          isError={productQuery.isError}
+          onRetry={() => productQuery.refetch()}
+          loadingLabel="Loading product"
+          errorMessage="Could not load this product."
+          skeletonClassName="aspect-square w-full"
+          skeletonCount={1}
+        />
+      </div>
+    );
+  }
   if (!product) return <p className="p-6">Product not found.</p>;
 
   const handleAddToCart = () => {
@@ -57,10 +72,10 @@ const ProductDetailRoute = () => {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6">
+    <main className="mx-auto max-w-5xl px-4 py-6">
       <Link
         to={paths.products.getHref()}
-        className="inline-flex min-h-11 items-center text-sm text-blue-600 hover:underline"
+        className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
       >
         ← All products
       </Link>
@@ -70,6 +85,7 @@ const ProductDetailRoute = () => {
             <img
               src={product.images[0]}
               alt={product.name}
+              loading="lazy"
               className="size-full object-cover"
             />
           ) : (
@@ -109,8 +125,8 @@ const ProductDetailRoute = () => {
                   className={cn(
                     'inline-flex min-h-11 items-center rounded border px-3 py-1 text-sm',
                     selectedVariant?.id === v.id
-                      ? 'border-blue-600 bg-blue-50 text-blue-700'
-                      : 'bg-white',
+                      ? 'border-primary bg-accent text-primary'
+                      : 'bg-card',
                     v.stock === 0 && 'opacity-40 line-through',
                   )}
                 >
@@ -123,7 +139,9 @@ const ProductDetailRoute = () => {
                 </button>
               ))}
               {variants.length === 0 && (
-                <p className="text-sm text-gray-500">No variants available.</p>
+                <p className="text-sm text-muted-foreground">
+                  No variants available.
+                </p>
               )}
             </div>
           </div>
@@ -195,7 +213,7 @@ const ProductDetailRoute = () => {
       </div>
 
       <ProductReviews productId={product.id} />
-    </div>
+    </main>
   );
 };
 

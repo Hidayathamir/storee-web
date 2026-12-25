@@ -160,7 +160,7 @@ export const TablePagination = ({
             </PaginationLink>
           </PaginationItem>
         )}
-        <PaginationItem className="rounded-sm bg-gray-200">
+        <PaginationItem className="rounded-sm bg-muted">
           <PaginationLink href={createHref(currentPage)}>
             {currentPage}
           </PaginationLink>

@@ -5,6 +5,7 @@ import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { Form, Input, Select } from '@/components/ui/form';
+import { QueryState } from '@/components/ui/query-state';
 import {
   useCreateVoucher,
   useDeleteVoucher,
@@ -27,7 +28,7 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
   const deleteVoucher = useDeleteVoucher();
   if (editing) {
     return (
-      <div className="rounded border bg-gray-50 p-3">
+      <div className="rounded border bg-muted/40 p-3">
         <Form
           schema={voucherSchema}
           options={{
@@ -123,7 +124,7 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
     );
   }
   return (
-    <div className="flex items-center justify-between rounded border bg-white p-3 text-sm">
+    <div className="flex items-center justify-between rounded border bg-card p-3 text-sm">
       <p>
         <strong>{voucher.code}</strong> · {voucher.discount_type}{' '}
         {voucher.discount_value}
@@ -173,7 +174,7 @@ const SellerVouchersRoute = () => {
     <ContentLayout title="Seller — Vouchers">
       <Head title="Seller vouchers" />
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="h-fit rounded border bg-white p-4">
+        <section className="h-fit rounded border bg-card p-4">
           <h2 className="font-semibold">Create voucher</h2>
           <Form
             schema={voucherSchema}
@@ -244,9 +245,20 @@ const SellerVouchersRoute = () => {
           {vouchers.map((v) => (
             <VoucherRow key={v.id} voucher={v} />
           ))}
-          {vouchers.length === 0 && !vouchersQuery.isLoading && (
-            <p className="text-sm text-gray-500">No vouchers yet.</p>
-          )}
+          <QueryState
+            isLoading={vouchersQuery.isLoading}
+            isError={vouchersQuery.isError}
+            onRetry={() => vouchersQuery.refetch()}
+            loadingLabel="Loading vouchers"
+            errorMessage="Could not load this list."
+            skeletonClassName="h-16 w-full"
+            skeletonCount={2}
+          />
+          {vouchers.length === 0 &&
+            !vouchersQuery.isLoading &&
+            !vouchersQuery.isError && (
+              <p className="text-sm text-muted-foreground">No vouchers yet.</p>
+            )}
         </section>
       </div>
     </ContentLayout>

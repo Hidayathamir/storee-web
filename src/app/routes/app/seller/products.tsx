@@ -5,6 +5,7 @@ import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { Form, Input, Select, Textarea } from '@/components/ui/form';
+import { QueryState } from '@/components/ui/query-state';
 import {
   flattenCategories,
   useCategories,
@@ -56,7 +57,7 @@ const VariantRow = ({ variant }: { variant: ProductVariant }) => {
   const deleteVariant = useDeleteVariant();
   if (editing) {
     return (
-      <li className="rounded border bg-gray-50 p-2">
+      <li className="rounded border bg-muted/40 p-2">
         <Form
           schema={variantSchema}
           options={{
@@ -154,7 +155,7 @@ const VariantRow = ({ variant }: { variant: ProductVariant }) => {
         {formatPrice(variant.price)} · stock {variant.stock}
       </span>
       {variant.options.map((o) => (
-        <span key={o.name} className="text-gray-500">
+        <span key={o.name} className="text-muted-foreground">
           {o.name}: {o.value}
         </span>
       ))}
@@ -185,7 +186,7 @@ const VariantManager = ({ product }: { product: Product }) => {
         ))}
       </ul>
       {(product.variants ?? []).length === 0 && (
-        <p className="text-sm text-gray-500">No variants yet.</p>
+        <p className="text-sm text-muted-foreground">No variants yet.</p>
       )}
       {!adding ? (
         <Button
@@ -292,7 +293,7 @@ const ProductRow = ({ id }: { id: number }) => {
   if (!product) return null;
   if (editing) {
     return (
-      <li className="rounded border bg-gray-50 p-3">
+      <li className="rounded border bg-muted/40 p-3">
         <Form
           schema={productSchema}
           options={{
@@ -377,9 +378,9 @@ const ProductRow = ({ id }: { id: number }) => {
     );
   }
   return (
-    <li className="flex flex-wrap items-center gap-3 rounded border bg-white p-3">
+    <li className="flex flex-wrap items-center gap-3 rounded border bg-card p-3">
       <span className="font-medium">{product.name}</span>
-      <span className="text-sm text-gray-500">
+      <span className="text-sm text-muted-foreground">
         {product.status} · {formatPrice(product.price)}
       </span>
       <label className="text-sm">
@@ -424,7 +425,7 @@ const SellerProductsRoute = () => {
     <ContentLayout title="Seller — Products">
       <Head title="Seller products" />
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="h-fit rounded border bg-white p-4">
+        <section className="h-fit rounded border bg-card p-4">
           <h2 className="font-semibold">Create product</h2>
           <Form
             schema={productSchema}
@@ -501,14 +502,22 @@ const SellerProductsRoute = () => {
 
         <section className="lg:col-span-2">
           <h2 className="mb-3 font-semibold">Your catalog</h2>
-          {productsQuery.isLoading && <p className="text-sm">Loading…</p>}
+          <QueryState
+            isLoading={productsQuery.isLoading}
+            isError={productsQuery.isError}
+            onRetry={() => productsQuery.refetch()}
+            loadingLabel="Loading products"
+            errorMessage="Could not load this list."
+            skeletonClassName="h-16 w-full"
+            skeletonCount={2}
+          />
           <ul className="space-y-2">
             {products.map((p) => (
               <ProductRow key={p.id} id={p.id} />
             ))}
           </ul>
           {products.length === 0 && !productsQuery.isLoading && (
-            <p className="text-sm text-gray-500">No products yet.</p>
+            <p className="text-sm text-muted-foreground">No products yet.</p>
           )}
         </section>
       </div>

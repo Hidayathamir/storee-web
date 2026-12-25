@@ -22,7 +22,7 @@ export const ShipOrderForm = ({ orderId }: { orderId: number }) => {
     );
   }
   return (
-    <div className="rounded border bg-white p-3">
+    <div className="rounded border bg-card p-3">
       <Form
         schema={shipmentSchema}
         onSubmit={(v) =>

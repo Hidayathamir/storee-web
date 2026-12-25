@@ -52,7 +52,7 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
         <div className="text-sm">
           <Link
             to={paths.auth.register.getHref(redirectTo)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-blue-600 hover:text-blue-500"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-primary hover:text-primary"
           >
             Register
           </Link>

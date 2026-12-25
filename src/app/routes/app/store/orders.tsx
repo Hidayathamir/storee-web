@@ -2,6 +2,8 @@ import { Link } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
+import { Button } from '@/components/ui/button';
+import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useOrders } from '@/features/orders/api/orders';
 import { formatPrice } from '@/utils/format';
@@ -24,30 +26,38 @@ const OrdersRoute = () => {
   return (
     <ContentLayout title="Orders">
       <Head title="Orders" />
-      {ordersQuery.isLoading && <p className="text-sm">Loading orders…</p>}
-      {!ordersQuery.isLoading && orders.length === 0 && (
-        <div className="rounded border bg-white p-8 text-center">
-          <p className="font-medium">No orders yet</p>
-          <Link
-            to={paths.products.getHref()}
-            className="mt-2 inline-flex min-h-11 items-center text-sm text-blue-600 hover:underline"
-          >
-            Start shopping
-          </Link>
-        </div>
-      )}
+      <QueryState
+        isLoading={ordersQuery.isLoading}
+        isError={ordersQuery.isError}
+        onRetry={() => ordersQuery.refetch()}
+        loadingLabel="Loading orders"
+        errorMessage="Could not load your orders."
+      />
+      {!ordersQuery.isLoading &&
+        !ordersQuery.isError &&
+        orders.length === 0 && (
+          <div className="rounded border bg-card p-8 text-center">
+            <p className="font-medium">No orders yet</p>
+            <Link
+              to={paths.products.getHref()}
+              className="mt-2 inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+            >
+              Start shopping
+            </Link>
+          </div>
+        )}
       <div className="flex flex-col gap-3">
         {orders.map((o) => (
           <Link
             key={o.id}
             to={paths.app.order.getHref(o.id)}
-            className="flex items-center justify-between rounded border bg-white p-4 hover:shadow-sm"
+            className="flex items-center justify-between rounded border bg-card p-4 hover:shadow-sm"
           >
             <div>
               <p className="text-sm font-medium">
                 Order #{o.id} · {orderStatusLabel(o.status)}
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-muted-foreground">
                 {o.items.length} item(s) ·{' '}
                 {new Date(o.created_at).toLocaleString()}
                 {o.voucher_code ? ` · voucher ${o.voucher_code}` : ''}
@@ -59,14 +69,14 @@ const OrdersRoute = () => {
       </div>
       {ordersQuery.hasNextPage && (
         <div className="mt-6 text-center">
-          <button
+          <Button
             type="button"
-            className="rounded-md border px-4 py-2 text-sm"
-            disabled={ordersQuery.isFetchingNextPage}
+            variant="outline"
+            isLoading={ordersQuery.isFetchingNextPage}
             onClick={() => ordersQuery.fetchNextPage()}
           >
-            {ordersQuery.isFetchingNextPage ? 'Loading…' : 'Load more'}
-          </button>
+            Load more
+          </Button>
         </div>
       )}
     </ContentLayout>

@@ -104,7 +104,11 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
 
   if (user.isPending) {
-    return <p className="py-10 text-center text-sm text-gray-500">Loading…</p>;
+    return (
+      <p className="py-10 text-center text-sm text-muted-foreground">
+        Loading…
+      </p>
+    );
   }
 
   if (!user.data) {

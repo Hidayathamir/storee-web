@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
 import { Form, Textarea } from '@/components/ui/form';
+import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useUser } from '@/lib/auth';
 
@@ -36,7 +37,7 @@ export const ProductReviews = ({ productId }: { productId: number }) => {
     <section className="mt-10 space-y-4">
       <h2 className="text-lg font-semibold">Reviews</h2>
       {summaryQuery.data && (
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-muted-foreground">
           Average rating: {(summaryQuery.data.average_rating ?? 0).toFixed(1)} ·{' '}
           {summaryQuery.data.review_count ?? 0} review(s)
         </p>
@@ -116,10 +117,10 @@ export const ProductReviews = ({ productId }: { productId: number }) => {
           )}
         </Form>
       ) : (
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted-foreground">
           <Link
             to={paths.auth.login.getHref()}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center text-blue-600 hover:underline"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center text-primary hover:underline"
           >
             Log in
           </Link>{' '}
@@ -127,16 +128,22 @@ export const ProductReviews = ({ productId }: { productId: number }) => {
         </p>
       )}
 
-      {reviewsQuery.isLoading && (
-        <p className="text-sm text-gray-500">Loading reviews…</p>
-      )}
+      <QueryState
+        isLoading={reviewsQuery.isLoading}
+        isError={reviewsQuery.isError}
+        onRetry={() => reviewsQuery.refetch()}
+        loadingLabel="Loading reviews"
+        errorMessage="Could not load reviews."
+        skeletonClassName="h-20 w-full"
+        skeletonCount={2}
+      />
       {reviewsQuery.data?.items?.length === 0 && (
-        <p className="text-sm text-gray-500">No reviews yet.</p>
+        <p className="text-sm text-muted-foreground">No reviews yet.</p>
       )}
 
       <ul className="space-y-3">
         {reviewsQuery.data?.items?.map((r) => (
-          <li key={r.id} className="rounded border bg-white p-3">
+          <li key={r.id} className="rounded border bg-card p-3">
             <p className="flex items-center gap-1 text-sm font-medium">
               <Star
                 className="size-4 fill-amber-400 text-amber-400"
@@ -145,9 +152,9 @@ export const ProductReviews = ({ productId }: { productId: number }) => {
               {r.rating}/5
             </p>
             {r.review_text && (
-              <p className="text-sm text-gray-700">{r.review_text}</p>
+              <p className="text-sm text-foreground">{r.review_text}</p>
             )}
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-muted-foreground">
               {new Date(r.created_at).toLocaleDateString()}
             </p>
             {currentUserId === r.user_id && (

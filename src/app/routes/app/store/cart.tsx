@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
   useCart,
@@ -21,13 +22,19 @@ const CartRoute = () => {
   return (
     <ContentLayout title="Cart">
       <Head title="Cart" />
-      {cartQuery.isLoading && <p className="text-sm">Loading cart…</p>}
-      {!cartQuery.isLoading && items.length === 0 && (
-        <div className="rounded border bg-white p-8 text-center">
+      <QueryState
+        isLoading={cartQuery.isLoading}
+        isError={cartQuery.isError}
+        onRetry={() => cartQuery.refetch()}
+        loadingLabel="Loading cart"
+        errorMessage="Could not load your cart."
+      />
+      {!cartQuery.isLoading && !cartQuery.isError && items.length === 0 && (
+        <div className="rounded border bg-card p-8 text-center">
           <p className="font-medium">Your cart is empty</p>
           <Link
             to={paths.products.getHref()}
-            className="mt-2 inline-flex min-h-11 items-center text-sm text-blue-600 hover:underline"
+            className="mt-2 inline-flex min-h-11 items-center text-sm text-primary hover:underline"
           >
             Browse products
           </Link>
@@ -38,11 +45,11 @@ const CartRoute = () => {
         {items.map((item) => (
           <div
             key={item.id}
-            className="flex items-center justify-between gap-3 rounded border bg-white p-3"
+            className="flex items-center justify-between gap-3 rounded border bg-card p-3"
           >
             <div>
               <p className="text-sm font-medium">{item.product_name}</p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-muted-foreground">
                 {item.variant_sku}
                 {item.options?.length
                   ? ` · ${item.options.map((o) => `${o.name}: ${o.value}`).join(', ')}`
@@ -86,7 +93,7 @@ const CartRoute = () => {
       </div>
 
       {items.length > 0 && (
-        <div className="mt-6 flex items-center justify-between rounded border bg-white p-4">
+        <div className="mt-6 flex items-center justify-between rounded border bg-card p-4">
           <p className="font-semibold">Total: {formatPrice(cart?.total)}</p>
           <Link to={paths.app.checkout.getHref()}>
             <Button>Checkout</Button>

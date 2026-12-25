@@ -40,14 +40,16 @@ const VerifyEmailRoute = () => {
       {state === 'success' && (
         <p className="text-sm text-green-700">{message}</p>
       )}
-      {state === 'error' && <p className="text-sm text-red-600">{message}</p>}
+      {state === 'error' && (
+        <p className="text-sm text-destructive">{message}</p>
+      )}
       {state === 'idle' && (
         <p className="text-sm">Missing verification token.</p>
       )}
       <div className="mt-4 text-sm">
         <Link
           to={paths.auth.login.getHref()}
-          className="text-blue-600 hover:underline"
+          className="text-primary hover:underline"
         >
           Go to login
         </Link>

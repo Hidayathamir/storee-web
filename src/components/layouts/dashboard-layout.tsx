@@ -43,11 +43,13 @@ type SideNavigationItem = {
 const Logo = () => {
   return (
     <Link
-      className="flex min-h-11 items-center text-white"
+      className="flex min-h-11 items-center text-primary-foreground"
       to={paths.home.getHref()}
     >
       <img className="h-8 w-auto" src={logo} alt="Storee" />
-      <span className="text-sm font-semibold text-white">Storee</span>
+      <span className="text-sm font-semibold text-primary-foreground">
+        Storee
+      </span>
     </Link>
   );
 };
@@ -85,7 +87,7 @@ const Progress = () => {
 
   return (
     <div
-      className="fixed left-0 top-0 h-1 bg-blue-500 transition-all duration-200 ease-in-out"
+      className="fixed left-0 top-0 h-1 bg-primary transition-all duration-200 ease-in-out"
       style={{ width: `${progress}%` }}
     ></div>
   );
@@ -160,7 +162,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const renderNav = (compact = false) =>
     navigationGroups.map((group) => (
       <div key={group.label} className="space-y-1">
-        <p className="px-2 pt-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+        <p className="px-2 pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {group.label}
         </p>
         {group.items.map((item) => (
@@ -169,19 +171,19 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             to={item.to}
             className={({ isActive }) =>
               cn(
-                'group flex min-h-11 w-full items-center rounded-md p-2 text-base font-medium text-gray-300 hover:bg-gray-700 hover:text-white',
+                'group flex min-h-11 w-full items-center rounded-md p-2 text-base font-medium text-primary-foreground/70 hover:bg-accent hover:text-primary-foreground',
                 compact && 'text-lg',
-                isActive && 'bg-gray-900 text-white',
+                isActive && 'bg-primary text-primary-foreground',
               )
             }
           >
             <item.icon
-              className="mr-3 size-6 shrink-0 text-gray-400 group-hover:text-gray-300"
+              className="mr-3 size-6 shrink-0 text-muted-foreground group-hover:text-primary-foreground/70"
               aria-hidden="true"
             />
             {item.name}
             {!!item.badge && (
-              <span className="ml-auto rounded-full bg-blue-600 px-2 text-xs font-semibold text-white">
+              <span className="ml-auto rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground">
                 {item.badge}
               </span>
             )}
@@ -192,14 +194,20 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <aside className="fixed inset-y-0 left-0 z-10 hidden w-60 flex-col border-r bg-black sm:flex">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
+      >
+        Skip to content
+      </a>
+      <aside className="fixed inset-y-0 left-0 z-10 hidden w-60 flex-col border-r bg-primary sm:flex">
         <nav className="flex flex-col gap-4 px-2 py-4">
           <div className="flex h-16 shrink-0 items-center px-4">
             <Logo />
           </div>
           <div className="flex flex-col gap-1">{renderNav()}</div>
           {user.data && (
-            <p className="px-3 pt-4 text-xs text-gray-400">
+            <p className="px-3 pt-4 text-xs text-muted-foreground">
               Hi, {user.data.name}
             </p>
           )}
@@ -217,7 +225,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </DrawerTrigger>
             <DrawerContent
               side="left"
-              className="bg-black pt-10 text-white sm:max-w-60"
+              className="bg-primary pt-10 text-primary-foreground sm:max-w-60"
             >
               <nav className="grid gap-6 text-lg font-medium">
                 <div className="flex h-16 shrink-0 items-center px-4">
@@ -241,13 +249,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <DropdownMenuContent align="end">
               <DropdownMenuItem
                 onClick={() => navigate(paths.app.profile.getHref())}
-                className="block px-4 py-2 text-sm text-gray-700"
+                className="block px-4 py-2 text-sm text-foreground"
               >
                 Your Profile
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                className="block w-full px-4 py-2 text-sm text-gray-700"
+                className="block w-full px-4 py-2 text-sm text-foreground"
                 onClick={() => logout.mutate({})}
               >
                 Sign Out
@@ -255,7 +263,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
-        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="grid flex-1 items-start gap-4 p-4 outline-none sm:px-6 sm:py-0 md:gap-8"
+        >
           {children}
         </main>
       </div>

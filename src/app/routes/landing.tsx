@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 import logo from '@/assets/logo.svg';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
   flattenCategories,
@@ -174,7 +175,7 @@ const Storefront = () => {
                 next.delete('category_id');
                 setSearchParams(next);
               }}
-              className={`inline-flex min-h-11 items-center rounded-full border px-4 py-1 text-sm ${!categoryId ? 'bg-blue-600 text-white' : 'bg-white'}`}
+              className={`inline-flex min-h-11 items-center rounded-full border px-4 py-1 text-sm ${!categoryId ? 'bg-primary text-primary-foreground' : 'bg-card'}`}
             >
               All
             </button>
@@ -187,7 +188,7 @@ const Storefront = () => {
                   next.set('category_id', String(c.id));
                   setSearchParams(next);
                 }}
-                className={`inline-flex min-h-11 items-center rounded-full border px-4 py-1 text-sm ${categoryId === c.id ? 'bg-blue-600 text-white' : 'bg-white'}`}
+                className={`inline-flex min-h-11 items-center rounded-full border px-4 py-1 text-sm ${categoryId === c.id ? 'bg-primary text-primary-foreground' : 'bg-card'}`}
               >
                 {c.name}
               </button>
@@ -195,18 +196,19 @@ const Storefront = () => {
           </div>
         )}
 
-        {active.isLoading && (
-          <p className="text-sm text-gray-500">Loading products…</p>
-        )}
-        {active.isError && (
-          <p className="text-sm text-red-600">
-            Could not load products. Is the API running?
-          </p>
-        )}
-        {!active.isLoading && items.length === 0 && (
-          <div className="rounded border bg-white p-8 text-center">
+        <QueryState
+          isLoading={active.isLoading}
+          isError={active.isError}
+          onRetry={() => active.refetch()}
+          loadingLabel="Loading products"
+          errorMessage="Could not load products. Please try again."
+          skeletonClassName="aspect-square w-full"
+          skeletonCount={4}
+        />
+        {!active.isLoading && !active.isError && items.length === 0 && (
+          <div className="rounded border bg-card p-8 text-center">
             <p className="font-medium">No products yet</p>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               {q
                 ? `No results for “${q}”.`
                 : 'Sellers have not listed anything yet.'}

@@ -7,6 +7,7 @@ import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { Form, Input, Textarea } from '@/components/ui/form';
 import { useNotifications } from '@/components/ui/notifications';
+import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
   useAddresses,
@@ -120,7 +121,7 @@ const CheckoutRoute = () => {
       </ol>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          <section className="rounded border bg-white p-4">
+          <section className="rounded border bg-card p-4">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">Delivery address</h2>
               <Button
@@ -132,11 +133,19 @@ const CheckoutRoute = () => {
               </Button>
             </div>
 
-            {addressesQuery.isLoading && (
-              <p className="mt-2 text-sm">Loading addresses…</p>
+            {(addressesQuery.isLoading || addressesQuery.isError) && (
+              <QueryState
+                isLoading={addressesQuery.isLoading}
+                isError={addressesQuery.isError}
+                onRetry={() => addressesQuery.refetch()}
+                loadingLabel="Loading addresses"
+                errorMessage="Could not load your addresses."
+                skeletonClassName="h-16 w-full"
+                skeletonCount={1}
+              />
             )}
             {addresses.length === 0 && !addressesQuery.isLoading && (
-              <p className="mt-2 text-sm text-gray-500">
+              <p className="mt-2 text-sm text-muted-foreground">
                 No saved address yet. Add one to continue.
               </p>
             )}
@@ -147,7 +156,7 @@ const CheckoutRoute = () => {
                   key={a.id}
                   className={cn(
                     'flex cursor-pointer items-start gap-2 rounded border p-3 text-sm',
-                    effectiveAddressId === a.id && 'border-blue-600 bg-blue-50',
+                    effectiveAddressId === a.id && 'border-primary bg-accent',
                   )}
                 >
                   <input
@@ -240,7 +249,7 @@ const CheckoutRoute = () => {
             )}
           </section>
 
-          <section className="rounded border bg-white p-4">
+          <section className="rounded border bg-card p-4">
             <h2 className="font-semibold">Voucher</h2>
             <div className="mt-2 flex gap-2">
               <label className="sr-only" htmlFor="voucher-code">
@@ -261,14 +270,14 @@ const CheckoutRoute = () => {
               </p>
             )}
             {previewQuery.isError && (
-              <p className="mt-2 text-sm text-red-600">
+              <p className="mt-2 text-sm text-destructive">
                 Voucher invalid or cart empty.
               </p>
             )}
           </section>
         </div>
 
-        <aside className="h-fit rounded border bg-white p-4">
+        <aside className="h-fit rounded border bg-card p-4">
           <h2 className="font-semibold">Order summary</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {(cartQuery.data?.items ?? []).map((i) => (
@@ -314,7 +323,7 @@ const CheckoutRoute = () => {
             <p className="mt-2 text-center text-sm">
               <Link
                 to={paths.products.getHref()}
-                className="inline-flex min-h-11 items-center text-blue-600 hover:underline"
+                className="inline-flex min-h-11 items-center text-primary hover:underline"
               >
                 Cart is empty — browse products
               </Link>

@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useLocation } from 'react-router';
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
   confirmPayment,
@@ -62,8 +63,19 @@ const OrderDetailRoute = () => {
     }
   };
 
-  if (orderQuery.isLoading)
-    return <ContentLayout title="Order">Loading…</ContentLayout>;
+  if (orderQuery.isLoading || orderQuery.isError) {
+    return (
+      <ContentLayout title="Order">
+        <QueryState
+          isLoading={orderQuery.isLoading}
+          isError={orderQuery.isError}
+          onRetry={() => orderQuery.refetch()}
+          loadingLabel="Loading order"
+          errorMessage="Could not load this order."
+        />
+      </ContentLayout>
+    );
+  }
   if (!order)
     return <ContentLayout title="Order">Order not found.</ContentLayout>;
 
@@ -75,13 +87,13 @@ const OrderDetailRoute = () => {
     <ContentLayout title={`Order #${order.id}`}>
       <Head title={`Order #${order.id}`} />
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-3 rounded border bg-white p-4">
+        <div className="flex flex-wrap items-center gap-3 rounded border bg-card p-4">
           <p className="text-sm">
             Status: <strong>{orderStatusLabel(order.status)}</strong>
           </p>
           {order.status === 'pending_payment' && !expired && (
             <>
-              <span className="text-xs text-gray-500">
+              <span className="text-xs text-muted-foreground">
                 Pay before {new Date(order.expires_at).toLocaleString()}
               </span>
               <Button size="sm" isLoading={paying} onClick={handlePay}>
@@ -110,13 +122,13 @@ const OrderDetailRoute = () => {
           )}
           <Link
             to={paths.app.orders.getHref()}
-            className="text-sm text-blue-600 hover:underline"
+            className="text-sm text-primary hover:underline"
           >
             ← All orders
           </Link>
         </div>
 
-        <section className="rounded border bg-white p-4">
+        <section className="rounded border bg-card p-4">
           <h2 className="font-semibold">Items</h2>
           <ul className="mt-2 space-y-2 text-sm">
             {order.items.map((i) => (
@@ -145,7 +157,7 @@ const OrderDetailRoute = () => {
         </section>
 
         {shipment && (
-          <section className="rounded border bg-white p-4 text-sm">
+          <section className="rounded border bg-card p-4 text-sm">
             <h2 className="font-semibold">Shipment</h2>
             <p className="mt-1">
               {shipment.courier} {shipment.service} · Tracking:{' '}
@@ -165,7 +177,7 @@ const OrderDetailRoute = () => {
           <ShipOrderForm orderId={order.id} />
         )}
         {order.status === 'paid' && (
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             Paid — waiting for the seller to ship.
           </p>
         )}

@@ -4,6 +4,7 @@ import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { Form, Input, Textarea } from '@/components/ui/form';
+import { QueryState } from '@/components/ui/query-state';
 import {
   useAddresses,
   useCreateAddress,
@@ -81,13 +82,13 @@ const AddressCard = ({ address }: { address: Address }) => {
   const updateAddress = useUpdateAddress();
 
   return (
-    <div className="rounded border bg-white p-4 text-sm">
+    <div className="rounded border bg-card p-4 text-sm">
       <p>
         <strong>{address.recipient_name}</strong> · {address.phone} ·{' '}
         {address.label}
         {address.is_default ? ' · default' : ''}
       </p>
-      <p className="text-gray-600">
+      <p className="text-muted-foreground">
         {address.detail}, {address.district}, {address.city}, {address.province}{' '}
         {address.postal_code}
       </p>
@@ -112,7 +113,7 @@ const AddressCard = ({ address }: { address: Address }) => {
         </Button>
       </div>
       <details className="mt-3">
-        <summary className="cursor-pointer text-blue-600">Edit</summary>
+        <summary className="cursor-pointer text-primary">Edit</summary>
         <Form
           schema={addressSchema}
           options={{
@@ -160,18 +161,24 @@ const AddressesRoute = () => {
       <Head title="Addresses" />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-3 lg:col-span-2">
-          {addressesQuery.isLoading && (
-            <p className="text-sm">Loading addresses…</p>
-          )}
+          <QueryState
+            isLoading={addressesQuery.isLoading}
+            isError={addressesQuery.isError}
+            onRetry={() => addressesQuery.refetch()}
+            loadingLabel="Loading addresses"
+            errorMessage="Could not load your addresses."
+            skeletonClassName="h-20 w-full"
+          />
           {(addressesQuery.data ?? []).map((a) => (
             <AddressCard key={a.id} address={a} />
           ))}
           {!addressesQuery.isLoading &&
+            !addressesQuery.isError &&
             (addressesQuery.data ?? []).length === 0 && (
-              <p className="text-sm text-gray-500">No addresses yet.</p>
+              <p className="text-sm text-muted-foreground">No addresses yet.</p>
             )}
         </div>
-        <section className="h-fit rounded border bg-white p-4">
+        <section className="h-fit rounded border bg-card p-4">
           <h2 className="font-semibold">Add address</h2>
           <Form
             schema={addressSchema}
