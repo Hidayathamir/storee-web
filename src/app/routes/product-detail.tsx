@@ -206,6 +206,11 @@ const ProductDetailRoute = () => {
                   No variants available.
                 </p>
               )}
+              {variants.length > 1 && !selectedVariant && (
+                <p className="w-full text-sm text-muted-foreground">
+                  Select a variant to see the price.
+                </p>
+              )}
             </div>
           </div>
 
