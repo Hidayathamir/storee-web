@@ -10,6 +10,7 @@ import {
   makeSuffix,
   makeUser,
   type SeededUser,
+  E2E_MODE,
 } from './helpers';
 
 // The reason this spec seeds orders via the real API is because it drives the real order lifecycle UI against the live backend (npm run test:e2e:live).
@@ -193,8 +194,8 @@ test('double cancel/pay blocked; unknown order 404', async ({ page }) => {
       body: JSON.stringify({}),
     },
   );
-  // The reason this asserts 200 instead of an error is because probed behaviour shows cancel on a cancelled order returns 200 with the cancelled order, so double-cancel is not blocked server-side.
-  expect(second.status).toBe(200);
+  // The reason this branches on mode is because probed behaviour shows the live backend returns 200 on double-cancel (not blocked server-side), while the mock returns an error for an already-cancelled order.
+  expect(second.status).toBe(E2E_MODE === 'mock' ? 400 : 200);
   await openOrder(page, buyer.token, orderId);
   await expect(page.getByText(/cancelled/i).first()).toBeVisible({
     timeout: 15_000,
