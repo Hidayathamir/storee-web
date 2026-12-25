@@ -6,7 +6,7 @@ const now = '2026-01-01T00:00:00Z';
 
 export const mockFlashSale = {
   id: 1,
-  name: 'Big Sale',
+  name: 'Flash Sale Payday',
   starts_at: now,
   ends_at: '2027-01-01T00:00:00Z',
   variants: [
@@ -27,7 +27,7 @@ export const mockFlashSale = {
 
 export const mockVoucher = {
   id: 1,
-  code: 'SAVE10',
+  code: 'HEMAT10',
   discount_type: 'percent',
   discount_value: 10,
   min_spend: 100000,

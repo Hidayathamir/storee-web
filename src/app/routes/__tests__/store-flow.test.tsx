@@ -8,20 +8,24 @@ import ProductDetailRoute from '../product-detail';
 
 test('storefront lists products from API', async () => {
   await renderApp(<Storefront />, { user: null });
-  expect(await screen.findByText('Widget')).toBeInTheDocument();
+  expect(
+    await screen.findByText('Keyboard Mekanik RGB 75%'),
+  ).toBeInTheDocument();
 });
 
 test('storefront search filters via _search endpoint', async () => {
   await renderApp(<Storefront />, { user: null });
-  await screen.findByText('Widget');
+  await screen.findByText('Keyboard Mekanik RGB 75%');
 
   await userEvent.type(
     screen.getByPlaceholderText(/search products/i),
-    'Widget',
+    'Keyboard Mekanik RGB 75%',
   );
   await userEvent.click(screen.getByRole('button', { name: /search/i }));
 
-  expect(await screen.findByText('Widget')).toBeInTheDocument();
+  expect(
+    await screen.findByText('Keyboard Mekanik RGB 75%'),
+  ).toBeInTheDocument();
 });
 
 test('product detail shows variant and stock', async () => {
@@ -32,17 +36,21 @@ test('product detail shows variant and stock', async () => {
     path: '/products/:productId',
     url: '/products/1',
   });
-  expect(await screen.findByText(/Widget/)).toBeInTheDocument();
-  expect(await screen.findByText(/SKU-1/)).toBeInTheDocument();
-  expect(screen.getByText(/stock 10/i)).toBeInTheDocument();
+  expect(
+    await screen.findByText(/Keyboard Mekanik RGB 75%/),
+  ).toBeInTheDocument();
+  expect(await screen.findByText(/KB-RGB75-BLK/)).toBeInTheDocument();
+  expect(screen.getByText(/stock 25/i)).toBeInTheDocument();
 });
 
 test('cart shows seeded item and total', async () => {
   document.cookie = 'access_token=test-jwt-token';
   markSession();
   await renderApp(<CartRoute />, { user: null });
-  expect(await screen.findByText('Widget')).toBeInTheDocument();
-  expect((await screen.findAllByText(/300\.000/)).length).toBeGreaterThan(0);
+  expect(
+    await screen.findByText('Keyboard Mekanik RGB 75%'),
+  ).toBeInTheDocument();
+  expect((await screen.findAllByText(/1\.498\.000/)).length).toBeGreaterThan(0);
 });
 
 test('checkout places order, pays, and confirms', async () => {

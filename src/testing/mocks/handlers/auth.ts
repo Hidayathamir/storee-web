@@ -26,7 +26,7 @@ export const authHandlers = [
       username: string;
       password: string;
     };
-    if (body.username !== 'jane' || body.password !== 'password12345') {
+    if (body.username !== 'rizky_pratama' || body.password !== 'password1234') {
       return errorEnvelope('invalid credentials', 401);
     }
     return envelope({

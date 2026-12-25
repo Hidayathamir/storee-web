@@ -19,8 +19,8 @@ const mockCategory: {
   updated_at: string;
 } = {
   id: 1,
-  name: 'Tools',
-  slug: 'tools',
+  name: 'Elektronik',
+  slug: 'elektronik',
   parent_id: null,
   children: [],
   created_at: '2026-01-01T00:00:00Z',

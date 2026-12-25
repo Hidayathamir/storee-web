@@ -39,7 +39,7 @@ test('addresses page lists saved address and creates a new one', async () => {
     path: '/app/addresses',
     url: '/app/addresses',
   });
-  expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
+  expect(await screen.findByText(/Rizky Pratama/)).toBeInTheDocument();
 
   // The reason this test uses the first match is because duplicate labels exist in the create form and the edit details.
   await userEvent.type(
@@ -61,7 +61,7 @@ test('addresses page lists saved address and creates a new one', async () => {
   );
   await userEvent.click(screen.getByRole('button', { name: /^add$/i }));
 
-  expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
+  expect(await screen.findByText(/Rizky Pratama/)).toBeInTheDocument();
 });
 
 test('wishlist page shows seeded product', async () => {
@@ -84,9 +84,11 @@ test('wishlist page shows seeded product', async () => {
     path: '/app/wishlist',
     url: '/app/wishlist',
   });
-  expect(await screen.findByText('Widget')).toBeInTheDocument();
+  expect(
+    await screen.findByText('Keyboard Mekanik RGB 75%'),
+  ).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /remove/i }));
-  await screen.findByText('Widget');
+  await screen.findByText('Keyboard Mekanik RGB 75%');
 });
 
 test('notifications page lists unread items and marks all read', async () => {
@@ -135,10 +137,10 @@ test('orders page lists orders', async () => {
           user_id: 1,
           address_id: 1,
           status: 'paid',
-          total: 300000,
-          subtotal: 300000,
+          total: 1498000,
+          subtotal: 1498000,
           voucher_id: null,
-          voucher_code: 'SAVE10',
+          voucher_code: 'HEMAT10',
           discount_amount: 0,
           expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
           items: [{ id: 1 }],
@@ -163,7 +165,9 @@ test('order detail shows items and pay button for pending order', async () => {
     url: '/app/orders/99',
   });
   expect(await screen.findByText(/Order #99/)).toBeInTheDocument();
-  expect(screen.getByText(/Widget \(SKU-1\) × 2/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/Keyboard Mekanik RGB 75% \(KB-RGB75-BLK\) × 2/),
+  ).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /pay now/i })).toBeInTheDocument();
   expect(
     screen.getByRole('button', { name: /cancel order/i }),
@@ -176,8 +180,8 @@ test('profile page shows user and sellers followed', async () => {
       listEnvelope([
         {
           id: 2,
-          username: 'seller1',
-          name: 'Seller One',
+          username: 'siti_rahma',
+          name: 'Siti Rahma',
           avatar_url: '',
           bio: '',
           created_at: now,
@@ -191,11 +195,11 @@ test('profile page shows user and sellers followed', async () => {
     path: '/app/profile',
     url: '/app/profile',
   });
-  expect((await screen.findAllByText(/jane/i)).length).toBeGreaterThan(0);
-  expect(await screen.findByText(/Seller One/)).toBeInTheDocument();
+  expect((await screen.findAllByText(/rizky/i)).length).toBeGreaterThan(0);
+  expect(await screen.findByText(/Siti Rahma/)).toBeInTheDocument();
   await userEvent.type(screen.getByPlaceholderText(/seller user id/i), '3');
   await userEvent.click(screen.getByRole('button', { name: /^follow$/i }));
-  await screen.findByText(/Seller One/);
+  await screen.findByText(/Siti Rahma/);
 });
 
 test('profile rejects a non-image avatar file before upload', async () => {
@@ -234,7 +238,7 @@ test('product reviews list, create, save, and delete', async () => {
           product_id: 1,
           user_id: 1,
           rating: 5,
-          review_text: 'Great widget',
+          review_text: 'Great keyboard',
           created_at: now,
           updated_at: now,
         },
@@ -280,20 +284,20 @@ test('product reviews list, create, save, and delete', async () => {
   );
   await renderApp(<ProductReviews productId={1} />, { user: null });
 
-  expect(await screen.findByText(/Great widget/)).toBeInTheDocument();
+  expect(await screen.findByText(/Great keyboard/)).toBeInTheDocument();
   expect(await screen.findByText(/average rating: 4\.5/i)).toBeInTheDocument();
   expect(screen.getByText(/3 review\(s\)/i)).toBeInTheDocument();
 
   await userEvent.type(screen.getByLabelText(/rating/i), '4');
   await userEvent.type(screen.getByLabelText(/review \(optional\)/i), 'Solid');
   await userEvent.click(screen.getByRole('button', { name: /add review/i }));
-  await screen.findByText(/Great widget/);
+  await screen.findByText(/Great keyboard/);
 
   await userEvent.click(screen.getByRole('button', { name: /^save$/i }));
-  await screen.findByText(/Great widget/);
+  await screen.findByText(/Great keyboard/);
 
   await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
-  await screen.findByText(/Great widget/);
+  await screen.findByText(/Great keyboard/);
 });
 
 test('addresses page edits, sets default, and deletes an address', async () => {
@@ -302,7 +306,7 @@ test('addresses page edits, sets default, and deletes an address', async () => {
       id: 1,
       user_id: 1,
       label: 'office',
-      recipient_name: 'Jane Doe',
+      recipient_name: 'Rizky Pratama',
       phone: '0812',
       province: 'DKI Jakarta',
       city: 'Jakarta',
@@ -337,7 +341,7 @@ test('addresses page edits, sets default, and deletes an address', async () => {
     path: '/app/addresses',
     url: '/app/addresses',
   });
-  expect(await screen.findByText(/Jane Doe/)).toBeInTheDocument();
+  expect(await screen.findByText(/Rizky Pratama/)).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: /set default/i }));
   expect(await screen.findByText(/· default/)).toBeInTheDocument();
@@ -355,7 +359,7 @@ test('addresses page edits, sets default, and deletes an address', async () => {
 
   await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
   await waitFor(() =>
-    expect(screen.queryByText(/Jane Doe/)).not.toBeInTheDocument(),
+    expect(screen.queryByText(/Rizky Pratama/)).not.toBeInTheDocument(),
   );
 });
 
@@ -383,8 +387,8 @@ test('order detail confirms receipt for a shipped order', async () => {
         user_id: 1,
         address_id: 1,
         status: shippedOrderStatus,
-        total: 300000,
-        subtotal: 300000,
+        total: 1498000,
+        subtotal: 1498000,
         voucher_id: null,
         voucher_code: '',
         discount_amount: 0,
@@ -395,14 +399,14 @@ test('order detail confirms receipt for a shipped order', async () => {
             order_id: Number(params.id),
             variant_id: 10,
             product_id: 1,
-            product_name: 'Widget',
-            variant_sku: 'SKU-1',
-            unit_price: 150000,
+            product_name: 'Keyboard Mekanik RGB 75%',
+            variant_sku: 'KB-RGB75-BLK',
+            unit_price: 749000,
             quantity: 2,
             flash_sale_price: null,
             regular_quantity: 2,
             flash_quantity: 0,
-            subtotal: 300000,
+            subtotal: 1498000,
             options: [],
             created_at: now,
             updated_at: now,
