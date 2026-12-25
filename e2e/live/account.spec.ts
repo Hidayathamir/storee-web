@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import {
+  API,
   api,
   enterApp,
   makeAddress,
@@ -152,7 +153,7 @@ test('change password wrong current rejected; correct works', async ({
   // The reason this gives the save a moment before the API check is because the profile mutation has no visible toast in this flow, so the login probe below is the rejection signal.
   await page.waitForTimeout(1500);
   const stillOld = await fetch(
-    `${process.env.VITE_APP_API_URL ?? 'http://localhost:23001'}/api/users/_login`,
+    `${API}/api/users/_login`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -167,7 +168,7 @@ test('change password wrong current rejected; correct works', async ({
   await page.getByRole('button', { name: /^save$/i }).click();
   await page.waitForTimeout(1500);
   const withNew = await fetch(
-    `${process.env.VITE_APP_API_URL ?? 'http://localhost:23001'}/api/users/_login`,
+    `${API}/api/users/_login`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

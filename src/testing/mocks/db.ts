@@ -1,14 +1,44 @@
 // The reason this store exists is because mock handlers need shared mutable state across requests, so one module owns the maps and id counters.
-import { resetMockState } from './handlers';
+import type {
+  Address,
+  CartItem,
+  Category,
+  FlashSale,
+  Notification,
+  Order,
+  Payment,
+  Product,
+  ProductReview,
+  ProductVariant,
+  Shipment,
+  User,
+  Voucher,
+  WishlistItem,
+} from '@/types/api';
+
 import { mockProduct, mockUser } from './handlers/shared';
+
+export type StoredUser = User & { password: string };
+export type StoredAddress = Address & { user_id: number };
+export type StoredCartItem = CartItem & { user_id: number };
+export type StoredOrder = Order & { user_id: number };
 
 // The reason these maps use numeric ids is because the real API returns numeric ids, so fixtures and created entities stay type-compatible.
 export const db = {
-  users: new Map<
-    number,
-    (typeof mockUser & { password: string }) | { [key: string]: unknown }
-  >(),
-  products: new Map<number, typeof mockProduct>(),
+  users: new Map<number, StoredUser>(),
+  addresses: new Map<number, StoredAddress>(),
+  categories: new Map<number, Category>(),
+  products: new Map<number, Product>(),
+  variants: new Map<number, ProductVariant>(),
+  cartItems: new Map<number, StoredCartItem>(),
+  orders: new Map<number, StoredOrder>(),
+  payments: new Map<number, Payment>(),
+  shipments: new Map<number, Shipment>(),
+  vouchers: new Map<number, Voucher>(),
+  flashSales: new Map<number, FlashSale>(),
+  reviews: new Map<number, ProductReview>(),
+  wishlist: new Map<number, WishlistItem>(),
+  notifications: new Map<number, Notification>(),
 };
 
 const counters = new Map<string, number>();
@@ -19,13 +49,61 @@ export function nextId(table: string): number {
   return next;
 }
 
+export function findUserByToken(
+  token: string | null | undefined,
+): StoredUser | null {
+  if (!token) return null;
+  if (token.startsWith('test-jwt-token-')) {
+    const id = Number(token.slice('test-jwt-token-'.length));
+    return db.users.get(id) ?? null;
+  }
+  if (token === 'test-jwt-token') return db.users.get(mockUser.id) ?? null;
+  return null;
+}
+
+export function findUserByRequest(request: Request): StoredUser | null {
+  const auth = request.headers.get('Authorization') ?? '';
+  const bearer = auth.startsWith('Bearer ') ? auth.slice(7) : null;
+  const byBearer = findUserByToken(bearer);
+  if (byBearer) return byBearer;
+  const cookie = request.headers.get('Cookie') ?? '';
+  // The reason only the first access_token pair is trusted is because MSW appends its stored response cookies after the browser's own cookie, so the first pair is the browser's current value and later pairs are stale logins from earlier seeding or tests.
+  const match = /(?:^|;\s*)access_token=([^;]*)/.exec(cookie);
+  if (match) return findUserByToken(decodeURIComponent(match[1]));
+  return null;
+}
+
 // The reason seeding runs at server start is because the express mock server must serve fixtures before the first request, so reset and seed happen together.
-export function initializeDb(): Promise<void> {
-  resetMockState();
-  db.users.clear();
-  db.products.clear();
+export function seedStore(): void {
+  for (const map of Object.values(db)) map.clear();
   counters.clear();
   db.users.set(mockUser.id, { ...mockUser, password: 'password1234' });
   db.products.set(mockProduct.id, mockProduct);
+  for (const variant of mockProduct.variants ?? []) {
+    db.variants.set(variant.id, variant);
+  }
+  // The reason the fixture address is seeded for the fixture user is because unit tests render the addresses page against the mock server without a login step, so the saved address must already exist.
+  db.addresses.set(1, {
+    id: 1,
+    user_id: mockUser.id,
+    label: 'home',
+    recipient_name: 'Rizky Pratama',
+    phone: '0812',
+    province: 'DKI Jakarta',
+    city: 'Jakarta',
+    district: 'Kebayoran',
+    postal_code: '12110',
+    detail: 'Jl. X No.1',
+    is_default: true,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  });
+}
+
+export function initializeDb(): Promise<void> {
+  seedStore();
   return Promise.resolve();
 }
+
+// The reason seeding also runs at module load is because unit tests reset state only after each case, so the store must hold fixtures before the first test runs.
+seedStore();

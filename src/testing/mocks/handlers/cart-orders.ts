@@ -2,6 +2,8 @@ import { HttpResponse, http } from 'msw';
 
 import { Address, Cart } from '@/types/api';
 
+import { db, findUserByRequest, nextId, type StoredAddress } from '../db';
+
 import {
   apiUrl,
   envelope,
@@ -123,38 +125,81 @@ export const cartHandlers = [
   ),
 ];
 
-const addresses = [{ ...mockAddress }];
-
+// The reason these handlers read the shared store instead of a module array is because addresses must be scoped per user, so creates by one test user never leak into another.
 export const addressHandlers = [
-  http.get(apiUrl('/api/addresses'), () => envelope([...addresses])),
+  http.get(apiUrl('/api/addresses'), ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    return envelope(
+      [...db.addresses.values()].filter((a) => a.user_id === user.id),
+    );
+  }),
   http.post(apiUrl('/api/addresses'), async ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
     const body = (await request.json()) as Partial<Address>;
-    const address = { ...mockAddress, ...body, id: 2 };
-    addresses.push(address);
+    const mine = [...db.addresses.values()].filter(
+      (a) => a.user_id === user.id,
+    );
+    const now = new Date().toISOString();
+    const address: StoredAddress = {
+      ...mockAddress,
+      ...body,
+      id: nextId('addresses'),
+      user_id: user.id,
+      is_default: mine.length === 0,
+      created_at: now,
+      updated_at: now,
+    };
+    db.addresses.set(address.id, address);
     return envelope(address);
   }),
   http.put(apiUrl('/api/addresses/:id'), async ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const existing = db.addresses.get(Number(params.id));
+    if (!existing || existing.user_id !== user.id) {
+      return errorEnvelope('address not found', 404);
+    }
     const body = (await request.json()) as Partial<Address>;
-    const index = addresses.findIndex((a) => a.id === Number(params.id));
-    const address = {
-      ...(index >= 0 ? addresses[index] : mockAddress),
+    const updated: StoredAddress = {
+      ...existing,
       ...body,
-      id: Number(params.id),
+      id: existing.id,
+      user_id: user.id,
+      updated_at: new Date().toISOString(),
     };
-    if (index >= 0) addresses[index] = address;
-    else addresses.push(address);
-    return envelope(address);
+    db.addresses.set(updated.id, updated);
+    return envelope(updated);
   }),
-  http.delete(apiUrl('/api/addresses/:id'), ({ params }) => {
-    const index = addresses.findIndex((a) => a.id === Number(params.id));
-    if (index >= 0) addresses.splice(index, 1);
+  http.delete(apiUrl('/api/addresses/:id'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const existing = db.addresses.get(Number(params.id));
+    if (!existing || existing.user_id !== user.id) {
+      return errorEnvelope('address not found', 404);
+    }
+    db.addresses.delete(existing.id);
+    // The reason deletion promotes the oldest remaining address is because the real backend keeps exactly one default whenever addresses exist.
+    if (existing.is_default) {
+      const remaining = [...db.addresses.values()]
+        .filter((a) => a.user_id === user.id)
+        .sort((a, b) => a.id - b.id);
+      if (remaining[0]) remaining[0].is_default = true;
+    }
     return envelope('removed');
   }),
-  http.put(apiUrl('/api/addresses/:id/default'), ({ params }) => {
-    for (const a of addresses) a.is_default = a.id === Number(params.id);
-    return envelope(
-      addresses.find((a) => a.id === Number(params.id)) ?? mockAddress,
-    );
+  http.put(apiUrl('/api/addresses/:id/default'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const target = db.addresses.get(Number(params.id));
+    if (!target || target.user_id !== user.id) {
+      return errorEnvelope('address not found', 404);
+    }
+    for (const a of db.addresses.values()) {
+      if (a.user_id === user.id) a.is_default = a.id === target.id;
+    }
+    return envelope(target);
   }),
 ];
 
@@ -204,8 +249,6 @@ export const markShipped = () => {
 export const resetCartOrders = () => {
   shipmentShipped = false;
   resetCart();
-  addresses.length = 0;
-  addresses.push({ ...mockAddress });
   orderStatus = 'pending_payment';
 };
 

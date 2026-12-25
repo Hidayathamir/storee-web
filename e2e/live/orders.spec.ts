@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import {
+  API,
   api,
   enterApp,
   makeAddress,
@@ -112,7 +113,7 @@ test('failed payment shows error, retry succeeds', async ({ page }) => {
   const { buyer, orderId } = await seedOrder();
   await payViaApi(buyer.token, orderId);
   const second = await fetch(
-    `${process.env.VITE_APP_API_URL ?? 'http://localhost:23001'}/api/orders/${orderId}/pay`,
+    `${API}/api/orders/${orderId}/pay`,
     {
       method: 'POST',
       headers: {
@@ -182,7 +183,7 @@ test('double cancel/pay blocked; unknown order 404', async ({ page }) => {
   const { buyer, orderId } = await seedOrder();
   await api('POST', `/api/orders/${orderId}/cancel`, {}, buyer.token);
   const second = await fetch(
-    `${process.env.VITE_APP_API_URL ?? 'http://localhost:23001'}/api/orders/${orderId}/cancel`,
+    `${API}/api/orders/${orderId}/cancel`,
     {
       method: 'POST',
       headers: {

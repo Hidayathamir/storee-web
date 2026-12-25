@@ -41,7 +41,7 @@ export default defineConfig({
             command: 'npm run run-mock-server',
             url: 'http://localhost:8080/healthcheck',
             timeout: 30_000,
-            reuseExistingServer: false,
+            reuseExistingServer: true,
             env: {
               VITE_APP_API_URL: 'http://localhost:8080',
               APP_MOCK_API_PORT: '8080',

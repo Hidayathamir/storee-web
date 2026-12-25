@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import {
+  API,
   api,
   enterApp,
   searchAndOpen,
@@ -100,7 +101,7 @@ test('review before delivery blocked', async ({ page }) => {
   const buyer = await seedOrder('pending');
   // The reason this asserts via API login state after the UI submit is because the form renders for any logged-in user, so only the backend 403 (and absence of the review) proves the block.
   const attempt = await fetch(
-    `${process.env.VITE_APP_API_URL ?? 'http://localhost:23001'}/api/products/${productId}/reviews`,
+    `${API}/api/products/${productId}/reviews`,
     {
       method: 'POST',
       headers: {
@@ -174,7 +175,7 @@ test('cannot edit others review; duplicate blocked', async ({ page }) => {
   await expect(card.getByRole('button', { name: /^save$/i })).toHaveCount(0);
   await expect(card.getByRole('button', { name: /^delete$/i })).toHaveCount(0);
   const duplicate = await fetch(
-    `${process.env.VITE_APP_API_URL ?? 'http://localhost:23001'}/api/products/${productId}/reviews`,
+    `${API}/api/products/${productId}/reviews`,
     {
       method: 'POST',
       headers: {

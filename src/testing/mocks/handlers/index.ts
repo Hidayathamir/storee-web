@@ -2,6 +2,8 @@ import { HttpResponse, http } from 'msw';
 
 import { env } from '@/config/env';
 
+import { seedStore } from '../db';
+
 import { authHandlers } from './auth';
 import {
   addressHandlers,
@@ -35,4 +37,5 @@ export const resetMockState = () => {
   resetPromo();
   resetCartOrders();
   resetProducts();
+  seedStore();
 };

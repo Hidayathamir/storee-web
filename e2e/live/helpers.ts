@@ -223,6 +223,10 @@ export async function loginUI(
   page: Page,
   creds: { username: string; password: string },
 ): Promise<void> {
+  // The reason this seeds a sentinel cookie in mock mode is because MSW re-attaches cookies stored from earlier seeding logins, and the mock trusts only the browser's first cookie pair, so an explicit logged-out value must come first.
+  if (E2E_MODE === 'mock') {
+    await seedAuthCookies(page, 'logged-out');
+  }
   await page.addInitScript(() => {
     try {
       sessionStorage.setItem('storee-session', '1');
