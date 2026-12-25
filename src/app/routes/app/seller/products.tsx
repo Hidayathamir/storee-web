@@ -556,6 +556,18 @@ const SellerProductsRoute = () => {
           {products.length === 0 && !productsQuery.isLoading && (
             <p className="text-sm text-muted-foreground">No products yet.</p>
           )}
+          {productsQuery.hasNextPage && (
+            <div className="mt-3">
+              <Button
+                type="button"
+                variant="outline"
+                isLoading={productsQuery.isFetchingNextPage}
+                onClick={() => productsQuery.fetchNextPage()}
+              >
+                Load more
+              </Button>
+            </div>
+          )}
         </section>
       </div>
     </ContentLayout>
