@@ -70,6 +70,11 @@ export const ProductCard = ({ product }: { product: Product }) => {
           <p className="truncate text-sm font-medium text-card-foreground">
             {product.name}
           </p>
+          {product.seller?.name && (
+            <p className="truncate text-sm text-muted-foreground">
+              by {product.seller.name}
+            </p>
+          )}
           {product.review_count > 0 ? (
             <p className="flex items-center gap-1 text-sm text-muted-foreground">
               <Star

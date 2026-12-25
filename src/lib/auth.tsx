@@ -62,6 +62,7 @@ const toUser = (login: UserLoginResponse): User => ({
   username: login.username,
   name: login.name,
   email: '',
+  is_seller: login.is_seller ?? false,
   avatar_url: login.avatar_url,
   bio: '',
   email_verified_at: null,

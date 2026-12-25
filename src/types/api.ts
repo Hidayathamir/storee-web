@@ -13,6 +13,13 @@ export type ListResponse<T> = {
   has_more: boolean;
 };
 
+export type SellerSummary = {
+  id: number;
+  username: string;
+  name: string;
+  avatar_url: string;
+};
+
 export type User = {
   id: number;
   username: string;
@@ -21,6 +28,8 @@ export type User = {
   avatar_url: string;
   bio: string;
   email_verified_at: string | null;
+  // The reason is_seller is optional here is because older mock fixtures and partial responses may omit it; treat undefined as not a seller.
+  is_seller?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -30,6 +39,7 @@ export type UserLoginResponse = {
   username: string;
   name: string;
   avatar_url: string;
+  is_seller?: boolean;
   token: string;
   created_at: string;
   updated_at: string;
@@ -76,6 +86,7 @@ export type ProductVariant = {
 export type Product = {
   id: number;
   seller_id?: number;
+  seller?: SellerSummary | null;
   name: string;
   slug: string;
   description: string;
@@ -131,6 +142,8 @@ export type Cart = {
 export type CartPreview = {
   subtotal: number;
   discount_amount: number;
+  shipping_cost: number;
+  shipping_method: string;
   total: number;
 };
 

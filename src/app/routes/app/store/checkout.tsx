@@ -304,6 +304,10 @@ const CheckoutRoute = () => {
                 -{formatPrice(previewQuery.data?.discount_amount ?? 0)}
               </span>
             </p>
+            <p className="flex justify-between">
+              <span>Shipping (manual)</span>
+              <span>{formatPrice(previewQuery.data?.shipping_cost ?? 0)}</span>
+            </p>
             <p className="mt-1 flex justify-between font-semibold">
               <span>Total</span>
               <span>

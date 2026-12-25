@@ -109,8 +109,17 @@ const ProductDetailRoute = () => {
           <p className="whitespace-pre-line text-sm text-muted-foreground">
             {product.description}
           </p>
+          {product.seller?.name && (
+            <p className="text-sm text-muted-foreground">
+              Sold by{' '}
+              <span className="font-medium text-foreground">
+                {product.seller.name}
+              </span>
+            </p>
+          )}
           <p className="text-sm text-muted-foreground">
-            Shipping is confirmed by the seller after you place the order.
+            Manual shipping — cost is confirmed by the seller after you place
+            the order.
           </p>
 
           <div>

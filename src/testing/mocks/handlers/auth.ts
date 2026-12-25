@@ -34,6 +34,7 @@ export const authHandlers = [
       username: mockUser.username,
       name: mockUser.name,
       avatar_url: '',
+      is_seller: mockUser.is_seller ?? false,
       token: 'test-jwt-token',
       created_at: mockUser.created_at,
       updated_at: mockUser.updated_at,

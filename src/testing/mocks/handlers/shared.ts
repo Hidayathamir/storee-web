@@ -26,6 +26,7 @@ export const mockUser: User = {
   id: 1,
   username: 'jane',
   name: 'Jane Doe',
+  is_seller: true,
   email: 'jane@example.com',
   avatar_url: '',
   bio: '',
@@ -37,6 +38,7 @@ export const mockUser: User = {
 export const mockProduct: Product = {
   id: 1,
   seller_id: 1,
+  seller: { id: 1, username: 'jane', name: 'Jane Doe', avatar_url: '' },
   name: 'Widget',
   slug: 'widget',
   description: 'A test widget',

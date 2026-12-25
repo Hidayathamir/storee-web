@@ -103,6 +103,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const unreadQuery = useUnreadCount();
   const cartCount = cartQuery.data?.items?.length ?? 0;
   const unreadCount = unreadQuery.data?.unread_count ?? 0;
+  // The reason the Seller group is hidden for buyers is because only users who own a product can use seller pages; is_seller comes from _current.
+  const isSeller = user.data?.is_seller ?? false;
 
   const navigationGroups: { label: string; items: SideNavigationItem[] }[] = [
     {
@@ -160,37 +162,39 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   ];
 
   const renderNav = (compact = false) =>
-    navigationGroups.map((group) => (
-      <div key={group.label} className="space-y-1">
-        <p className="px-2 pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {group.label}
-        </p>
-        {group.items.map((item) => (
-          <NavLink
-            key={item.name}
-            to={item.to}
-            className={({ isActive }) =>
-              cn(
-                'group flex min-h-11 w-full items-center rounded-md p-2 text-base font-medium text-primary-foreground/70 hover:bg-accent hover:text-primary-foreground',
-                compact && 'text-lg',
-                isActive && 'bg-primary text-primary-foreground',
-              )
-            }
-          >
-            <item.icon
-              className="mr-3 size-6 shrink-0 text-muted-foreground group-hover:text-primary-foreground/70"
-              aria-hidden="true"
-            />
-            {item.name}
-            {!!item.badge && (
-              <span className="ml-auto rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground">
-                {item.badge}
-              </span>
-            )}
-          </NavLink>
-        ))}
-      </div>
-    ));
+    navigationGroups
+      .filter((group) => group.label !== 'Seller' || isSeller)
+      .map((group) => (
+        <div key={group.label} className="space-y-1">
+          <p className="px-2 pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {group.label}
+          </p>
+          {group.items.map((item) => (
+            <NavLink
+              key={item.name}
+              to={item.to}
+              className={({ isActive }) =>
+                cn(
+                  'group flex min-h-11 w-full items-center rounded-md p-2 text-base font-medium text-primary-foreground/70 hover:bg-accent hover:text-primary-foreground',
+                  compact && 'text-lg',
+                  isActive && 'bg-primary text-primary-foreground',
+                )
+              }
+            >
+              <item.icon
+                className="mr-3 size-6 shrink-0 text-muted-foreground group-hover:text-primary-foreground/70"
+                aria-hidden="true"
+              />
+              {item.name}
+              {!!item.badge && (
+                <span className="ml-auto rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground">
+                  {item.badge}
+                </span>
+              )}
+            </NavLink>
+          ))}
+        </div>
+      ));
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">

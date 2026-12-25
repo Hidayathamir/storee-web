@@ -110,6 +110,8 @@ export const cartHandlers = [
     envelope({
       subtotal: cartTotal(),
       discount_amount: 0,
+      shipping_cost: 0,
+      shipping_method: 'manual',
       total: cartTotal(),
     }),
   ),

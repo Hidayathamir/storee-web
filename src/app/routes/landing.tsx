@@ -25,10 +25,8 @@ const Storefront = () => {
   const [searchInput, setSearchInput] = useState(q);
   const loggedIn = !!useUser().data;
 
-  // The reason categories stay logged-in-only is because GET /api/categories returns 401 for guests, so enabling it here would spam console errors on the public page.
-  const categoriesQuery = useCategories({
-    queryConfig: { enabled: loggedIn },
-  });
+  // The reason categories load for guests too is because GET /api/categories is public now, so the filter works before login.
+  const categoriesQuery = useCategories();
   const categories = flattenCategories(categoriesQuery.data ?? []);
 
   const productsQuery = useProducts({
@@ -166,8 +164,12 @@ const Storefront = () => {
           </form>
         </div>
 
-        {loggedIn && categories.length > 0 && (
-          <div className="mb-6 flex flex-wrap gap-2">
+        {categories.length > 0 && (
+          <div
+            className="mb-6 flex max-w-full gap-2 overflow-x-auto pb-2"
+            role="group"
+            aria-label="Filter by category"
+          >
             <button
               type="button"
               onClick={() => {
@@ -175,7 +177,7 @@ const Storefront = () => {
                 next.delete('category_id');
                 setSearchParams(next);
               }}
-              className={`inline-flex min-h-11 items-center rounded-full border px-4 py-1 text-sm ${!categoryId ? 'bg-primary text-primary-foreground' : 'bg-card'}`}
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1 text-sm ${!categoryId ? 'bg-primary text-primary-foreground' : 'bg-card'}`}
             >
               All
             </button>
@@ -188,7 +190,7 @@ const Storefront = () => {
                   next.set('category_id', String(c.id));
                   setSearchParams(next);
                 }}
-                className={`inline-flex min-h-11 items-center rounded-full border px-4 py-1 text-sm ${categoryId === c.id ? 'bg-primary text-primary-foreground' : 'bg-card'}`}
+                className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1 text-sm ${categoryId === c.id ? 'bg-primary text-primary-foreground' : 'bg-card'}`}
               >
                 {c.name}
               </button>
