@@ -1,6 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-import { api, enterApp, loginUI, makeAddress, makeCategory, makeProduct, makeSuffix, makeUser, makeVoucher, PASSWORD } from './helpers';
+import {
+  api,
+  enterApp,
+  loginUI,
+  makeAddress,
+  makeCategory,
+  makeProduct,
+  makeSuffix,
+  makeUser,
+  makeVoucher,
+  PASSWORD,
+} from './helpers';
 
 // The reason this spec seeds via the real API is because it drives the real UI against the live backend (npm run test:e2e:live, VITE_APP_API_URL default http://localhost:23001; workers=1, tests share the seeded user).
 
@@ -62,11 +73,13 @@ test('register via UI creates account', async ({ page }) => {
   const hasCookie = async () =>
     (await page.context().cookies()).some((c) => c.name === 'access_token');
   for (let attempt = 0; attempt < 4; attempt++) {
-    const ok = await expect
-      .poll(hasCookie, { timeout: 5_000, intervals: [250, 500, 1_000] })
-      .toBe(true)
-      .then(() => true)
-      .catch(() => false);
+    let ok = false;
+    try {
+      await expect.poll(hasCookie, { timeout: 5_000, intervals: [250, 500, 1_000] }).toBe(true);
+      ok = true;
+    } catch {
+      ok = false;
+    }
     if (ok) break;
     await page.getByRole('button', { name: /^register$/i }).click();
   }

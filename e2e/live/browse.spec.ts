@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-import { api, enterApp, loginUI, makeAddress, makeCategory, makeProduct, makeSuffix, makeUser, makeVoucher, PASSWORD } from './helpers';
+import {
+  api,
+  enterApp,
+  makeCategory,
+  makeProduct,
+  makeSuffix,
+  makeUser,
+  makeVoucher,
+} from './helpers';
 
 // The reason this spec seeds via the real API is because it drives the real UI against the live backend (npm run test:e2e:live, VITE_APP_API_URL default http://localhost:23001; workers=2, each file seeds its own user).
 
