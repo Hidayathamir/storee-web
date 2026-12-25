@@ -159,13 +159,15 @@ const CheckoutRoute = () => {
                     effectiveAddressId === a.id && 'border-primary bg-accent',
                   )}
                 >
-                  <input
-                    type="radio"
-                    name="address"
-                    checked={effectiveAddressId === a.id}
-                    onChange={() => setSelectedAddressId(a.id)}
-                    className="mt-1"
-                  />
+                  <span className="flex size-11 shrink-0 items-center justify-center">
+                    <input
+                      type="radio"
+                      name="address"
+                      checked={effectiveAddressId === a.id}
+                      onChange={() => setSelectedAddressId(a.id)}
+                      className="size-5 accent-primary"
+                    />
+                  </span>
                   <span>
                     <strong>{a.recipient_name}</strong> · {a.phone} · {a.label}
                     {a.is_default ? ' (default)' : ''}

@@ -403,6 +403,7 @@ const ProductRow = ({ id }: { id: number }) => {
         <input
           type="file"
           accept="image/*"
+          className="min-h-11"
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) uploadImage.mutate({ productId: product.id, file: f });
