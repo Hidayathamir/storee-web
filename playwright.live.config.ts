@@ -1,6 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
-const API_URL = process.env.VITE_APP_API_URL ?? 'http://localhost:23001';
+const E2E_MODE = process.env.E2E_MODE === 'mock' ? 'mock' : 'live';
+const API_URL =
+  E2E_MODE === 'mock'
+    ? 'http://localhost:8080'
+    : (process.env.VITE_APP_API_URL ?? 'http://localhost:23001');
 const PORT = Number(process.env.E2E_PORT ?? 5173);
 
 export default defineConfig({
@@ -19,14 +23,31 @@ export default defineConfig({
       : { args: ['--no-sandbox'] },
   },
   projects: [{ name: 'live-chromium', use: { browserName: 'chromium' } }],
-  webServer: {
-    command: `npx vite --port ${PORT} --host localhost`,
-    url: `http://localhost:${PORT}/`,
-    timeout: 60_000,
-    reuseExistingServer: true,
-    env: {
-      VITE_APP_API_URL: API_URL,
-      VITE_APP_ENABLE_API_MOCKING: 'false',
+  webServer: [
+    {
+      command: `npx vite --port ${PORT} --host localhost`,
+      url: `http://localhost:${PORT}/`,
+      timeout: 60_000,
+      reuseExistingServer: true,
+      env: {
+        VITE_APP_API_URL: API_URL,
+        VITE_APP_ENABLE_API_MOCKING: 'false',
+      },
     },
-  },
+    // The reason the mock server only starts in mock mode is because live mode must never intercept API calls, so the extra server is gated on E2E_MODE.
+    ...(E2E_MODE === 'mock'
+      ? [
+          {
+            command: 'npm run run-mock-server',
+            url: 'http://localhost:8080/healthcheck',
+            timeout: 30_000,
+            reuseExistingServer: false,
+            env: {
+              VITE_APP_API_URL: 'http://localhost:8080',
+              APP_MOCK_API_PORT: '8080',
+            },
+          },
+        ]
+      : []),
+  ],
 });

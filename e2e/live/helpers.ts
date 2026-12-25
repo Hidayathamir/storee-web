@@ -1,7 +1,12 @@
 import { expect, type Page } from '@playwright/test';
 
 // Shared seeding for live specs: real API (npm run test:e2e:live, VITE_APP_API_URL default http://localhost:23001).
-export const API = process.env.VITE_APP_API_URL ?? 'http://localhost:23001';
+export const E2E_MODE: 'mock' | 'live' =
+  process.env.E2E_MODE === 'mock' ? 'mock' : 'live';
+export const API =
+  E2E_MODE === 'mock'
+    ? (process.env.E2E_MOCK_API_URL ?? 'http://localhost:8080')
+    : (process.env.VITE_APP_API_URL ?? 'http://localhost:23001');
 export const PASSWORD = 'Password123456!';
 
 export function makeSuffix(): string {
