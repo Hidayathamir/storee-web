@@ -26,12 +26,14 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
           <>
             <Input
               type="text"
+              autoComplete="username"
               label="Username"
               error={formState.errors['username']}
               registration={register('username')}
             />
             <Input
               type="password"
+              autoComplete="current-password"
               label="Password"
               error={formState.errors['password']}
               registration={register('password')}

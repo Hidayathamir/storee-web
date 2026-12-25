@@ -25,24 +25,28 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
           <>
             <Input
               type="text"
+              autoComplete="name"
               label="Full Name"
               error={formState.errors['name']}
               registration={register('name')}
             />
             <Input
               type="text"
+              autoComplete="username"
               label="Username"
               error={formState.errors['username']}
               registration={register('username')}
             />
             <Input
               type="email"
+              autoComplete="email"
               label="Email Address"
               error={formState.errors['email']}
               registration={register('email')}
             />
             <Input
               type="password"
+              autoComplete="new-password"
               label="Password (min. 12 characters)"
               error={formState.errors['password']}
               registration={register('password')}

@@ -34,11 +34,13 @@ const AddressFields = ({
 }) => (
   <>
     <Input
+      autoComplete="name"
       label="Recipient name"
       registration={(register as any)('recipient_name')}
       error={formState.errors['recipient_name']}
     />
     <Input
+      autoComplete="tel"
       label="Phone"
       registration={(register as any)('phone')}
       error={formState.errors['phone']}
@@ -64,6 +66,7 @@ const AddressFields = ({
       error={formState.errors['district']}
     />
     <Input
+      autoComplete="postal-code"
       label="Postal code"
       registration={(register as any)('postal_code')}
       error={formState.errors['postal_code']}

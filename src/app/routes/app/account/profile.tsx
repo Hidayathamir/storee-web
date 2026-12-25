@@ -161,6 +161,7 @@ const ProfileRoute = () => {
               {({ register, formState }) => (
                 <>
                   <Input
+                    autoComplete="name"
                     label="Name"
                     defaultValue={u.name}
                     registration={register('name')}
