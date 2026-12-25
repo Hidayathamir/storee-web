@@ -229,11 +229,15 @@ const CheckoutRoute = () => {
           <section className="rounded border bg-white p-4">
             <h2 className="font-semibold">Voucher</h2>
             <div className="mt-2 flex gap-2">
+              <label className="sr-only" htmlFor="voucher-code">
+                Voucher code (optional)
+              </label>
               <input
+                id="voucher-code"
                 value={voucherCode}
                 onChange={(e) => setVoucherCode(e.target.value)}
                 placeholder="Voucher code (optional)"
-                className="h-9 flex-1 rounded-md border px-3 text-sm"
+                className="min-h-11 flex-1 rounded-md border px-3 text-sm"
               />
             </div>
             {previewQuery.data && (
@@ -297,7 +301,7 @@ const CheckoutRoute = () => {
             <p className="mt-2 text-center text-sm">
               <Link
                 to={paths.products.getHref()}
-                className="text-blue-600 hover:underline"
+                className="inline-flex min-h-11 items-center text-blue-600 hover:underline"
               >
                 Cart is empty — browse products
               </Link>

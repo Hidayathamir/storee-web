@@ -59,7 +59,7 @@ const ProductDetailRoute = () => {
     <div className="mx-auto max-w-5xl px-4 py-6">
       <Link
         to={paths.products.getHref()}
-        className="text-sm text-blue-600 hover:underline"
+        className="inline-flex min-h-11 items-center text-sm text-blue-600 hover:underline"
       >
         ← All products
       </Link>
@@ -96,7 +96,7 @@ const ProductDetailRoute = () => {
                   disabled={v.stock === 0}
                   onClick={() => setVariantId(v.id)}
                   className={cn(
-                    'rounded border px-3 py-1 text-sm',
+                    'inline-flex min-h-11 items-center rounded border px-3 py-1 text-sm',
                     selectedVariant?.id === v.id
                       ? 'border-blue-600 bg-blue-50 text-blue-700'
                       : 'bg-white',
@@ -135,7 +135,7 @@ const ProductDetailRoute = () => {
                     : next,
                 );
               }}
-              className="w-20 rounded border px-2 py-1 text-sm"
+              className="min-h-11 w-20 rounded border px-2 py-1 text-sm"
             />
           </div>
 

@@ -6,10 +6,12 @@ import { paths } from '@/config/paths';
 import { ListResponse, User, UserLoginResponse } from '@/types/api';
 
 import { apiGet, apiPost } from './api-client';
-import { clearSession, markSession } from './session';
+import { clearSession, hasSession, markSession } from './session';
 
 const getUser = async (): Promise<User | null> => {
-  // The reason this always calls _current is because the HttpOnly cookie is invisible to JavaScript, so the server session check is the only source of truth.
+  // The reason guests skip _current is because a logged-out visit 401s on every public page; the persistent flag is enough to know there is no session to probe.
+  if (!hasSession()) return null;
+  // The reason this calls _current when a session flag exists is because the HttpOnly cookie is invisible to JavaScript, so the server session check is the only source of truth.
   try {
     const user = await apiGet<User>('/api/users/_current');
     markSession();

@@ -184,7 +184,7 @@ const SellerFlashSalesRoute = () => {
                 <label className="block text-sm font-medium">
                   Variant
                   <select
-                    className="mt-1 block w-full rounded-md border p-2 text-sm"
+                    className="mt-1 block min-h-11 w-full rounded-md border p-2 text-sm"
                     {...register('variant_id')}
                   >
                     {variants.map((v) => (

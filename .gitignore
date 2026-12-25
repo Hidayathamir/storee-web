@@ -31,3 +31,4 @@ storybook-static
 /test-results/
 yarn-debug.log*
 yarn-error.log*
+.playwright-cli/

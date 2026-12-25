@@ -66,14 +66,14 @@ const Storefront = () => {
           {loggedIn ? (
             <Link
               to={paths.app.root.getHref()}
-              className="mt-1 inline-block text-sm text-blue-600 hover:underline"
+              className="mt-1 inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-blue-600 hover:underline"
             >
               Dashboard
             </Link>
           ) : (
             <Link
               to={paths.auth.login.getHref()}
-              className="mt-1 inline-block text-sm text-blue-600 hover:underline"
+              className="mt-1 inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-blue-600 hover:underline"
             >
               Log in
             </Link>
@@ -86,11 +86,15 @@ const Storefront = () => {
             applySearch();
           }}
         >
+          <label className="sr-only" htmlFor="product-search">
+            Search products
+          </label>
           <input
+            id="product-search"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search products…"
-            className="h-9 w-64 rounded-md border px-3 text-sm"
+            className="min-h-11 w-64 max-w-full rounded-md border px-3 text-sm"
           />
           <Button type="submit" size="sm">
             Search
@@ -120,7 +124,7 @@ const Storefront = () => {
               next.delete('category_id');
               setSearchParams(next);
             }}
-            className={`rounded-full border px-3 py-1 text-sm ${!categoryId ? 'bg-blue-600 text-white' : 'bg-white'}`}
+            className={`inline-flex min-h-11 items-center rounded-full border px-4 py-1 text-sm ${!categoryId ? 'bg-blue-600 text-white' : 'bg-white'}`}
           >
             All
           </button>
@@ -133,7 +137,7 @@ const Storefront = () => {
                 next.set('category_id', String(c.id));
                 setSearchParams(next);
               }}
-              className={`rounded-full border px-3 py-1 text-sm ${categoryId === c.id ? 'bg-blue-600 text-white' : 'bg-white'}`}
+              className={`inline-flex min-h-11 items-center rounded-full border px-4 py-1 text-sm ${categoryId === c.id ? 'bg-blue-600 text-white' : 'bg-white'}`}
             >
               {c.name}
             </button>

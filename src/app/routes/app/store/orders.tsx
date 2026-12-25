@@ -30,7 +30,7 @@ const OrdersRoute = () => {
           <p className="font-medium">No orders yet</p>
           <Link
             to={paths.products.getHref()}
-            className="mt-2 inline-block text-sm text-blue-600 hover:underline"
+            className="mt-2 inline-flex min-h-11 items-center text-sm text-blue-600 hover:underline"
           >
             Start shopping
           </Link>

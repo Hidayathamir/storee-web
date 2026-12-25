@@ -62,7 +62,7 @@ export const ProductCard = ({ product }: { product: Product }) => {
           type="button"
           aria-label="Toggle wishlist"
           onClick={toggleWishlist}
-          className="absolute right-2 top-2 rounded-full bg-white p-1.5 shadow"
+          className="absolute right-2 top-2 flex size-11 items-center justify-center rounded-full bg-white shadow"
         >
           <Heart
             className={cn(

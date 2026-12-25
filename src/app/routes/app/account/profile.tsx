@@ -56,11 +56,15 @@ const FollowingSection = ({ userId }: { userId: number }) => {
         <p className="text-sm text-gray-500">Not following anyone yet.</p>
       )}
       <div className="mt-3 flex gap-2">
+        <label className="sr-only" htmlFor="seller-user-id">
+          Seller user ID
+        </label>
         <input
+          id="seller-user-id"
           value={sellerId}
           onChange={(e) => setSellerId(e.target.value)}
           placeholder="Seller user ID"
-          className="h-9 rounded-md border px-3 text-sm"
+          className="min-h-11 rounded-md border px-3 text-sm"
         />
         <Button
           size="sm"

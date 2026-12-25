@@ -27,7 +27,7 @@ const CartRoute = () => {
           <p className="font-medium">Your cart is empty</p>
           <Link
             to={paths.products.getHref()}
-            className="mt-2 inline-block text-sm text-blue-600 hover:underline"
+            className="mt-2 inline-flex min-h-11 items-center text-sm text-blue-600 hover:underline"
           >
             Browse products
           </Link>

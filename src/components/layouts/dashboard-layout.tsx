@@ -42,7 +42,10 @@ type SideNavigationItem = {
 
 const Logo = () => {
   return (
-    <Link className="flex items-center text-white" to={paths.home.getHref()}>
+    <Link
+      className="flex min-h-11 items-center text-white"
+      to={paths.home.getHref()}
+    >
       <img className="h-8 w-auto" src={logo} alt="Storee" />
       <span className="text-sm font-semibold text-white">Storee</span>
     </Link>
@@ -142,7 +145,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         to={item.to}
         className={({ isActive }) =>
           cn(
-            'group flex w-full items-center rounded-md p-2 text-base font-medium text-gray-300 hover:bg-gray-700 hover:text-white',
+            'group flex min-h-11 w-full items-center rounded-md p-2 text-base font-medium text-gray-300 hover:bg-gray-700 hover:text-white',
             compact && 'text-lg',
             isActive && 'bg-gray-900 text-white',
           )

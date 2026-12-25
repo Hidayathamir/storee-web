@@ -38,7 +38,7 @@ export const AuthLayout = ({ children, title }: LayoutProps) => {
               className="flex items-center text-white"
               to={paths.home.getHref()}
             >
-              <img className="h-24 w-auto" src={logo} alt="Workflow" />
+              <img className="h-24 w-auto" src={logo} alt="Storee" />
             </Link>
           </div>
 
