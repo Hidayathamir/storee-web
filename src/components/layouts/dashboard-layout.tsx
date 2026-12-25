@@ -270,7 +270,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="grid flex-1 items-start gap-4 p-4 outline-none sm:px-6 sm:py-0 md:gap-8"
+          className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] items-start gap-4 p-4 outline-none sm:px-6 sm:py-0 md:gap-8"
         >
           {children}
         </main>

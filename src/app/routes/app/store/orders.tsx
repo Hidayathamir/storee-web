@@ -53,17 +53,41 @@ const OrdersRoute = () => {
             to={paths.app.order.getHref(o.id)}
             className="flex items-center justify-between rounded border bg-card p-4 hover:shadow-sm"
           >
-            <div>
-              <p className="text-sm font-medium">
-                Order #{o.id} · {orderStatusLabel(o.status)}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {o.items.length} item(s) ·{' '}
-                {new Date(o.created_at).toLocaleString()}
-                {o.voucher_code ? ` · voucher ${o.voucher_code}` : ''}
-              </p>
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              {o.items[0]?.image_url ? (
+                <img
+                  src={o.items[0].image_url}
+                  alt=""
+                  loading="lazy"
+                  className="size-12 shrink-0 rounded-md object-cover"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] text-muted-foreground"
+                >
+                  No image
+                </span>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">
+                  Order #{o.id} · {orderStatusLabel(o.status)}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {o.items.length} item(s) ·{' '}
+                  {new Date(o.created_at).toLocaleString()}
+                  {o.voucher_code ? ` · voucher ${o.voucher_code}` : ''}
+                </p>
+              </div>
+              {o.items.length > 1 && (
+                <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                  +{o.items.length - 1}
+                </span>
+              )}
             </div>
-            <p className="text-sm font-semibold">{formatPrice(o.total)}</p>
+            <p className="shrink-0 text-sm font-semibold">
+              {formatPrice(o.total)}
+            </p>
           </Link>
         ))}
       </div>
