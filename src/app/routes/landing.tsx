@@ -139,7 +139,7 @@ const Storefront = () => {
             </p>
           </div>
           <form
-            className="flex gap-2"
+            className="flex w-full min-w-0 gap-2 sm:w-auto"
             onSubmit={(e) => {
               e.preventDefault();
               applySearch();
@@ -153,7 +153,7 @@ const Storefront = () => {
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search products…"
-              className="min-h-11 w-64 max-w-full rounded-md border px-3 text-sm"
+              className="min-h-11 w-64 min-w-0 flex-1 rounded-md border px-3 text-sm sm:flex-none"
             />
             <Button type="submit" size="sm">
               Search

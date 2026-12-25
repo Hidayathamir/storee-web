@@ -66,13 +66,33 @@ export const ProductCard = ({ product }: { product: Product }) => {
             -{discountPercent}%
           </span>
         )}
+        {(product.images?.length ?? 0) > 1 && (
+          <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
+            {product.images!.length} photos
+          </span>
+        )}
         <div className="space-y-1 p-3">
           <p className="truncate text-sm font-medium text-card-foreground">
             {product.name}
           </p>
           {product.seller?.name && (
-            <p className="truncate text-sm text-muted-foreground">
-              by {product.seller.name}
+            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              {product.seller.avatar_url ? (
+                <img
+                  src={product.seller.avatar_url}
+                  alt=""
+                  loading="lazy"
+                  className="size-4 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary text-[8px] font-semibold text-primary-foreground"
+                >
+                  {product.seller.name.charAt(0).toUpperCase()}
+                </span>
+              )}
+              <span className="truncate">by {product.seller.name}</span>
             </p>
           )}
           {product.review_count > 0 ? (
