@@ -25,6 +25,7 @@ const ProductDetailRoute = () => {
   const productQuery = useProduct({ id: productId });
   const [variantId, setVariantId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
+  const [imageIndex, setImageIndex] = useState(0);
   const loggedIn = !!useUser().data;
   const addCart = useAddCartItem();
   const statusQuery = useWishlistStatus({
@@ -85,16 +86,47 @@ const ProductDetailRoute = () => {
         ← All products
       </Link>
       <div className="mt-4 grid gap-6 md:grid-cols-2">
-        <div className="flex aspect-square items-center justify-center rounded-lg bg-muted">
-          {product.images?.[0] ? (
-            <img
-              src={product.images[0]}
-              alt={product.name}
-              loading="lazy"
-              className="size-full object-cover"
-            />
-          ) : (
-            <span className="text-muted-foreground">No image</span>
+        <div>
+          <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-muted">
+            {(product.images?.[imageIndex] ?? product.images?.[0]) ? (
+              <img
+                key={product.images?.[imageIndex] ?? product.images?.[0]}
+                src={product.images?.[imageIndex] ?? product.images?.[0]}
+                alt={product.name}
+                loading="lazy"
+                className="size-full object-cover"
+              />
+            ) : (
+              <span className="text-muted-foreground">No image</span>
+            )}
+          </div>
+          {(product.images?.length ?? 0) > 1 && (
+            <div
+              className="mt-3 flex gap-2 overflow-x-auto pb-1"
+              role="group"
+              aria-label="Product photos"
+            >
+              {product.images!.map((src, i) => (
+                <button
+                  key={src}
+                  type="button"
+                  onClick={() => setImageIndex(i)}
+                  aria-pressed={i === imageIndex}
+                  aria-label={`View photo ${i + 1} of ${product.images!.length}`}
+                  className={cn(
+                    'size-11 shrink-0 overflow-hidden rounded-md ring-2 ring-offset-2 ring-offset-background',
+                    i === imageIndex ? 'ring-primary' : 'ring-transparent',
+                  )}
+                >
+                  <img
+                    src={src}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
           )}
         </div>
         <div className="space-y-3">
@@ -115,10 +147,27 @@ const ProductDetailRoute = () => {
             {product.description}
           </p>
           {product.seller?.name && (
-            <p className="text-sm text-muted-foreground">
-              Sold by{' '}
-              <span className="font-medium text-foreground">
-                {product.seller.name}
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              {product.seller.avatar_url ? (
+                <img
+                  src={product.seller.avatar_url}
+                  alt=""
+                  loading="lazy"
+                  className="size-6 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground"
+                >
+                  {product.seller.name.charAt(0).toUpperCase()}
+                </span>
+              )}
+              <span>
+                Sold by{' '}
+                <span className="font-medium text-foreground">
+                  {product.seller.name}
+                </span>
               </span>
             </p>
           )}
