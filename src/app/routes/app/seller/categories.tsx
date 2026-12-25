@@ -17,6 +17,15 @@ import {
 } from '@/features/seller/api/categories';
 import { confirmDelete } from '@/utils/confirm-delete';
 
+const slugify = (value: string) =>
+  value
+    .toLowerCase()
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
 const categorySchema = z.object({
   name: z.string().min(1, 'Required').max(100),
   slug: z.string().min(1, 'Required').max(100),
@@ -47,15 +56,22 @@ const SellerCategoriesRoute = () => {
               })
             }
           >
-            {({ register, formState }) => (
+            {({ register, formState, setValue }) => (
               <>
                 <Input
                   label="Name"
-                  registration={register('name')}
+                  registration={register('name', {
+                    onChange: (e) =>
+                      setValue(
+                        'slug',
+                        slugify((e.target as HTMLInputElement).value),
+                        { shouldValidate: true },
+                      ),
+                  })}
                   error={formState.errors['name']}
                 />
                 <Input
-                  label="Slug"
+                  label="Slug (auto-generated)"
                   registration={register('slug')}
                   error={formState.errors['slug']}
                 />
