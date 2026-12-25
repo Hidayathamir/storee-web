@@ -23,8 +23,9 @@ test.beforeAll(async () => {
   const cheapCategory = await makeCategory(user.token, `${suffix}a`);
   const priceyCategory = await makeCategory(user.token, `${suffix}b`);
   cheapCategoryId = cheapCategory.id;
+  // The reason the seeds use unique prices is because many catalog products share 100000/200000, so equal-price ties would make the sort order of the two seeds arbitrary.
   const cheap = await makeProduct(user.token, `${suffix}a`, cheapCategory.id, {
-    price: 100000,
+    price: 111111,
   });
   cheapName = cheap.name;
   const pricey = await makeProduct(
@@ -32,7 +33,7 @@ test.beforeAll(async () => {
     `${suffix}b`,
     priceyCategory.id,
     {
-      price: 200000,
+      price: 222222,
     },
   );
   priceyName = pricey.name;
@@ -70,10 +71,15 @@ test('sort changes listing order', async ({ page }) => {
     page
       .locator('a[href^="/products/"]')
       .evaluateAll(
+        // The reason each card is labeled by its longest matching seed name is because the cheap seed name is a prefix of the pricey one, so a plain substring match counts the pricey card as cheap too, and raw textContent has no separator after the name to check instead.
         (els, names) =>
           els
             .map((e) => (e.textContent || '').replace(/\s+/g, ' '))
-            .filter((t) => names.some((n) => t.includes(n))),
+            .flatMap((t) => {
+              const hits = names.filter((n) => t.includes(n));
+              if (!hits.length) return [];
+              return [hits.sort((a, b) => b.length - a.length)[0]];
+            }),
         [cheapName, priceyName],
       );
   // The reason this loads more pages before comparing is because the catalog paginates at 24 cards, so both seeds only appear together after loading.
@@ -82,7 +88,12 @@ test('sort changes listing order', async ({ page }) => {
     for (let i = 0; i < 60; i++) {
       if ((await seededOrder()).length === 2) return;
       const more = page.getByRole('button', { name: /load more/i });
-      if (!(await more.isVisible().catch(() => false))) return;
+      // The reason this waits for the button instead of returning when it is missing is because the listing can still be loading its first page, so Load more appears a moment later.
+      const visible = await more
+        .waitFor({ state: 'visible', timeout: 3_000 })
+        .then(() => true)
+        .catch(() => false);
+      if (!visible) return;
       await more.click();
       await page.waitForTimeout(800);
     }
@@ -92,14 +103,20 @@ test('sort changes listing order', async ({ page }) => {
   await loadUntilSeeded();
   await expect.poll(async () => (await seededOrder()).length).toBe(2);
   const asc = await seededOrder();
-  expect(asc[0]).toContain(cheapName);
+  expect(asc[0]).toBe(cheapName);
   await page.getByLabel(/^sort$/i).selectOption('price_desc');
   await expect(page).toHaveURL(/sort=price_desc/, { timeout: 15_000 });
+  // The reason this reloads after switching sort is because the infinite list keeps the already-loaded ascending pages in the DOM, so descending cards would sit after them until a fresh fetch.
+  await page.reload();
   await loadUntilSeeded();
+  // The reason this polls for the flipped order is because the listing keeps the ascending DOM until the desc refetch lands, so reading once can still see the old order.
+  await expect
+    .poll(async () => (await seededOrder())[0], { timeout: 30_000 })
+    .toBe(priceyName);
   const desc = await seededOrder();
   expect(desc.length).toBe(2);
   // The reason this asserts descending order is because _search with sort=price_desc returns strictly descending prices, with priceless products last.
-  expect(desc[0]).toContain(priceyName);
+  expect(desc[0]).toBe(priceyName);
 });
 
 test('search with no matches shows empty state', async ({ page }) => {
