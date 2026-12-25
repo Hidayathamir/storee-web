@@ -78,6 +78,16 @@ export function seedStore(): void {
   for (const map of Object.values(db)) map.clear();
   counters.clear();
   db.users.set(mockUser.id, { ...mockUser, password: 'password1234' });
+  // The reason the fixture category is seeded is because the fixture product references category 1, so listing filters must resolve it.
+  db.categories.set(1, {
+    id: 1,
+    name: 'Elektronik',
+    slug: 'elektronik',
+    parent_id: null,
+    children: [],
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  });
   db.products.set(mockProduct.id, mockProduct);
   for (const variant of mockProduct.variants ?? []) {
     db.variants.set(variant.id, variant);

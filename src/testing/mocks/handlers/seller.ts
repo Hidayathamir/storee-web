@@ -1,5 +1,7 @@
 import { http } from 'msw';
 
+import { db, findUserByRequest, nextId } from '../db';
+
 import { markShipped } from './cart-orders';
 import {
   apiUrl,
@@ -26,46 +28,150 @@ const mockCategory: {
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
 };
-const sellerCategories = [{ ...mockCategory }];
-
 export const resetSellerCategories = () => {
-  sellerCategories.length = 0;
-  sellerCategories.push({ ...mockCategory });
+  db.categories.clear();
+  db.categories.set(mockCategory.id, { ...mockCategory });
 };
 
 export const sellerHandlers = [
-  http.get(apiUrl('/api/categories'), () => envelope([...sellerCategories])),
+  // The reason category counts are computed from stored products is because the landing filter badges must reflect seeded products, so counts cannot be static.
+  http.get(apiUrl('/api/categories'), () =>
+    envelope(
+      [...db.categories.values()].map((category) => ({
+        ...category,
+        count: [...db.products.values()].filter(
+          (prod) => prod.category_id === category.id,
+        ).length,
+      })),
+    ),
+  ),
+  // The reason created products are stored with the caller's id is because listing and detail must show the seeded product under its creator, matching the live backend ownership.
   http.post(apiUrl('/api/products'), async ({ request }) => {
+    const user = findUserByRequest(request);
     const body = (await request.json()) as Record<string, unknown>;
-    return envelope({ ...mockProduct, ...body, id: 42 });
+    const now = new Date().toISOString();
+    const product = {
+      ...mockProduct,
+      ...body,
+      id: nextId('products'),
+      seller_id: user?.id ?? mockUser.id,
+      seller: user
+        ? {
+            id: user.id,
+            username: user.username,
+            name: user.name,
+            avatar_url: user.avatar_url,
+          }
+        : mockProduct.seller,
+      price: null,
+      average_rating: 0,
+      review_count: 0,
+      images: (body.images as string[]) ?? [],
+      variants: [] as never[],
+      created_at: now,
+      updated_at: now,
+    };
+    db.products.set(product.id, product);
+    return envelope(product);
   }),
   http.put(apiUrl('/api/products/:id'), async ({ request, params }) => {
     const body = (await request.json()) as Record<string, unknown>;
-    return envelope({ ...mockProduct, ...body, id: Number(params.id) });
-  }),
-  http.delete(apiUrl('/api/products/:id'), () => envelope('deleted')),
-  http.post(apiUrl('/api/products/:id/variants'), async ({ request }) => {
-    const body = (await request.json()) as Record<string, unknown>;
-    return envelope({
-      ...mockProduct.variants[0],
+    const existing = db.products.get(Number(params.id));
+    if (!existing)
+      return envelope({ ...mockProduct, ...body, id: Number(params.id) });
+    const updated = {
+      ...existing,
       ...body,
-      id: 99,
-      product_id: mockProduct.id,
-      options: (body.options as unknown[]) ?? [],
-    });
+      id: existing.id,
+      variants: existing.variants,
+      updated_at: new Date().toISOString(),
+    };
+    db.products.set(updated.id, updated);
+    return envelope(updated);
   }),
-  http.get(apiUrl('/api/products/:id/variants'), () =>
-    listEnvelope(mockProduct.variants),
+  http.delete(apiUrl('/api/products/:id'), ({ params }) => {
+    const id = Number(params.id);
+    db.products.delete(id);
+    for (const [variantId, variant] of db.variants) {
+      if (variant.product_id === id) db.variants.delete(variantId);
+    }
+    return envelope('deleted');
+  }),
+  http.post(
+    apiUrl('/api/products/:id/variants'),
+    async ({ request, params }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      const productId = Number(params.id);
+      const now = new Date().toISOString();
+      const variant = {
+        id: nextId('variants'),
+        product_id: productId,
+        sku: String(body.sku ?? ''),
+        price: Number(body.price ?? 0),
+        flash_sale_price: null,
+        flash_available: 0,
+        stock: Number(body.stock ?? 0),
+        options: (body.options as never[]) ?? [],
+        created_at: now,
+        updated_at: now,
+      };
+      db.variants.set(variant.id, variant);
+      const product = db.products.get(productId);
+      if (product) {
+        product.variants = [...db.variants.values()].filter(
+          (v) => v.product_id === productId,
+        );
+        product.updated_at = now;
+      }
+      return envelope(variant);
+    },
+  ),
+  http.get(apiUrl('/api/products/:id/variants'), ({ params }) =>
+    listEnvelope(
+      [...db.variants.values()].filter(
+        (v) => v.product_id === Number(params.id),
+      ),
+    ),
   ),
   http.put(apiUrl('/api/variants/:id'), async ({ request, params }) => {
     const body = (await request.json()) as Record<string, unknown>;
-    return envelope({
-      ...mockProduct.variants[0],
+    const existing = db.variants.get(Number(params.id));
+    if (!existing)
+      return envelope({
+        ...mockProduct.variants[0],
+        ...body,
+        id: Number(params.id),
+      });
+    const updated = {
+      ...existing,
       ...body,
-      id: Number(params.id),
-    });
+      id: existing.id,
+      product_id: existing.product_id,
+      updated_at: new Date().toISOString(),
+    };
+    db.variants.set(updated.id, updated);
+    const product = db.products.get(existing.product_id);
+    if (product) {
+      product.variants = [...db.variants.values()].filter(
+        (v) => v.product_id === existing.product_id,
+      );
+    }
+    return envelope(updated);
   }),
-  http.delete(apiUrl('/api/variants/:id'), () => envelope('deleted')),
+  http.delete(apiUrl('/api/variants/:id'), ({ params }) => {
+    const id = Number(params.id);
+    const existing = db.variants.get(id);
+    db.variants.delete(id);
+    if (existing) {
+      const product = db.products.get(existing.product_id);
+      if (product) {
+        product.variants = [...db.variants.values()].filter(
+          (v) => v.product_id === existing.product_id,
+        );
+      }
+    }
+    return envelope('deleted');
+  }),
   http.post(apiUrl('/api/products/:id/images'), () =>
     envelope({
       ...mockProduct,
@@ -85,41 +191,40 @@ export const sellerHandlers = [
 
   http.post(apiUrl('/api/categories'), async ({ request }) => {
     const body = (await request.json()) as Record<string, unknown>;
+    const now = new Date().toISOString();
     const category = {
-      id: 5,
+      id: nextId('categories'),
       name: String(body.name ?? ''),
       slug: String(body.slug ?? ''),
       parent_id: (body.parent_id as number) ?? null,
       children: [],
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
+      created_at: now,
+      updated_at: now,
     };
-    sellerCategories.push(category);
+    db.categories.set(category.id, category);
     return envelope(category);
   }),
   http.put(apiUrl('/api/categories/:id'), async ({ request, params }) => {
     const body = (await request.json()) as Record<string, unknown>;
-    const index = sellerCategories.findIndex((c) => c.id === Number(params.id));
+    const existing = db.categories.get(Number(params.id));
+    if (!existing) return envelope({ ...mockCategory, id: Number(params.id) });
     const category = {
-      ...mockCategory,
-      id: Number(params.id),
-      name: String(body.name ?? ''),
-      slug: String(body.slug ?? ''),
+      ...existing,
+      name: body.name === undefined ? existing.name : String(body.name),
+      slug: body.slug === undefined ? existing.slug : String(body.slug),
       parent_id:
-        body.parent_id === undefined || body.parent_id === null
-          ? null
-          : Number(body.parent_id),
-      children: [],
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
+        body.parent_id === undefined
+          ? existing.parent_id
+          : body.parent_id === null
+            ? null
+            : Number(body.parent_id),
+      updated_at: new Date().toISOString(),
     };
-    if (index >= 0) sellerCategories[index] = category;
-    else sellerCategories.push(category);
+    db.categories.set(category.id, category);
     return envelope(category);
   }),
   http.delete(apiUrl('/api/categories/:id'), ({ params }) => {
-    const index = sellerCategories.findIndex((c) => c.id === Number(params.id));
-    if (index >= 0) sellerCategories.splice(index, 1);
+    db.categories.delete(Number(params.id));
     return envelope('deleted');
   }),
 
