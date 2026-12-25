@@ -89,7 +89,8 @@ test('buyer buys a product and seller sees variant manager', async ({
     token,
   );
 
-  await page.goto('/auth/login');
+  await page.goto('/');
+  await page.getByRole('link', { name: /^log in$/i }).click();
   await page.getByLabel(/username/i).fill(username);
   await page.getByLabel(/^password/i).fill(password);
   await page.getByRole('button', { name: /log in/i }).click();
@@ -111,7 +112,7 @@ test('buyer buys a product and seller sees variant manager', async ({
   await page.getByRole('button', { name: /add to cart/i }).click();
   await expect(page).toHaveURL(/\/app\/cart/);
 
-  await page.goto('/app/checkout');
+  await page.getByRole('link', { name: /checkout/i }).click();
   await expect(page.getByRole('heading', { name: /checkout/i })).toBeVisible();
   const addAddress = page.getByRole('button', { name: /^add address$/i });
   await addAddress.click();
@@ -129,7 +130,7 @@ test('buyer buys a product and seller sees variant manager', async ({
   await expect(page).toHaveURL(/\/app\/orders\/\d+$/);
   await expect(page.getByText(/paid/i).first()).toBeVisible();
 
-  await page.goto('/app/seller/products');
+  await page.getByRole('link', { name: /seller products/i }).first().click();
   await expect(
     page.getByText(new RegExp(`Widget ${suffix}`)).first(),
   ).toBeVisible();

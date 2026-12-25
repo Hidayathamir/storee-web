@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { paths } from '@/config/paths';
 import {
   flattenCategories,
   useCategories,
@@ -62,6 +63,21 @@ const Storefront = () => {
           <p className="text-sm text-gray-500">
             Products from independent sellers.
           </p>
+          {loggedIn ? (
+            <Link
+              to={paths.app.root.getHref()}
+              className="mt-1 inline-block text-sm text-blue-600 hover:underline"
+            >
+              Dashboard
+            </Link>
+          ) : (
+            <Link
+              to={paths.auth.login.getHref()}
+              className="mt-1 inline-block text-sm text-blue-600 hover:underline"
+            >
+              Log in
+            </Link>
+          )}
         </div>
         <form
           className="flex gap-2"
