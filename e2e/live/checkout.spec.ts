@@ -1,0 +1,151 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import {
+  api,
+  enterApp,
+  makeAddress,
+  makeCategory,
+  makeProduct,
+  makeSuffix,
+  makeUser,
+  makeVoucher,
+} from './helpers';
+
+// The reason this spec seeds via the real API is because it drives the real checkout UI against the live backend (npm run test:e2e:live).
+const suffix = makeSuffix();
+let sellerToken = '';
+let productName = '';
+let variantId = 0;
+test.beforeAll(async () => {
+  const seller = await makeUser(suffix);
+  sellerToken = seller.token;
+  const category = await makeCategory(sellerToken, suffix);
+  const product = await makeProduct(sellerToken, suffix, category.id, {
+    price: 100000,
+    stock: 10,
+  });
+  productName = product.name;
+  variantId = product.variantId;
+});
+
+async function seedBuyer(withAddress = true): Promise<string> {
+  const buyer = await makeUser(makeSuffix());
+  if (withAddress) await makeAddress(buyer.token);
+  await api(
+    'POST',
+    '/api/cart/items',
+    { variant_id: variantId, quantity: 1 },
+    buyer.token,
+  );
+  return buyer.token;
+}
+
+async function openCheckout(page: Page, buyerToken: string): Promise<void> {
+  await enterApp(page, buyerToken);
+  await page.getByRole('link', { name: /cart/i }).first().click();
+  await expect(page).toHaveURL(/\/app\/cart/, { timeout: 15_000 });
+  await page.getByRole('button', { name: /^checkout$/i }).click();
+  await expect(page.getByRole('heading', { name: /checkout/i })).toBeVisible({
+    timeout: 15_000,
+  });
+}
+
+async function placeOrder(page: Page): Promise<void> {
+  // The reason this retries place order is because the backend rate-limits order creation with 429, so resubmitting after backoff matches the store-flow pattern.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await page.getByRole('button', { name: /place order/i }).click();
+    const ok = await page
+      .waitForURL(/\/app\/orders/, { timeout: 8_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (ok) return;
+    await page.waitForTimeout(2_500 * (attempt + 1));
+  }
+  await expect(page).toHaveURL(/\/app\/orders/, { timeout: 15_000 });
+}
+
+test('checkout with saved address creates order', async ({ page }) => {
+  const buyerToken = await seedBuyer(true);
+  await openCheckout(page, buyerToken);
+  await placeOrder(page);
+  await expect(page.getByText(/paid|pending/i).first()).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText(productName).first()).toBeVisible();
+});
+
+test('checkout without address prompts for address', async ({ page }) => {
+  const buyerToken = await seedBuyer(false);
+  await openCheckout(page, buyerToken);
+  await expect(page.getByText(/no saved address yet/i)).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.getByRole('button', { name: /^add address$/i }).click();
+  await page.getByLabel(/recipient name/i).fill('E2E Tester');
+  await page.getByLabel(/^phone$/i).fill('081234567890');
+  await page.getByLabel(/label/i).fill('home');
+  await page.getByLabel(/province/i).fill('DKI Jakarta');
+  await page.getByLabel(/city/i).fill('Jakarta');
+  await page.getByLabel(/district/i).fill('Gambir');
+  await page.getByLabel(/postal code/i).fill('10110');
+  await page.getByLabel(/full address/i).fill('Jl. Merdeka 1');
+  await page.getByRole('button', { name: /save address/i }).click();
+  await expect(page.getByText(/Jl\. Merdeka 1/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await placeOrder(page);
+  await expect(page.getByText(/paid|pending/i).first()).toBeVisible({
+    timeout: 15_000,
+  });
+});
+
+test('invalid voucher rejected at checkout', async ({ page }) => {
+  const buyerToken = await seedBuyer(true);
+  await openCheckout(page, buyerToken);
+  await page.getByLabel(/voucher code/i).fill(`NOPE${suffix}`);
+  await expect(page.getByText(/voucher invalid or cart empty/i)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText(/voucher applied/i)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/app\/checkout/);
+});
+
+test('expired voucher rejected', async ({ page }) => {
+  const voucher = await makeVoucher(sellerToken, `${suffix}exp`, {
+    expires_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+  });
+  const buyerToken = await seedBuyer(true);
+  await openCheckout(page, buyerToken);
+  await page.getByLabel(/voucher code/i).fill(voucher.code);
+  await expect(page.getByText(/voucher invalid or cart empty/i)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText(/voucher applied/i)).toHaveCount(0);
+});
+
+test('voucher below min spend rejected', async ({ page }) => {
+  const voucher = await makeVoucher(sellerToken, `${suffix}min`, {
+    min_spend: 999999,
+  });
+  const buyerToken = await seedBuyer(true);
+  await openCheckout(page, buyerToken);
+  await page.getByLabel(/voucher code/i).fill(voucher.code);
+  await expect(page.getByText(/voucher invalid or cart empty/i)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText(/voucher applied/i)).toHaveCount(0);
+});
+
+test('valid voucher applies discount (regression)', async ({ page }) => {
+  const voucher = await makeVoucher(sellerToken, `${suffix}ok`);
+  const buyerToken = await seedBuyer(true);
+  await openCheckout(page, buyerToken);
+  await page.getByLabel(/voucher code/i).fill(voucher.code);
+  await expect(
+    page.getByText(/voucher applied — you save rp\s?10\.000/i),
+  ).toBeVisible({ timeout: 15_000 });
+  await placeOrder(page);
+  await expect(page.getByText(/paid|pending/i).first()).toBeVisible({
+    timeout: 15_000,
+  });
+});
