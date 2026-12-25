@@ -23,10 +23,25 @@ export const paths = {
 
   products: {
     path: '/products',
-    getHref: (params?: { q?: string; category_id?: string }) => {
+    getHref: (params?: {
+      q?: string;
+      category_id?: string;
+      seller_id?: string;
+      min_price?: string;
+      max_price?: string;
+      min_rating?: string;
+      in_stock?: string;
+      sort?: string;
+    }) => {
       const qs = new URLSearchParams();
       if (params?.q) qs.set('q', params.q);
       if (params?.category_id) qs.set('category_id', params.category_id);
+      if (params?.seller_id) qs.set('seller_id', params.seller_id);
+      if (params?.min_price) qs.set('min_price', params.min_price);
+      if (params?.max_price) qs.set('max_price', params.max_price);
+      if (params?.min_rating) qs.set('min_rating', params.min_rating);
+      if (params?.in_stock) qs.set('in_stock', params.in_stock);
+      if (params?.sort) qs.set('sort', params.sort);
       const s = qs.toString();
       return `/products${s ? `?${s}` : ''}`;
     },

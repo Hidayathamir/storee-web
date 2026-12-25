@@ -57,24 +57,44 @@ export function useProduct({
   });
 }
 
+export type SearchSort =
+  'relevance' | 'price_asc' | 'price_desc' | 'newest' | 'rating';
+
+export type SearchParams = {
+  q?: string;
+  category_id?: number;
+  seller_id?: number;
+  min_price?: number;
+  max_price?: number;
+  min_rating?: number;
+  in_stock?: boolean;
+  sort?: SearchSort;
+  limit?: number;
+  offset?: number;
+};
+
+export type SearchFacets = {
+  categories: { category_id: number; count: number }[];
+  price_ranges: { from?: number; to?: number; count: number }[];
+  min_rating?: number;
+};
+
 export type SearchResult = {
   items: Product[];
   total: number;
   limit: number;
   offset: number;
+  facets?: SearchFacets;
 };
-export const searchProducts = (params: {
-  q?: string;
-  category_id?: number;
-  limit?: number;
-  offset?: number;
-}): Promise<SearchResult> => apiGet('/api/products/_search', params);
+export const searchProducts = (
+  params: SearchParams = {},
+): Promise<SearchResult> => apiGet('/api/products/_search', params);
 
 export function useSearchProducts({
   params,
   queryConfig,
 }: {
-  params: { q?: string; category_id?: number; limit?: number; offset?: number };
+  params: SearchParams;
   queryConfig?: Omit<
     UseInfiniteQueryOptions<
       SearchResult,

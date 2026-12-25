@@ -11,3 +11,7 @@ export const formatPrice = (value: number | null | undefined): string => {
     maximumFractionDigits: 0,
   }).format(value);
 };
+
+// The reason short labels exist is because facet bands need compact text on mobile without losing the exact IDR values.
+export const formatPriceShort = (value: number): string =>
+  new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value);

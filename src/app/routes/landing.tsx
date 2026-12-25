@@ -11,44 +11,127 @@ import {
   useCategories,
 } from '@/features/categories/api/get-categories';
 import {
-  useProducts,
+  SearchSort,
   useSearchProducts,
 } from '@/features/products/api/get-products';
 import { ProductCard } from '@/features/products/components/product-card';
 import { useUser } from '@/lib/auth';
+import { formatPriceShort } from '@/utils/format';
+
+const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
+  { value: 'relevance', label: 'Relevance' },
+  { value: 'price_asc', label: 'Price: low to high' },
+  { value: 'price_desc', label: 'Price: high to low' },
+  { value: 'newest', label: 'Newest' },
+  { value: 'rating', label: 'Top rated' },
+];
+const PRICE_BANDS: { label: string; min?: number; max?: number }[] = [
+  { label: '< Rp100rb' },
+  { label: 'Rp100rb–500rb', min: 100000, max: 499999 },
+  { label: 'Rp500rb–1jt', min: 500000, max: 999999 },
+  { label: 'Rp1–5jt', min: 1000000, max: 4999999 },
+  { label: '≥ Rp5jt', min: 5000000 },
+];
+const RATING_OPTIONS = [4, 3, 2, 1];
+const SEARCH_MAX_LENGTH = 255;
+
+const priceBandLabel = (from?: number, to?: number) => {
+  if (from == null && to != null) return `< Rp${formatPriceShort(to)}`;
+  if (from != null && to == null) return `≥ Rp${formatPriceShort(from)}`;
+  if (from != null && to != null)
+    return `Rp${formatPriceShort(from)}–${formatPriceShort(to)}`;
+  return 'Any price';
+};
 
 const Storefront = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const q = searchParams.get('q') ?? '';
   const categoryIdParam = searchParams.get('category_id');
   const categoryId = categoryIdParam ? Number(categoryIdParam) : undefined;
+  const sellerIdParam = searchParams.get('seller_id');
+  const sellerId = sellerIdParam ? Number(sellerIdParam) : undefined;
+  const numParam = (key: string) => {
+    const raw = searchParams.get(key);
+    return raw ? Number(raw) : undefined;
+  };
+  const minPrice = numParam('min_price');
+  const maxPrice = numParam('max_price');
+  const minRating = numParam('min_rating');
+  const inStock = searchParams.get('in_stock') === 'true';
+  const sortParam = searchParams.get('sort') ?? '';
+  const sort: SearchSort = SORT_OPTIONS.some((o) => o.value === sortParam)
+    ? (sortParam as SearchSort)
+    : 'relevance';
   const [searchInput, setSearchInput] = useState(q);
+  const [minPriceInput, setMinPriceInput] = useState(
+    searchParams.get('min_price') ?? '',
+  );
+  const [maxPriceInput, setMaxPriceInput] = useState(
+    searchParams.get('max_price') ?? '',
+  );
   const loggedIn = !!useUser().data;
 
   // The reason categories load for guests too is because GET /api/categories is public now, so the filter works before login.
   const categoriesQuery = useCategories();
   const categories = flattenCategories(categoriesQuery.data ?? []);
 
-  const productsQuery = useProducts({
-    params: { category_id: categoryId, status: 'active', limit: 24 },
-    queryConfig: { enabled: !q },
-  });
+  const searchTooLong = q.length > SEARCH_MAX_LENGTH;
+  // The reason browse and search share one query is because empty q on _search is the catalog browse mode (in-stock first, then newest), so no second listing path is needed.
   const searchQuery = useSearchProducts({
-    params: { q, category_id: categoryId, limit: 24 },
-    queryConfig: { enabled: !!q },
+    params: {
+      q: q || undefined,
+      category_id: categoryId,
+      seller_id: sellerId,
+      min_price: minPrice,
+      max_price: maxPrice,
+      min_rating: minRating,
+      in_stock: inStock || undefined,
+      sort: sort === 'relevance' ? undefined : sort,
+      limit: 24,
+    },
+    queryConfig: { enabled: !searchTooLong },
   });
 
-  const active = q ? searchQuery : productsQuery;
-  const items = q
-    ? (searchQuery.data?.pages.flatMap((p) => p.items) ?? [])
-    : (productsQuery.data?.pages.flatMap((p) => p.items) ?? []);
-  const hasMore = q ? !!searchQuery.hasNextPage : !!productsQuery.hasNextPage;
+  const active = searchQuery;
+  const items = searchQuery.data?.pages.flatMap((p) => p.items) ?? [];
+  const facets = searchQuery.data?.pages.at(-1)?.facets;
+  const hasMore = !!searchQuery.hasNextPage;
+  const hasFilters = !!(
+    q ||
+    categoryId ||
+    sellerId ||
+    minPrice != null ||
+    maxPrice != null ||
+    minRating != null ||
+    inStock ||
+    sort !== 'relevance'
+  );
 
   const applySearch = () => {
     const next = new URLSearchParams(searchParams);
     if (searchInput.trim()) next.set('q', searchInput.trim());
     else next.delete('q');
     setSearchParams(next);
+  };
+  const applyPrice = () => {
+    const next = new URLSearchParams(searchParams);
+    if (minPriceInput.trim()) next.set('min_price', minPriceInput.trim());
+    else next.delete('min_price');
+    if (maxPriceInput.trim()) next.set('max_price', maxPriceInput.trim());
+    else next.delete('max_price');
+    setSearchParams(next);
+  };
+  const setParam = (key: string, value?: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setSearchParams(next);
+  };
+  const clearFilters = () => {
+    setSearchInput('');
+    setMinPriceInput('');
+    setMaxPriceInput('');
+    setSearchParams({});
   };
 
   return (
@@ -158,15 +241,12 @@ const Storefront = () => {
             <Button type="submit" size="sm">
               Search
             </Button>
-            {(q || categoryId) && (
+            {hasFilters && (
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => {
-                  setSearchInput('');
-                  setSearchParams({});
-                }}
+                onClick={clearFilters}
               >
                 Clear
               </Button>
@@ -176,35 +256,231 @@ const Storefront = () => {
 
         {categories.length > 0 && (
           <div
-            className="mb-6 flex max-w-full gap-2 overflow-x-auto pb-2"
+            className="mb-4 flex max-w-full gap-2 overflow-x-auto pb-2"
             role="group"
             aria-label="Filter by category"
           >
             <button
               type="button"
-              onClick={() => {
-                const next = new URLSearchParams(searchParams);
-                next.delete('category_id');
-                setSearchParams(next);
-              }}
+              onClick={() => setParam('category_id')}
               className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1 text-sm ${!categoryId ? 'bg-primary text-primary-foreground' : 'bg-card'}`}
             >
               All
             </button>
-            {categories.map((c) => (
+            {categories.map((c) => {
+              const count = facets?.categories.find(
+                (f) => f.category_id === c.id,
+              )?.count;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setParam('category_id', String(c.id))}
+                  className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1 text-sm ${categoryId === c.id ? 'bg-primary text-primary-foreground' : 'bg-card'}`}
+                >
+                  {c.name}
+                  {count != null && (
+                    <span className="ml-1 opacity-70">({count})</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="mb-6 flex flex-wrap items-end gap-3">
+          <div>
+            <label
+              className="mb-1 block text-sm font-medium"
+              htmlFor="search-sort"
+            >
+              Sort
+            </label>
+            <select
+              id="search-sort"
+              value={sort}
+              onChange={(e) => setParam('sort', e.target.value)}
+              className="min-h-11 rounded-md border bg-card px-3 text-sm"
+            >
+              {SORT_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <form
+            className="flex items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              applyPrice();
+            }}
+          >
+            <div>
+              <label
+                className="mb-1 block text-sm font-medium"
+                htmlFor="min-price"
+              >
+                Min price (Rp)
+              </label>
+              <input
+                id="min-price"
+                type="number"
+                min={0}
+                value={minPriceInput}
+                onChange={(e) => setMinPriceInput(e.target.value)}
+                placeholder="100000"
+                className="min-h-11 w-28 rounded-md border px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label
+                className="mb-1 block text-sm font-medium"
+                htmlFor="max-price"
+              >
+                Max price (Rp)
+              </label>
+              <input
+                id="max-price"
+                type="number"
+                min={0}
+                value={maxPriceInput}
+                onChange={(e) => setMaxPriceInput(e.target.value)}
+                placeholder="500000"
+                className="min-h-11 w-28 rounded-md border px-3 text-sm"
+              />
+            </div>
+            <Button type="submit" size="sm">
+              Apply price
+            </Button>
+          </form>
+          <div>
+            <span className="mb-1 block text-sm font-medium">Rating</span>
+            <div
+              className="flex gap-1"
+              role="group"
+              aria-label="Filter by rating"
+            >
+              {RATING_OPTIONS.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  aria-pressed={minRating === r}
+                  onClick={() =>
+                    setParam(
+                      'min_rating',
+                      minRating === r ? undefined : String(r),
+                    )
+                  }
+                  className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm ${minRating === r ? 'bg-primary text-primary-foreground' : 'bg-card'}`}
+                >
+                  {r}+
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="inline-flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={inStock}
+              onChange={(e) =>
+                setParam('in_stock', e.target.checked ? 'true' : undefined)
+              }
+              className="size-4"
+            />
+            In stock only
+          </label>
+        </div>
+
+        <div
+          className="mb-6 flex max-w-full gap-2 overflow-x-auto pb-2"
+          role="group"
+          aria-label="Filter by price range"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setMinPriceInput('');
+              setMaxPriceInput('');
+              const next = new URLSearchParams(searchParams);
+              next.delete('min_price');
+              next.delete('max_price');
+              setSearchParams(next);
+            }}
+            className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1 text-sm ${minPrice == null && maxPrice == null ? 'bg-primary text-primary-foreground' : 'bg-card'}`}
+          >
+            Any price
+          </button>
+          {PRICE_BANDS.map((band) => {
+            const facet =
+              facets?.price_ranges.find(
+                (f) =>
+                  (f.from ?? undefined) === band.min &&
+                  (f.to ?? undefined) ===
+                    (band.max == null ? undefined : band.max + 1),
+              ) ??
+              facets?.price_ranges.find(
+                (f) =>
+                  (f.from ?? undefined) === band.min &&
+                  (f.to ?? undefined) === band.max,
+              );
+            const isActive =
+              (band.min ?? undefined) === minPrice &&
+              (band.max ?? undefined) === maxPrice;
+            return (
               <button
-                key={c.id}
+                key={band.label}
                 type="button"
                 onClick={() => {
+                  setMinPriceInput(band.min != null ? String(band.min) : '');
+                  setMaxPriceInput(band.max != null ? String(band.max) : '');
                   const next = new URLSearchParams(searchParams);
-                  next.set('category_id', String(c.id));
+                  if (band.min != null) next.set('min_price', String(band.min));
+                  else next.delete('min_price');
+                  if (band.max != null) next.set('max_price', String(band.max));
+                  else next.delete('max_price');
                   setSearchParams(next);
                 }}
-                className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1 text-sm ${categoryId === c.id ? 'bg-primary text-primary-foreground' : 'bg-card'}`}
+                className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-1 text-sm ${isActive ? 'bg-primary text-primary-foreground' : 'bg-card'}`}
               >
-                {c.name}
+                {band.label}
+                {facet && (
+                  <span className="ml-1 opacity-70">({facet.count})</span>
+                )}
               </button>
-            ))}
+            );
+          })}
+          {facets?.price_ranges.map((f) => (
+            <span
+              key={`${f.from ?? 'min'}-${f.to ?? 'max'}`}
+              className="sr-only"
+            >
+              {priceBandLabel(f.from, f.to)}: {f.count}
+            </span>
+          ))}
+        </div>
+
+        {sellerId != null && (
+          <p className="mb-4 text-sm text-muted-foreground">
+            Seller #{sellerId}{' '}
+            <button
+              type="button"
+              className="underline"
+              onClick={() => setParam('seller_id')}
+            >
+              Clear seller filter
+            </button>
+          </p>
+        )}
+
+        {searchTooLong && (
+          <div
+            role="alert"
+            className="mb-6 rounded border bg-card p-8 text-center"
+          >
+            <p className="font-medium text-destructive">
+              Search is too long (max {SEARCH_MAX_LENGTH} characters).
+            </p>
           </div>
         )}
 
@@ -253,14 +529,8 @@ const Storefront = () => {
           <div className="mt-6 text-center">
             <Button
               variant="outline"
-              isLoading={
-                q
-                  ? searchQuery.isFetchingNextPage
-                  : productsQuery.isFetchingNextPage
-              }
-              onClick={() =>
-                q ? searchQuery.fetchNextPage() : productsQuery.fetchNextPage()
-              }
+              isLoading={searchQuery.isFetchingNextPage}
+              onClick={() => searchQuery.fetchNextPage()}
             >
               Load more
             </Button>
