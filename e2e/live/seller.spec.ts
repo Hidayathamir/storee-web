@@ -131,13 +131,20 @@ test('variant add edit delete reflects on detail', async ({ page }) => {
   // The reason this fills the Price spinbutton is because the edit-variant form labels its fields SKU/Price/Stock, unlike the create form's Variant-prefixed labels.
   await card2.getByLabel(/^price$/i).fill('80000');
   await card2.getByRole('button', { name: /save variant/i }).click();
-  const variantsAfterEdit = await api<{ items: { sku: string; price: number }[] }>(
-    'GET',
-    `/api/products/${product.id}/variants`,
-    undefined,
-    seller.token,
-  );
-  expect(variantsAfterEdit.items.some((v) => v.sku === `SKU-V-${suffix}` && v.price === 80000)).toBe(true);
+  // The reason this polls the variants API is because the edit save can lag the read, so a single fetch may still see the old price.
+  await expect
+    .poll(async () => {
+      const current = await api<{ items: { sku: string; price: number }[] }>(
+        'GET',
+        `/api/products/${product.id}/variants`,
+        undefined,
+        seller.token,
+      );
+      return current.items.some(
+        (v) => v.sku === `SKU-V-${suffix}` && v.price === 80000,
+      );
+    })
+    .toBe(true);
   await page.goto('/');
   await searchAndOpen(page, product.name);
   await expect(page.getByText(/80\.000/).first()).toBeVisible({
