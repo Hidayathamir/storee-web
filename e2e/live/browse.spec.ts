@@ -136,8 +136,13 @@ async function enterApp(page: import('@playwright/test').Page) {
       sameSite: 'Lax',
     },
   ]);
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem('storee-session', '1');
+    } catch {}
+  });
   await page.goto('/');
-  await page.getByRole('link', { name: /^dashboard$/i }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^dashboard$/i }).click();
   await expect(page).toHaveURL(/\/app/, { timeout: 15_000 });
   await expect(
     page.getByRole('link', { name: /notifications/i }).first(),
@@ -172,7 +177,7 @@ test('wishlist toggle from product detail', async ({ page }) => {
   ).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole('link', { name: /all products/i }).click();
-  await page.getByRole('link', { name: /^dashboard$/i }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^dashboard$/i }).click();
   await page
     .getByRole('link', { name: /wishlist/i })
     .first()

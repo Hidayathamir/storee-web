@@ -100,6 +100,11 @@ test('buyer buys a product and seller sees variant manager', async ({
       sameSite: 'Lax',
     },
   ]);
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem('storee-session', '1');
+    } catch {}
+  });
   await page.goto('/');
   await page
     .getByRole('link', { name: new RegExp(`Widget ${suffix}`) })

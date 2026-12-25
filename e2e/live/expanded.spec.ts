@@ -125,8 +125,16 @@ test.beforeAll(async () => {
 });
 
 async function loginUI(page: import('@playwright/test').Page) {
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem('storee-session', '1');
+    } catch {}
+  });
   await page.goto('/');
-  await page.getByRole('link', { name: /^log in$/i }).click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: /^log in$/i })
+    .click();
   await page.getByLabel(/username/i).fill(username);
   await page.getByLabel(/^password/i).fill(password);
   // The reason this retries with backoff is because the backend rate-limits login (429/internal error toast), so one retry is not enough.
@@ -147,7 +155,10 @@ async function loginUI(page: import('@playwright/test').Page) {
     .toBe(true);
   // The reason this clicks Dashboard and waits for the sidebar is because login can land on the public storefront, which has no sidebar, so navigation must start from the app layout.
   if (!page.url().includes('/app')) {
-    await page.getByRole('link', { name: /^dashboard$/i }).click();
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: /^dashboard$/i })
+      .click();
     await expect(page).toHaveURL(/\/app/, { timeout: 15_000 });
   }
   await expect(
@@ -167,8 +178,16 @@ async function enterApp(page: import('@playwright/test').Page) {
       sameSite: 'Lax',
     },
   ]);
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem('storee-session', '1');
+    } catch {}
+  });
   await page.goto('/');
-  await page.getByRole('link', { name: /^dashboard$/i }).click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: /^dashboard$/i })
+    .click();
   await expect(page).toHaveURL(/\/app/, { timeout: 15_000 });
   await expect(
     page.getByRole('link', { name: /notifications/i }).first(),
@@ -179,7 +198,10 @@ test('register via UI creates account', async ({ page }) => {
   const name = `Reg ${suffix}`;
   const uname = `reg${suffix}`;
   await page.goto('/');
-  await page.getByRole('link', { name: /^log in$/i }).click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: /^log in$/i })
+    .click();
   await page.getByRole('link', { name: /^register$/i }).click();
   await page.getByLabel(/full name/i).fill(name);
   await page.getByLabel(/^username$/i).fill(uname);
