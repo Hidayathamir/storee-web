@@ -2,7 +2,13 @@ import { HttpResponse, http } from 'msw';
 
 import { Address, Cart } from '@/types/api';
 
-import { apiUrl, envelope, listEnvelope, mockProduct } from './shared';
+import {
+  apiUrl,
+  envelope,
+  errorEnvelope,
+  listEnvelope,
+  mockProduct,
+} from './shared';
 
 export const mockAddress: Address = {
   id: 1,
@@ -166,6 +172,8 @@ const mockOrder = {
   items: [
     {
       id: 1,
+      seller_id: 1,
+      image_url: '',
       order_id: 99,
       variant_id: 10,
       product_id: 1,
@@ -202,9 +210,18 @@ export const resetCartOrders = () => {
 };
 
 export const orderHandlers = [
-  http.get(apiUrl('/api/orders'), () =>
-    listEnvelope([{ ...mockOrder, status: orderStatus }]),
-  ),
+  http.get(apiUrl('/api/orders'), ({ request }) => {
+    const url = new URL(request.url);
+    const status = url.searchParams.get('status');
+    // The reason seller scope is checked here is because the real backend 400s when seller_id is not the caller, and tests must see the same contract.
+    const sellerId = url.searchParams.get('seller_id');
+    if (sellerId !== null && Number(sellerId) !== 1) {
+      return errorEnvelope('seller_id must equal current user', 400);
+    }
+    const order = { ...mockOrder, status: orderStatus };
+    if (status && order.status !== status) return listEnvelope([]);
+    return listEnvelope([order]);
+  }),
   http.get(apiUrl('/api/orders/:id'), ({ params }) =>
     envelope({
       id: Number(params.id),

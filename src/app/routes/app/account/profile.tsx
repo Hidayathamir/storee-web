@@ -11,7 +11,10 @@ import {
   useFollowSeller,
   useUnfollowSeller,
 } from '@/features/seller/api/ship-follow';
-import { useUpdateProfile } from '@/features/users/api/update-profile';
+import {
+  useUpdateProfile,
+  useUploadAvatar,
+} from '@/features/users/api/update-profile';
 import { useUser } from '@/lib/auth';
 
 const profileSchema = z.object({
@@ -93,6 +96,8 @@ const FollowingSection = ({ userId }: { userId: number }) => {
 const ProfileRoute = () => {
   const user = useUser();
   const updateProfile = useUpdateProfile();
+  const uploadAvatar = useUploadAvatar();
+  const [avatarError, setAvatarError] = useState('');
   const u = user.data;
 
   return (
@@ -118,6 +123,46 @@ const ProfileRoute = () => {
               </span>
             )}
             <div className="min-w-0">
+              <label
+                htmlFor="avatar-upload"
+                className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium"
+              >
+                <span>
+                  {uploadAvatar.isPending ? 'Uploading…' : 'Upload avatar'}
+                </span>
+                <input
+                  id="avatar-upload"
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  aria-label="Upload avatar"
+                  disabled={uploadAvatar.isPending}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!f) return;
+                    setAvatarError('');
+                    // The reason size and type are checked here is because the backend rejects non-images and files over 10MB, so failing fast avoids a wasted round trip.
+                    if (!f.type.startsWith('image/')) {
+                      setAvatarError('Please choose an image file.');
+                      return;
+                    }
+                    if (f.size > 10 * 1024 * 1024) {
+                      setAvatarError('Image must be 10MB or smaller.');
+                      return;
+                    }
+                    uploadAvatar.mutate(f, {
+                      onError: (err) =>
+                        setAvatarError(err.message || 'Upload failed.'),
+                    });
+                  }}
+                />
+              </label>
+              {avatarError && (
+                <p className="text-xs text-destructive" role="alert">
+                  {avatarError}
+                </p>
+              )}
               <p className="truncate">
                 <strong>Username:</strong> {u.username}
               </p>

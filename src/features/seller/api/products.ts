@@ -189,6 +189,33 @@ export function useUploadProductImage({
   });
 }
 
+export const deleteProductImage = (vars: {
+  productId: number;
+  imageUrl: string;
+}) =>
+  apiDelete<Product>(`/api/products/${vars.productId}/images`, {
+    image_url: vars.imageUrl,
+  });
+
+export function useDeleteProductImage({
+  mutationConfig,
+}: {
+  mutationConfig?: Omit<
+    UseMutationOptions<Product, Error, { productId: number; imageUrl: string }>,
+    'mutationFn'
+  >;
+} = {}) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deleteProductImage,
+    onSuccess: (_d, vars) => {
+      qc.invalidateQueries({ queryKey: ['product', vars.productId] });
+      invalidateProducts(qc);
+    },
+    ...mutationConfig,
+  });
+}
+
 export const reindexProducts = () =>
   apiPost<{ indexed: number }>('/api/products/_reindex', {});
 

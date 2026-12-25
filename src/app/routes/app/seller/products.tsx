@@ -19,6 +19,7 @@ import {
   useUpdateProduct,
   useUpdateVariant,
   useUploadProductImage,
+  useDeleteProductImage,
   useProductVariants,
 } from '@/features/seller/api/products';
 import { useUser } from '@/lib/auth';
@@ -309,6 +310,7 @@ const ProductRow = ({ id }: { id: number }) => {
   const deleteProduct = useDeleteProduct();
   const updateProduct = useUpdateProduct();
   const uploadImage = useUploadProductImage();
+  const deleteImage = useDeleteProductImage();
   const [editing, setEditing] = useState(false);
   const categories = flattenCategories(categoriesQuery.data ?? []);
   if (!product) return null;
@@ -400,13 +402,30 @@ const ProductRow = ({ id }: { id: number }) => {
   }
   return (
     <li className="flex flex-wrap items-center gap-3 rounded border bg-card p-3">
-      {product.images?.[0] ? (
-        <img
-          src={product.images[0]}
-          alt=""
-          loading="lazy"
-          className="size-12 shrink-0 rounded-md object-cover"
-        />
+      {product.images?.length ? (
+        <div className="flex flex-wrap gap-2">
+          {product.images.map((src) => (
+            <span key={src} className="relative shrink-0">
+              <img
+                src={src}
+                alt=""
+                loading="lazy"
+                className="size-12 rounded-md object-cover"
+              />
+              <button
+                type="button"
+                aria-label={`Remove image for ${product.name}`}
+                disabled={deleteImage.isPending}
+                onClick={confirmDelete(() =>
+                  deleteImage.mutate({ productId: product.id, imageUrl: src }),
+                )}
+                className="absolute -right-2 -top-2 flex size-11 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-sm"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
       ) : (
         <span
           aria-hidden="true"

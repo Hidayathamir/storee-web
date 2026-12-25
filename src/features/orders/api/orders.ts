@@ -11,26 +11,36 @@ import {
 import { apiGet, apiPost } from '@/lib/api-client';
 import { ListResponse, Order, Payment, Shipment } from '@/types/api';
 
-export const getOrders = (params: { cursor?: string; limit?: number } = {}) =>
+export type OrdersParams = {
+  cursor?: string;
+  limit?: number;
+  seller_id?: number;
+  status?: string;
+};
+
+export const getOrders = (params: OrdersParams = {}) =>
   apiGet<ListResponse<Order>>('/api/orders', params);
+// The reason params are part of the query key is because the same hook serves the buyer list and the seller list, and their caches must not mix.
 export function useOrders({
+  params = {},
   queryConfig,
 }: {
+  params?: Omit<OrdersParams, 'cursor'>;
   queryConfig?: Omit<
     UseInfiniteQueryOptions<
       ListResponse<Order>,
       Error,
       import('@tanstack/react-query').InfiniteData<ListResponse<Order>, string>,
-      string[],
+      (string | Omit<OrdersParams, 'cursor'>)[],
       string
     >,
     'queryKey' | 'queryFn' | 'initialPageParam' | 'getNextPageParam'
   >;
 } = {}) {
   return useInfiniteQuery({
-    queryKey: ['orders'],
+    queryKey: ['orders', params],
     queryFn: ({ pageParam }) =>
-      getOrders({ limit: 50, cursor: pageParam || undefined }),
+      getOrders({ limit: 50, cursor: pageParam || undefined, ...params }),
     initialPageParam: '',
     getNextPageParam: (last) => (last.has_more ? last.next_cursor : undefined),
     ...queryConfig,

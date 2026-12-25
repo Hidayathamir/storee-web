@@ -87,4 +87,5 @@ export const apiPut = <T>(url: string, body?: unknown) =>
 export const apiPatch = <T>(url: string, body?: unknown) =>
   api.patch<unknown, T>(url, body);
 
-export const apiDelete = <T>(url: string) => api.delete<unknown, T>(url);
+export const apiDelete = <T>(url: string, params?: Record<string, unknown>) =>
+  api.delete<unknown, T>(url, { params });

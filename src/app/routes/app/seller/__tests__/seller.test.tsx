@@ -4,6 +4,7 @@ import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 import SellerCategoriesRoute from '../categories';
 import SellerFlashSalesRoute from '../flash-sales';
+import SellerOrdersRoute from '../orders';
 import SellerProductsRoute from '../products';
 import SellerVouchersRoute from '../vouchers';
 
@@ -207,4 +208,14 @@ test('ship order form submits courier and tracking', async () => {
   await waitFor(() =>
     expect(screen.queryByLabelText(/courier/i)).not.toBeInTheDocument(),
   );
+});
+
+test('seller orders page lists orders containing their items', async () => {
+  await renderApp(<SellerOrdersRoute />, { user: null });
+  expect(await screen.findByText(/Order #99/)).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: /^paid$/i }));
+  expect(
+    await screen.findByText(/No orders contain your products yet/),
+  ).toBeInTheDocument();
 });

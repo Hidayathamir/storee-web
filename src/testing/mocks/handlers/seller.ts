@@ -72,6 +72,15 @@ export const sellerHandlers = [
       images: ['http://localhost:23001/image/x.png'],
     }),
   ),
+  http.delete(apiUrl('/api/products/:id/images'), ({ request, params }) => {
+    const url = new URL(request.url);
+    const imageUrl = url.searchParams.get('image_url') ?? '';
+    return envelope({
+      ...mockProduct,
+      id: Number(params.id),
+      images: mockProduct.images.filter((s) => s !== imageUrl),
+    });
+  }),
   http.post(apiUrl('/api/products/_reindex'), () => envelope({ indexed: 1 })),
 
   http.post(apiUrl('/api/categories'), async ({ request }) => {

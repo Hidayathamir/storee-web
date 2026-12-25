@@ -142,7 +142,10 @@ async function enterApp(page: import('@playwright/test').Page) {
     } catch {}
   });
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^dashboard$/i }).click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: /^dashboard$/i })
+    .click();
   await expect(page).toHaveURL(/\/app/, { timeout: 15_000 });
   await expect(
     page.getByRole('link', { name: /notifications/i }).first(),
@@ -177,7 +180,10 @@ test('wishlist toggle from product detail', async ({ page }) => {
   ).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole('link', { name: /all products/i }).click();
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^dashboard$/i }).click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: /^dashboard$/i })
+    .click();
   await page
     .getByRole('link', { name: /wishlist/i })
     .first()
@@ -200,15 +206,15 @@ test('reviews summary visible on product detail', async ({ page }) => {
 test('seller flash sales and vouchers pages render', async ({ page }) => {
   await enterApp(page);
   await page
+    .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: /flash sales/i })
-    .first()
     .click();
   await expect(page.getByText(/create flash sale/i)).toBeVisible({
     timeout: 15_000,
   });
   await page
+    .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: /vouchers/i })
-    .first()
     .click();
   await expect(page.getByText(/create voucher/i)).toBeVisible({
     timeout: 15_000,

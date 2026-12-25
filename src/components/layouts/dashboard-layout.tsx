@@ -4,6 +4,7 @@ import {
   Home,
   MapPin,
   Package,
+  ClipboardList,
   PanelLeft,
   ShoppingCart,
   User2,
@@ -138,6 +139,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       label: 'Seller',
       items: [
         {
+          name: 'Seller orders',
+          to: paths.app.sellerOrders.getHref(),
+          icon: ClipboardList,
+        },
+        {
           name: 'Seller products',
           to: paths.app.sellerProducts.getHref(),
           icon: Store,
@@ -205,7 +211,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <aside className="fixed inset-y-0 left-0 z-10 hidden w-60 flex-col border-r bg-primary sm:flex">
-        <nav className="flex flex-col gap-4 px-2 py-4">
+        <nav
+          aria-label="Main"
+          className="flex max-h-[calc(100vh-4rem)] flex-col gap-4 overflow-y-auto px-2 py-4"
+        >
           <div className="flex h-16 shrink-0 items-center px-4">
             <Logo />
           </div>
@@ -231,7 +240,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               side="left"
               className="bg-primary pt-10 text-primary-foreground sm:max-w-60"
             >
-              <nav className="grid gap-6 text-lg font-medium">
+              <nav aria-label="Main" className="grid gap-6 text-lg font-medium">
                 <div className="flex h-16 shrink-0 items-center px-4">
                   <Logo />
                 </div>

@@ -28,7 +28,7 @@ const OrdersRoute = () => {
   );
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
-  // The reason filtering happens client-side is because the orders endpoint has no status parameter; counts come from the already-loaded pages.
+  // The reason filtering happens client-side is because the counts on the chips must reflect all loaded orders, not only the current server-filtered page.
   const statusCounts = useMemo(() => {
     const counts = new Map<string, number>();
     orders.forEach((o) =>

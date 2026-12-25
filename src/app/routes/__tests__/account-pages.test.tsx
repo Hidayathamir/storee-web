@@ -10,6 +10,7 @@ import {
 } from '@/testing/mocks/handlers/shared';
 import { server } from '@/testing/mocks/server';
 import {
+  fireEvent,
   renderApp,
   screen,
   userEvent,
@@ -195,6 +196,24 @@ test('profile page shows user and sellers followed', async () => {
   await userEvent.type(screen.getByPlaceholderText(/seller user id/i), '3');
   await userEvent.click(screen.getByRole('button', { name: /^follow$/i }));
   await screen.findByText(/Seller One/);
+});
+
+test('profile rejects a non-image avatar file before upload', async () => {
+  await renderApp(<ProfileRoute />, {
+    user: null,
+    path: '/app/profile',
+    url: '/app/profile',
+  });
+  await screen.findByText(/Upload avatar/);
+
+  const bad = new File(['not an image'], 'notes.txt', { type: 'text/plain' });
+  const input = document.getElementById('avatar-upload') as HTMLInputElement;
+  // The reason fireEvent is used instead of userEvent.upload is because user-event enforces the input accept attribute before firing change, which would hide the handler's own validation.
+  fireEvent.change(input, { target: { files: [bad] } });
+
+  expect(
+    await screen.findByText(/Please choose an image file/),
+  ).toBeInTheDocument();
 });
 
 test('verify email page confirms with token', async () => {

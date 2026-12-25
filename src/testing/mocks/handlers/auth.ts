@@ -51,6 +51,18 @@ export const authHandlers = [
   }),
   http.post(apiUrl('/api/users/_logout'), () => envelope('logged out')),
 
+  http.post(apiUrl('/api/users/_current/avatar'), async ({ request }) => {
+    const form = await request.formData();
+    const file = form.get('file') as File | null;
+    if (!file || !file.type.startsWith('image/')) {
+      return errorEnvelope('image content type required', 400);
+    }
+    return envelope({
+      ...mockUser,
+      avatar_url: 'http://localhost:23001/image/avatar-test.png',
+    });
+  }),
+
   http.patch(apiUrl('/api/users/_current'), async ({ request }) => {
     const body = (await request.json()) as Partial<typeof mockUser>;
     return envelope({ ...mockUser, ...body });
