@@ -70,7 +70,7 @@ test('sort changes listing order', async ({ page }) => {
       );
   // The reason this loads more pages before comparing is because the catalog paginates at 24 cards, so both seeds only appear together after loading.
   const loadUntilSeeded = async () => {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 15; i++) {
       if ((await seededOrder()).length === 2) return;
       const more = page.getByRole('button', { name: /load more/i });
       if (!(await more.isVisible().catch(() => false))) return;
