@@ -73,6 +73,7 @@ export const authHandlers = [
           name: user.name,
           avatar_url: user.avatar_url,
           is_seller: user.is_seller ?? false,
+          is_admin: user.is_admin ?? false,
           token,
           created_at: user.created_at,
           updated_at: user.updated_at,

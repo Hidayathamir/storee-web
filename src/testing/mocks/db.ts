@@ -78,6 +78,17 @@ export function seedStore(): void {
   for (const map of Object.values(db)) map.clear();
   counters.clear();
   db.users.set(mockUser.id, { ...mockUser, password: 'password1234' });
+  // The reason an admin is seeded is because only an admin may write categories, as with the backend `make seed` data.
+  db.users.set(9000, {
+    ...mockUser,
+    id: 9000,
+    username: 'admin_storee',
+    name: 'Admin Storee',
+    email: 'admin.storee@example.com',
+    is_seller: false,
+    is_admin: true,
+    password: 'password1234',
+  });
   // The reason the fixture category is seeded is because the fixture product references category 1, so listing filters must resolve it.
   db.categories.set(1, {
     id: 1,
@@ -96,6 +107,8 @@ export function seedStore(): void {
   // The reason the fixture voucher and cart item are seeded here is because resetMockState reseeds the store last on every reset, so fixtures placed in this function survive while per-handler resets cannot.
   db.vouchers.set(1, {
     id: 1,
+    seller_id: mockUser.id,
+    per_user_limit: 1,
     code: 'HEMAT10',
     discount_type: 'percent',
     discount_value: 10,
@@ -129,6 +142,7 @@ export function seedStore(): void {
   // The reason the fixture flash sale is seeded here is because the seller flash-sales page lists the seeded sale in unit tests, so it must survive the store reseed.
   db.flashSales.set(1, {
     id: 1,
+    seller_id: mockUser.id,
     name: 'Flash Sale Payday',
     starts_at: '2026-01-01T00:00:00Z',
     ends_at: '2027-01-01T00:00:00Z',

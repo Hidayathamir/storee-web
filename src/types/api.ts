@@ -30,6 +30,7 @@ export type User = {
   email_verified_at: string | null;
   // The reason is_seller is optional here is because older mock fixtures and partial responses may omit it; treat undefined as not a seller.
   is_seller?: boolean;
+  is_admin?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -40,6 +41,7 @@ export type UserLoginResponse = {
   name: string;
   avatar_url: string;
   is_seller?: boolean;
+  is_admin?: boolean;
   token: string;
   created_at: string;
   updated_at: string;
@@ -126,6 +128,8 @@ export type CartItem = {
   image_url: string;
   options: VariantOption[];
   subtotal: number;
+  // The reason this is optional is because older responses omit it; treat undefined as available.
+  unavailable?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -317,6 +321,7 @@ export type FlashSaleVariant = {
 };
 export type FlashSale = {
   id: number;
+  seller_id: number | null;
   name: string;
   starts_at: string;
   ends_at: string;
@@ -341,6 +346,10 @@ export type UpdateFlashSaleRequest = {
 };
 export type Voucher = {
   id: number;
+  // The reason seller_id can be null is because platform vouchers have no shop.
+  seller_id: number | null;
+  // The reason 0 is possible is because vouchers from before this limit allow any number of uses.
+  per_user_limit: number;
   code: string;
   discount_type: 'amount' | 'percent' | string;
   discount_value: number;
@@ -358,6 +367,7 @@ export type CreateVoucherRequest = {
   expires_at: string;
   min_spend?: number;
   usage_limit?: number;
+  per_user_limit?: number;
 };
 export type UpdateVoucherRequest = CreateVoucherRequest;
 export type CreateShipmentRequest = {

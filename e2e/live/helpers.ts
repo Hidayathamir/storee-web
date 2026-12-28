@@ -71,15 +71,45 @@ export async function makeUser(sfx: string): Promise<SeededUser> {
   return { username, email, password: PASSWORD, token: login.token };
 }
 
+let cachedAdminToken = '';
+
+// The reason an existing account is used is because no API can make an admin; `make seed` creates this one.
+export async function adminToken(): Promise<string> {
+  if (!cachedAdminToken) {
+    const login = await api<{ token: string }>('POST', '/api/users/_login', {
+      username: process.env.E2E_ADMIN_USERNAME ?? 'admin_storee',
+      password: process.env.E2E_ADMIN_PASSWORD ?? 'password1234',
+    });
+    cachedAdminToken = login.token;
+  }
+  return cachedAdminToken;
+}
+
+// The reason specs wait here is because the backend updates search from an event, a few seconds after the write.
+export async function waitSearchable(name: string): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const found = await api<{ items: { name: string }[] }>(
+          'GET',
+          `/api/products/_search?q=${encodeURIComponent(name)}`,
+        );
+        return found.items.some((p) => p.name === name);
+      },
+      { timeout: 30_000, intervals: [500, 1000, 2000] },
+    )
+    .toBe(true);
+}
+
 export async function makeCategory(
-  token: string,
+  _sellerToken: string,
   sfx: string,
 ): Promise<{ id: number }> {
   return api<{ id: number }>(
     'POST',
     '/api/categories',
     { name: `Cat${sfx}`, slug: `cat-${sfx}` },
-    token,
+    await adminToken(),
   );
 }
 
@@ -120,6 +150,7 @@ export async function makeProduct(
     },
     token,
   );
+  await waitSearchable(name);
   return { id: product.id, name, variantId: variant.id };
 }
 

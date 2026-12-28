@@ -18,6 +18,7 @@ const CartRoute = () => {
   const removeItem = useRemoveCartItem();
   const cart = cartQuery.data;
   const items = cart?.items ?? [];
+  const hasUnavailable = items.some((item) => item.unavailable);
 
   return (
     <ContentLayout title="Cart">
@@ -66,7 +67,9 @@ const CartRoute = () => {
               )}
               <div>
                 <p className="break-words text-sm font-medium">
-                  {item.product_name}
+                  {item.unavailable
+                    ? 'This item is no longer available'
+                    : item.product_name}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {item.variant_sku}
@@ -74,9 +77,11 @@ const CartRoute = () => {
                     ? ` · ${item.options.map((o) => `${o.name}: ${o.value}`).join(', ')}`
                     : ''}
                 </p>
-                <p className="text-sm">
-                  {formatPrice(item.flash_sale_price ?? item.price)}
-                </p>
+                {!item.unavailable && (
+                  <p className="text-sm">
+                    {formatPrice(item.flash_sale_price ?? item.price)}
+                  </p>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -84,6 +89,7 @@ const CartRoute = () => {
                 type="number"
                 min={1}
                 max={item.stock || undefined}
+                disabled={item.unavailable}
                 key={`${item.id}-${item.quantity}`}
                 defaultValue={item.quantity}
                 aria-label="Quantity"
@@ -115,9 +121,15 @@ const CartRoute = () => {
       {items.length > 0 && (
         <div className="mt-6 flex items-center justify-between rounded border bg-card p-4">
           <p className="font-semibold">Total: {formatPrice(cart?.total)}</p>
-          <Link to={paths.app.checkout.getHref()}>
-            <Button>Checkout</Button>
-          </Link>
+          {hasUnavailable ? (
+            <p role="alert" className="text-sm text-destructive">
+              Remove unavailable items to continue.
+            </p>
+          ) : (
+            <Link to={paths.app.checkout.getHref()}>
+              <Button>Checkout</Button>
+            </Link>
+          )}
         </div>
       )}
     </ContentLayout>

@@ -9,6 +9,7 @@ import { apiUrl, envelope, errorEnvelope, listEnvelope } from './shared';
 const now = '2026-01-01T00:00:00Z';
 export const mockFlashSale = {
   id: 1,
+  seller_id: 1,
   name: 'Flash Sale Payday',
   starts_at: now,
   ends_at: '2027-01-01T00:00:00Z',
@@ -29,6 +30,8 @@ export const mockFlashSale = {
 };
 export const mockVoucher = {
   id: 1,
+  seller_id: 1,
+  per_user_limit: 1,
   code: 'HEMAT10',
   discount_type: 'percent',
   discount_value: 10,
@@ -112,6 +115,7 @@ export const promoHandlers = [
     const id = nextId('flashSales');
     const sale = {
       id,
+      seller_id: findUserByRequest(request)?.id ?? null,
       name: String(body.name ?? ''),
       starts_at: String(body.starts_at ?? stamp),
       ends_at: String(body.ends_at ?? stamp),
@@ -183,9 +187,12 @@ export const promoHandlers = [
   }),
   // The reason vouchers live in the shared store is because checkout preview and order creation must validate codes created moments earlier by e2e seeding, so a static sample list would never match.
   http.get(apiUrl('/api/vouchers'), ({ request }) => {
-    const user = findUserByRequest(request);
-    void user;
-    return listEnvelope([...db.vouchers.values()]);
+    const sellerId = new URL(request.url).searchParams.get('seller_id');
+    return listEnvelope(
+      [...db.vouchers.values()].filter(
+        (v) => !sellerId || v.seller_id === Number(sellerId),
+      ),
+    );
   }),
   http.get(apiUrl('/api/vouchers/:id'), ({ params }) => {
     const voucher = db.vouchers.get(Number(params.id));
@@ -197,6 +204,8 @@ export const promoHandlers = [
     const stamp = new Date().toISOString();
     const voucher: Voucher = {
       id: nextId('vouchers'),
+      seller_id: findUserByRequest(request)?.id ?? null,
+      per_user_limit: Number(body.per_user_limit ?? 1),
       code: String(body.code ?? ''),
       discount_type: String(body.discount_type ?? 'percent'),
       discount_value: Number(body.discount_value ?? 0),

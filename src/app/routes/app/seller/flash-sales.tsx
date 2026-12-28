@@ -195,10 +195,15 @@ const flashSaleSchema = z.object({
 
 const SellerFlashSalesRoute = () => {
   const userQuery = useUser();
-  const salesQuery = useFlashSales();
+  // The reason an admin has no seller filter is because platform flash sales can hold products of every shop.
+  const shopId = userQuery.data?.is_admin ? undefined : userQuery.data?.id;
+  const salesQuery = useFlashSales({
+    sellerId: shopId,
+    queryConfig: { enabled: !!userQuery.data?.id },
+  });
   // The reason products are scoped to this seller is because flash-sale variants can only come from the seller's own catalog, and the variants endpoint requires auth.
   const productsQuery = useProducts({
-    params: { limit: 50, seller_id: userQuery.data?.id },
+    params: { limit: 50, seller_id: shopId },
     queryConfig: { enabled: !!userQuery.data?.id },
   });
   const createSale = useCreateFlashSale();

@@ -15,20 +15,22 @@ import {
 } from '@/types/api';
 
 export const getFlashSales = (
-  params: { cursor?: string; limit?: number } = {},
+  params: { cursor?: string; limit?: number; seller_id?: number } = {},
 ) => apiGet<ListResponse<FlashSale>>('/api/flash-sales', params);
 
 export function useFlashSales({
+  sellerId,
   queryConfig,
 }: {
+  sellerId?: number;
   queryConfig?: Omit<
     UseQueryOptions<ListResponse<FlashSale>>,
     'queryKey' | 'queryFn'
   >;
 } = {}) {
   return useQuery({
-    queryKey: ['flash-sales'],
-    queryFn: () => getFlashSales({ limit: 50 }),
+    queryKey: ['flash-sales', { sellerId }],
+    queryFn: () => getFlashSales({ limit: 50, seller_id: sellerId }),
     ...queryConfig,
   });
 }

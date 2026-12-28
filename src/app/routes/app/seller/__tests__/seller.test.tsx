@@ -186,15 +186,18 @@ test('variant edit sends stock only when the seller changed it', async () => {
   });
   await renderApp(<SellerProductsRoute />, { user: null });
   const save = async (label: RegExp, value: string) => {
-    await userEvent.click(
-      await screen.findByRole('button', { name: /edit variant/i }),
-    );
+    const [edit] = await screen.findAllByRole('button', {
+      name: /edit variant/i,
+    });
+    await userEvent.click(edit);
     await userEvent.clear(screen.getByLabelText(label));
     await userEvent.type(screen.getByLabelText(label), value);
     await userEvent.click(
       screen.getByRole('button', { name: /save variant/i }),
     );
-    await screen.findByRole('button', { name: /edit variant/i });
+    await waitFor(() =>
+      expect(screen.queryByLabelText(/^sku$/i)).not.toBeInTheDocument(),
+    );
   };
 
   await userEvent.click(
@@ -266,4 +269,26 @@ test('seller orders page lists orders containing their items', async () => {
   expect(
     await screen.findByText(/No orders contain your products yet/),
   ).toBeInTheDocument();
+});
+
+test('seller sets how often one buyer can use a voucher', async () => {
+  const bodies: unknown[] = [];
+  server.events.on('request:start', async ({ request }) => {
+    if (request.method === 'POST' && request.url.endsWith('/api/vouchers'))
+      bodies.push(await request.clone().json());
+  });
+  await renderApp(<SellerVouchersRoute />, { user: null });
+  expect(await screen.findByText(/1 per buyer/i)).toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText(/^code$/i), 'TWICE');
+  await userEvent.type(screen.getByLabelText(/discount value/i), '10');
+  await userEvent.type(screen.getByLabelText(/uses per buyer/i), '2');
+  await userEvent.type(
+    screen.getByLabelText(/expires at/i),
+    '2030-01-01T00:00',
+  );
+  await userEvent.click(screen.getByRole('button', { name: /^create$/i }));
+  expect(await screen.findByText('TWICE')).toBeInTheDocument();
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  server.events.removeAllListeners();
+  expect(bodies[0]).toMatchObject({ code: 'TWICE', per_user_limit: 2 });
 });

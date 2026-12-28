@@ -7,6 +7,7 @@ import {
   makeSuffix,
   makeUser,
   searchAndOpen,
+  waitSearchable,
   type SeededUser,
 } from './helpers';
 // The reason this spec seeds via the real API is because it drives the real seller UI against the backend (live by default, mock with E2E_MODE=mock).
@@ -45,6 +46,7 @@ test('create product via UI appears in public listing', async ({ page }) => {
   await page.getByLabel(/category/i).selectOption(String(categoryId));
   await page.getByRole('button', { name: /^create$/i }).click();
   await expect(page.getByText(name).first()).toBeVisible({ timeout: 15_000 });
+  await waitSearchable(name);
   await page.goto('/');
   await page.getByPlaceholder(/search products/i).fill(name);
   await page.getByRole('button', { name: /^search$/i }).click();
