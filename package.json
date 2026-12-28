@@ -119,7 +119,7 @@
   },
   "lint-staged": {
     "*.+(ts|tsx)": [
-      "npm run lint",
+      "bash -c 'npm run lint'",
       "bash -c 'npm run check-types'"
     ]
   },
