@@ -1,5 +1,6 @@
 import { ShipOrderForm } from '@/features/seller/components/ship-order-form';
 import { markSession } from '@/lib/session';
+import { server } from '@/testing/mocks/server';
 import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 import SellerCategoriesRoute from '../categories';
@@ -175,6 +176,41 @@ test('seller creates and edits a product variant', async () => {
       screen.queryByRole('button', { name: /cancel/i }),
     ).not.toBeInTheDocument(),
   );
+});
+
+test('variant edit sends stock only when the seller changed it', async () => {
+  const bodies: unknown[] = [];
+  server.events.on('request:start', async ({ request }) => {
+    if (request.method === 'PUT' && request.url.includes('/api/variants/'))
+      bodies.push(await request.clone().json());
+  });
+  await renderApp(<SellerProductsRoute />, { user: null });
+  const save = async (label: RegExp, value: string) => {
+    await userEvent.click(
+      await screen.findByRole('button', { name: /edit variant/i }),
+    );
+    await userEvent.clear(screen.getByLabelText(label));
+    await userEvent.type(screen.getByLabelText(label), value);
+    await userEvent.click(
+      screen.getByRole('button', { name: /save variant/i }),
+    );
+    await screen.findByRole('button', { name: /edit variant/i });
+  };
+
+  await userEvent.click(
+    await screen.findByRole('button', { name: /add variant/i }),
+  );
+  await userEvent.type(screen.getByLabelText(/variant sku/i), 'KB-NEW');
+  await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
+  await save(/^price$/i, '500');
+  await save(/^stock$/i, '77');
+  await waitFor(() => expect(bodies).toHaveLength(2));
+  server.events.removeAllListeners();
+
+  expect(bodies[0]).not.toHaveProperty('stock');
+  expect(bodies[0]).not.toHaveProperty('expected_stock');
+  expect(bodies[1]).toMatchObject({ stock: 77 });
+  expect(bodies[1]).toHaveProperty('expected_stock');
 });
 
 test('seller edits a flash sale', async () => {

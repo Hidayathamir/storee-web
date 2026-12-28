@@ -55,6 +55,7 @@ const variantSchema = z.object({
 
 const VariantRow = ({ variant }: { variant: ProductVariant }) => {
   const [editing, setEditing] = useState(false);
+  const [shownStock, setShownStock] = useState(variant.stock);
   const updateVariant = useUpdateVariant();
   const deleteVariant = useDeleteVariant();
   if (editing) {
@@ -66,7 +67,7 @@ const VariantRow = ({ variant }: { variant: ProductVariant }) => {
             defaultValues: {
               sku: variant.sku,
               price: variant.price,
-              stock: variant.stock,
+              stock: shownStock,
               option_name: variant.options[0]?.name ?? '',
               option_value: variant.options[0]?.value ?? '',
               extra_options: JSON.stringify(variant.options.slice(1)),
@@ -79,7 +80,11 @@ const VariantRow = ({ variant }: { variant: ProductVariant }) => {
                 body: {
                   sku: v.sku,
                   price: Number(v.price),
-                  stock: Number(v.stock),
+                  // The reason unchanged stock is left out is because orders may have lowered it since the form opened.
+                  ...(Number(v.stock) !== shownStock && {
+                    stock: Number(v.stock),
+                    expected_stock: shownStock,
+                  }),
                   options: [
                     ...(v.option_name && v.option_value
                       ? [{ name: v.option_name, value: v.option_value }]
@@ -161,7 +166,14 @@ const VariantRow = ({ variant }: { variant: ProductVariant }) => {
           {o.name}: {o.value}
         </span>
       ))}
-      <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          setShownStock(variant.stock);
+          setEditing(true);
+        }}
+      >
         Edit variant
       </Button>
       <Button

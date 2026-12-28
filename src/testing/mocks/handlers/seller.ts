@@ -1,4 +1,4 @@
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 
 import { db, findUserByRequest, nextId } from '../db';
 
@@ -145,9 +145,20 @@ export const sellerHandlers = [
         ...body,
         id: Number(params.id),
       });
+    const { expected_stock: expectedStock, ...changes } = body;
+    if (body.stock !== undefined && expectedStock === undefined)
+      return HttpResponse.json(
+        { data: null, error_message: 'expected_stock is required' },
+        { status: 400 },
+      );
+    if (body.stock !== undefined && expectedStock !== existing.stock)
+      return HttpResponse.json(
+        { data: null, error_message: 'stock changed' },
+        { status: 409 },
+      );
     const updated = {
       ...existing,
-      ...body,
+      ...changes,
       id: existing.id,
       product_id: existing.product_id,
       updated_at: new Date().toISOString(),

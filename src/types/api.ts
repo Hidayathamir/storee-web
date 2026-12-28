@@ -294,7 +294,11 @@ export type CreateProductVariantRequest = {
   stock?: number;
   options?: VariantOption[];
 };
-export type UpdateProductVariantRequest = CreateProductVariantRequest;
+// The reason stock is optional here is because sales change it while the form is open; send it only with the expected_stock the seller saw.
+export type UpdateProductVariantRequest = Omit<
+  CreateProductVariantRequest,
+  'stock'
+> & { stock?: number; expected_stock?: number };
 export type CreateCategoryRequest = {
   name: string;
   slug: string;
