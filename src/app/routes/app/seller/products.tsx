@@ -313,12 +313,8 @@ const VariantManager = ({ product }: { product: Product }) => {
   );
 };
 
-const ProductRow = ({ id }: { id: number }) => {
-  const productsQuery = useProducts({ params: { limit: 50 } });
+const ProductRow = ({ product }: { product: Product }) => {
   const categoriesQuery = useCategories();
-  const product = productsQuery.data?.pages
-    .flatMap((p) => p.items)
-    .find((p) => p.id === id);
   const deleteProduct = useDeleteProduct();
   const updateProduct = useUpdateProduct();
   const uploadImage = useUploadProductImage();
@@ -326,7 +322,6 @@ const ProductRow = ({ id }: { id: number }) => {
   const deleteImage = useDeleteProductImage();
   const [editing, setEditing] = useState(false);
   const categories = flattenCategories(categoriesQuery.data ?? []);
-  if (!product) return null;
   if (editing) {
     return (
       <li className="rounded border bg-muted/40 p-3">
@@ -611,7 +606,7 @@ const SellerProductsRoute = () => {
           />
           <ul className="space-y-2">
             {products.map((p) => (
-              <ProductRow key={p.id} id={p.id} />
+              <ProductRow key={p.id} product={p} />
             ))}
           </ul>
           {products.length === 0 && !productsQuery.isLoading && (

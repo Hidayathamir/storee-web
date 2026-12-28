@@ -59,6 +59,7 @@ const CheckoutRoute = () => {
   });
 
   const addresses = addressesQuery.data ?? [];
+  const hasUnavailable = cartQuery.data?.items.some((i) => i.unavailable);
   const effectiveAddressId =
     selectedAddressId ??
     addresses.find((a) => a.is_default)?.id ??
@@ -340,12 +341,24 @@ const CheckoutRoute = () => {
             className="mt-4 w-full"
             isLoading={paying}
             disabled={
-              !cartQuery.data?.items.length || effectiveAddressId == null
+              !cartQuery.data?.items.length ||
+              hasUnavailable ||
+              effectiveAddressId == null
             }
             onClick={handlePlaceOrder}
           >
             Place order & pay
           </Button>
+          {hasUnavailable && (
+            <p role="alert" className="mt-2 text-center text-sm">
+              <Link
+                to={paths.app.cart.getHref()}
+                className="inline-flex min-h-11 items-center text-destructive hover:underline"
+              >
+                Remove unavailable items from your cart to continue.
+              </Link>
+            </p>
+          )}
           {cartQuery.data?.items.length && effectiveAddressId == null ? (
             <p className="mt-2 text-center text-sm text-muted-foreground">
               Add a delivery address to continue.

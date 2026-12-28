@@ -1,4 +1,5 @@
 import CartRoute from '@/app/routes/app/store/cart';
+import CheckoutRoute from '@/app/routes/app/store/checkout';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { markSession } from '@/lib/session';
 import { db } from '@/testing/mocks/db';
@@ -20,6 +21,17 @@ test('an unavailable cart item blocks checkout and can be removed', async () => 
     screen.queryByRole('button', { name: /checkout/i }),
   ).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: /remove/i })).toBeEnabled();
+});
+
+test('an unavailable item blocks an order on the checkout page', async () => {
+  const item = db.cartItems.get(1)!;
+  db.cartItems.set(1, { ...item, unavailable: true, product_name: '' });
+  await renderApp(<CheckoutRoute />);
+
+  expect(
+    await screen.findByRole('link', { name: /remove unavailable/i }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /place order/i })).toBeDisabled();
 });
 
 test.each([

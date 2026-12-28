@@ -1,5 +1,6 @@
 import { ShipOrderForm } from '@/features/seller/components/ship-order-form';
 import { markSession } from '@/lib/session';
+import { db } from '@/testing/mocks/db';
 import { server } from '@/testing/mocks/server';
 import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
 
@@ -166,8 +167,10 @@ test('seller creates and edits a product variant', async () => {
   await userEvent.type(screen.getByLabelText(/variant sku/i), 'KB-RGB75-WHT');
   await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
 
-  expect(await screen.findByText('KB-RGB75-BLK')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: /edit variant/i }));
+  expect(await screen.findByText('KB-RGB75-WHT')).toBeInTheDocument();
+  await userEvent.click(
+    screen.getAllByRole('button', { name: /edit variant/i })[0],
+  );
   await userEvent.clear(screen.getByLabelText(/^sku$/i));
   await userEvent.type(screen.getByLabelText(/^sku$/i), 'KB-RGB75-BLK2');
   await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
@@ -176,6 +179,7 @@ test('seller creates and edits a product variant', async () => {
       screen.queryByRole('button', { name: /cancel/i }),
     ).not.toBeInTheDocument(),
   );
+  expect(await screen.findByText('KB-RGB75-BLK2')).toBeInTheDocument();
 });
 
 test('variant edit sends stock only when the seller changed it', async () => {
@@ -207,13 +211,16 @@ test('variant edit sends stock only when the seller changed it', async () => {
   await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
   await save(/^price$/i, '500');
   await save(/^stock$/i, '77');
-  await waitFor(() => expect(bodies).toHaveLength(2));
+  await screen.findByText(/77/);
+  await save(/^stock$/i, '80');
+  await waitFor(() => expect(bodies).toHaveLength(3));
   server.events.removeAllListeners();
 
   expect(bodies[0]).not.toHaveProperty('stock');
   expect(bodies[0]).not.toHaveProperty('expected_stock');
   expect(bodies[1]).toMatchObject({ stock: 77 });
   expect(bodies[1]).toHaveProperty('expected_stock');
+  expect(bodies[2]).toMatchObject({ stock: 80, expected_stock: 77 });
 });
 
 test('seller edits a flash sale', async () => {
@@ -291,4 +298,11 @@ test('seller sets how often one buyer can use a voucher', async () => {
   await waitFor(() => expect(bodies).toHaveLength(1));
   server.events.removeAllListeners();
   expect(bodies[0]).toMatchObject({ code: 'TWICE', per_user_limit: 2 });
+});
+
+test('seller sees their own draft product', async () => {
+  const product = db.products.get(1)!;
+  db.products.set(1, { ...product, name: 'Hidden Lamp', status: 'draft' });
+  await renderApp(<SellerProductsRoute />, { user: null });
+  expect(await screen.findByText('Hidden Lamp')).toBeInTheDocument();
 });
