@@ -40,6 +40,11 @@ export const createAppRouter = (queryClient: QueryClient) =>
       ErrorBoundary: MainErrorFallback,
     },
     {
+      path: paths.shop.path,
+      lazy: () => import('./routes/shop').then(convert(queryClient)),
+      ErrorBoundary: MainErrorFallback,
+    },
+    {
       path: paths.auth.register.path,
       lazy: () => import('./routes/auth/register').then(convert(queryClient)),
     },

@@ -51,6 +51,11 @@ export const paths = {
     getHref: (id: string | number) => `/products/${id}`,
   },
 
+  shop: {
+    path: '/shops/:sellerId',
+    getHref: (sellerId: string | number) => `/shops/${sellerId}`,
+  },
+
   app: {
     root: {
       path: '/app',

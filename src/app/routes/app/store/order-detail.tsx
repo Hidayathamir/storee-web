@@ -237,7 +237,13 @@ const OrderDetailRoute = () => {
           <h2 className="font-semibold">Items</h2>
           {order.seller && (
             <p className="text-sm text-muted-foreground">
-              Sold by {order.seller.name || order.seller.username}
+              Sold by{' '}
+              <Link
+                to={paths.shop.getHref(order.seller.id)}
+                className="inline-flex min-h-11 items-center text-primary hover:underline"
+              >
+                {order.seller.name || order.seller.username}
+              </Link>
             </p>
           )}
           <ul className="mt-2 space-y-2 text-sm">

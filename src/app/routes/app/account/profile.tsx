@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
@@ -6,9 +7,9 @@ import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { Form, Input, Textarea } from '@/components/ui/form';
 import { QueryState } from '@/components/ui/query-state';
+import { paths } from '@/config/paths';
 import {
   useFollowing,
-  useFollowSeller,
   useUnfollowSeller,
 } from '@/features/seller/api/ship-follow';
 import {
@@ -31,9 +32,7 @@ const profileSchema = z.object({
 
 const FollowingSection = ({ userId }: { userId: number }) => {
   const following = useFollowing({ userId });
-  const follow = useFollowSeller();
   const unfollow = useUnfollowSeller();
-  const [sellerId, setSellerId] = useState('');
   const items = following.data?.items ?? [];
   return (
     <section className="rounded border bg-card p-4">
@@ -50,9 +49,12 @@ const FollowingSection = ({ userId }: { userId: number }) => {
       <ul className="mt-2 space-y-1 text-sm">
         {items.map((s) => (
           <li key={s.id} className="flex items-center justify-between">
-            <span>
+            <Link
+              to={paths.shop.getHref(s.id)}
+              className="inline-flex min-h-11 min-w-0 items-center break-words text-primary hover:underline"
+            >
               {s.name} (@{s.username})
-            </span>
+            </Link>
             <Button
               size="sm"
               variant="outline"
@@ -69,26 +71,6 @@ const FollowingSection = ({ userId }: { userId: number }) => {
           Not following anyone yet.
         </p>
       )}
-      <div className="mt-3 flex gap-2">
-        <label className="sr-only" htmlFor="seller-user-id">
-          Seller user ID
-        </label>
-        <input
-          id="seller-user-id"
-          value={sellerId}
-          onChange={(e) => setSellerId(e.target.value)}
-          placeholder="Seller user ID"
-          className="min-h-11 rounded-md border px-3 text-sm"
-        />
-        <Button
-          size="sm"
-          isLoading={follow.isPending}
-          disabled={!sellerId}
-          onClick={() => follow.mutate(Number(sellerId))}
-        >
-          Follow
-        </Button>
-      </div>
     </section>
   );
 };

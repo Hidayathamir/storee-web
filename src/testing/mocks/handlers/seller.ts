@@ -12,6 +12,12 @@ import {
   mockUser,
 } from './shared';
 
+const publicUser = (userId: number) => {
+  const { id, username, name, avatar_url, bio, created_at, updated_at } =
+    db.users.get(userId)!;
+  return { id, username, name, avatar_url, bio, created_at, updated_at };
+};
+
 const mockCategory: {
   id: number;
   name: string;
@@ -268,25 +274,77 @@ export const sellerHandlers = [
     },
   ),
 
-  http.post(apiUrl('/api/users/:id/follow'), ({ params }) =>
-    envelope({ id: 1, seller_id: Number(params.id) }),
-  ),
-  http.delete(apiUrl('/api/users/:id/follow'), () => envelope('removed')),
-  http.get(apiUrl('/api/users/:id/follow/status'), () =>
-    envelope({ following: false }),
-  ),
-  http.get(apiUrl('/api/users/:id/followers'), () =>
-    listEnvelope([
-      {
-        id: mockUser.id,
-        username: mockUser.username,
-        name: mockUser.name,
+  http.get(apiUrl('/api/users/:id/shop'), ({ params }) => {
+    const user = db.users.get(Number(params.id));
+    if (!user) return errorEnvelope('not found', 404);
+    const { id, username, name, avatar_url, bio, created_at } = user;
+    if (user.banned_at)
+      return envelope({
+        id,
+        username,
+        name,
         avatar_url: '',
+        banned: true,
         bio: '',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-      },
-    ]),
+        joined_at: null,
+        product_count: 0,
+        follower_count: 0,
+        review_count: 0,
+        average_rating: 0,
+      });
+    const products = [...db.products.values()].filter(
+      (product) => product.seller_id === id,
+    );
+    const ratings = [...db.reviews.values()]
+      .filter((r) => products.some((product) => product.id === r.product_id))
+      .map((r) => r.rating);
+    return envelope({
+      id,
+      username,
+      name,
+      avatar_url,
+      bio,
+      joined_at: created_at,
+      product_count: products.filter((p) => p.status === 'active').length,
+      follower_count: [...db.follows.values()].filter((f) => f.shop === id)
+        .length,
+      review_count: ratings.length,
+      average_rating: ratings.length
+        ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length
+        : 0,
+    });
+  }),
+  http.post(apiUrl('/api/users/:id/follow'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    const shop = Number(params.id);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    if (user.id === shop) return errorEnvelope('cannot follow yourself', 400);
+    db.follows.set(`${user.id}-${shop}`, { follower: user.id, shop });
+    return envelope({ id: 1, follower_id: user.id, following_id: shop });
+  }),
+  http.delete(apiUrl('/api/users/:id/follow'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    db.follows.delete(`${user.id}-${params.id}`);
+    return envelope(true);
+  }),
+  http.get(apiUrl('/api/users/:id/follow/status'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    return envelope({ following: db.follows.has(`${user.id}-${params.id}`) });
+  }),
+  http.get(apiUrl('/api/users/:id/followers'), ({ params }) =>
+    listEnvelope(
+      [...db.follows.values()]
+        .filter((f) => f.shop === Number(params.id))
+        .map((f) => publicUser(f.follower)),
+    ),
   ),
-  http.get(apiUrl('/api/users/:id/following'), () => listEnvelope([])),
+  http.get(apiUrl('/api/users/:id/following'), ({ params }) =>
+    listEnvelope(
+      [...db.follows.values()]
+        .filter((f) => f.follower === Number(params.id))
+        .map((f) => publicUser(f.shop)),
+    ),
+  ),
 ];

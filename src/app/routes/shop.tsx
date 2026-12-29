@@ -1,0 +1,293 @@
+import { Star } from 'lucide-react';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
+
+import { Head } from '@/components/seo';
+import { Button } from '@/components/ui/button';
+import { QueryState } from '@/components/ui/query-state';
+import { paths } from '@/config/paths';
+import {
+  SearchSort,
+  useSearchProducts,
+} from '@/features/products/api/get-products';
+import { ProductCard } from '@/features/products/components/product-card';
+import {
+  useFollowSeller,
+  useFollowStatus,
+  useUnfollowSeller,
+} from '@/features/seller/api/ship-follow';
+import { useShop } from '@/features/shops/api/get-shop';
+import { BanButton } from '@/features/users/components/ban-button';
+import { useUser } from '@/lib/auth';
+import { Shop } from '@/types/api';
+
+const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
+  { value: 'newest', label: 'Newest' },
+  { value: 'rating', label: 'Top rated' },
+  { value: 'price_asc', label: 'Price: low to high' },
+  { value: 'price_desc', label: 'Price: high to low' },
+];
+
+const linkClass =
+  'inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent';
+
+const ShopActions = ({ shop }: { shop: Shop }) => {
+  const user = useUser().data;
+  const location = useLocation();
+  const isOwn = user?.id === shop.id;
+  const status = useFollowStatus({
+    sellerId: shop.id,
+    queryConfig: { enabled: !!user && !isOwn },
+  });
+  const follow = useFollowSeller();
+  const unfollow = useUnfollowSeller();
+
+  if (isOwn)
+    return (
+      <Link to={paths.app.sellerProducts.getHref()} className={linkClass}>
+        Manage products
+      </Link>
+    );
+  const isFollowing = !!status.data?.following;
+  return (
+    <>
+      {user ? (
+        <Button
+          variant={isFollowing ? 'outline' : 'default'}
+          disabled={!status.data}
+          isLoading={follow.isPending || unfollow.isPending}
+          onClick={() => (isFollowing ? unfollow : follow).mutate(shop.id)}
+        >
+          {isFollowing ? 'Unfollow' : 'Follow'}
+        </Button>
+      ) : (
+        <Link
+          to={paths.auth.login.getHref(location.pathname)}
+          className={linkClass}
+        >
+          Log in to follow
+        </Link>
+      )}
+      <Link to={paths.app.chat.getHref(shop.id)} className={linkClass}>
+        Chat
+      </Link>
+      {user?.is_admin && (
+        <BanButton
+          userId={shop.id}
+          name={`${shop.name} (@${shop.username})`}
+          label="Ban seller"
+        />
+      )}
+    </>
+  );
+};
+
+const ShopHeader = ({ shop }: { shop: Shop }) => (
+  <header className="rounded-lg border bg-card p-4 sm:p-6">
+    <div className="flex flex-wrap items-center gap-4">
+      {shop.avatar_url ? (
+        <img
+          src={shop.avatar_url}
+          alt=""
+          className="size-16 shrink-0 rounded-full object-cover"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="flex size-16 shrink-0 items-center justify-center rounded-full bg-primary text-2xl font-semibold text-primary-foreground"
+        >
+          {(shop.name || shop.username).charAt(0).toUpperCase()}
+        </span>
+      )}
+      <div className="min-w-0 flex-1 basis-48">
+        <h1 className="break-words text-2xl font-bold">
+          {shop.name || shop.username}
+        </h1>
+        <p className="break-words text-sm text-muted-foreground">
+          @{shop.username}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <ShopActions shop={shop} />
+      </div>
+    </div>
+    <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+      <div>
+        <dt className="text-muted-foreground">Rating</dt>
+        <dd className="flex items-center gap-1 font-medium">
+          {shop.review_count > 0 ? (
+            <>
+              <Star
+                className="size-4 fill-amber-400 text-amber-400"
+                aria-hidden="true"
+              />
+              {shop.average_rating.toFixed(1)} ({shop.review_count})
+            </>
+          ) : (
+            'No reviews yet'
+          )}
+        </dd>
+      </div>
+      <div>
+        <dt className="text-muted-foreground">Products</dt>
+        <dd className="font-medium">{shop.product_count}</dd>
+      </div>
+      <div>
+        <dt className="text-muted-foreground">Followers</dt>
+        <dd className="font-medium">{shop.follower_count}</dd>
+      </div>
+      {shop.joined_at && (
+        <div>
+          <dt className="text-muted-foreground">Joined</dt>
+          <dd className="font-medium">
+            {new Date(shop.joined_at).toLocaleDateString(undefined, {
+              month: 'long',
+              year: 'numeric',
+            })}
+          </dd>
+        </div>
+      )}
+    </dl>
+    {shop.bio && (
+      <p className="mt-4 whitespace-pre-line break-words text-sm">{shop.bio}</p>
+    )}
+  </header>
+);
+
+const ShopProducts = ({ shop }: { shop: Shop }) => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const q = searchParams.get('q') ?? '';
+  const sort =
+    SORT_OPTIONS.find((o) => o.value === searchParams.get('sort'))?.value ??
+    'newest';
+  const query = useSearchProducts({
+    params: { q: q || undefined, seller_id: shop.id, sort, limit: 24 },
+  });
+  // The reason the status is checked here is because the server also gives the owner and an admin the products that a buyer cannot see.
+  const items =
+    query.data?.pages
+      .flatMap((page) => page.items)
+      .filter((product) => product.status === 'active') ?? [];
+  const setParam = (key: string, value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setSearchParams(next, { replace: true });
+  };
+
+  return (
+    <section className="mt-6" aria-labelledby="shop-products">
+      <h2 id="shop-products" className="text-xl font-bold">
+        Products
+      </h2>
+      <div className="my-4 flex flex-wrap items-end justify-between gap-3">
+        <form
+          key={q}
+          className="flex w-full min-w-0 gap-2 sm:w-auto"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setParam(
+              'q',
+              String(new FormData(e.currentTarget).get('q') ?? '').trim(),
+            );
+          }}
+        >
+          <label className="sr-only" htmlFor="shop-search">
+            Search in this shop
+          </label>
+          <input
+            id="shop-search"
+            name="q"
+            defaultValue={q}
+            maxLength={255}
+            placeholder="Search in this shop…"
+            className="min-h-11 w-64 min-w-0 flex-1 rounded-md border px-3 text-sm sm:flex-none"
+          />
+          <Button type="submit" size="sm">
+            Search
+          </Button>
+        </form>
+        <label className="flex items-center gap-2 text-sm font-medium">
+          Sort
+          <select
+            value={sort}
+            onChange={(e) => setParam('sort', e.target.value)}
+            className="min-h-11 rounded-md border bg-card px-3 text-sm"
+          >
+            {SORT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <QueryState
+        isLoading={query.isLoading}
+        isError={query.isError && !query.data}
+        onRetry={() => query.refetch()}
+        loadingLabel="Loading products"
+        errorMessage="Could not load the products."
+      />
+      {query.data && items.length === 0 && !query.hasNextPage && (
+        <p className="rounded border bg-card p-8 text-center">
+          {q ? `No results for “${q}”.` : 'This shop has no products yet.'}
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        {items.map((product) => (
+          <ProductCard key={product.id} product={product} />
+        ))}
+      </div>
+      {query.hasNextPage && (
+        <div className="mt-6 text-center">
+          <Button
+            variant="outline"
+            isLoading={query.isFetchingNextPage}
+            onClick={() => query.fetchNextPage()}
+          >
+            Load more
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+};
+
+const ShopRoute = () => {
+  const query = useShop(Number(useParams().sellerId));
+  const shop = query.data;
+  const title = shop ? shop.name || shop.username : 'Shop';
+
+  return (
+    <main className="mx-auto max-w-7xl px-4 py-6">
+      <Head title={title} />
+      <Link
+        to={paths.products.getHref()}
+        className="mb-4 inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+      >
+        ← All products
+      </Link>
+      <QueryState
+        isLoading={query.isLoading}
+        isError={query.isError && !shop}
+        onRetry={() => query.refetch()}
+        loadingLabel="Loading shop"
+        errorMessage="Could not load this shop."
+      />
+      {shop?.banned && (
+        <div className="rounded border bg-card p-8 text-center">
+          <h1 className="text-2xl font-bold">{title}</h1>
+          <p className="mt-2">This shop is closed.</p>
+        </div>
+      )}
+      {shop && !shop.banned && (
+        <>
+          <ShopHeader shop={shop} />
+          <ShopProducts shop={shop} />
+        </>
+      )}
+    </main>
+  );
+};
+
+export default ShopRoute;

@@ -196,10 +196,9 @@ test('profile page shows user and sellers followed', async () => {
     url: '/app/profile',
   });
   expect((await screen.findAllByText(/rizky/i)).length).toBeGreaterThan(0);
-  expect(await screen.findByText(/Siti Rahma/)).toBeInTheDocument();
-  await userEvent.type(screen.getByPlaceholderText(/seller user id/i), '3');
-  await userEvent.click(screen.getByRole('button', { name: /^follow$/i }));
-  await screen.findByText(/Siti Rahma/);
+  expect(
+    await screen.findByRole('link', { name: /Siti Rahma/ }),
+  ).toHaveAttribute('href', '/shops/2');
 });
 
 test('profile rejects a non-image avatar file before upload', async () => {
