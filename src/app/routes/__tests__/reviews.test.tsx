@@ -214,6 +214,31 @@ test('a second try after a failed photo never deletes a kept photo', async () =>
   expect(db.reviews.get(5)!.photos!.map((p) => p.id)).toEqual([9, 22]);
 });
 
+test('a photo that is gone already is not deleted twice', async () => {
+  addReview(5, { user_id: 1, photos: [photo(8)] });
+  let deletes = 0;
+  server.use(
+    http.delete(apiUrl('/api/products/1/reviews/5/photos/8'), () => {
+      deletes += 1;
+      db.reviews.get(5)!.photos = [];
+      return errorEnvelope('the answer is lost', 500);
+    }),
+  );
+  await renderApp(<ProductDetailRoute />, product);
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Remove photo 1' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Save review' }));
+  await waitFor(() => expect(deletes).toBe(1));
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Save review' })).toBeEnabled(),
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Save review' }));
+  expect(
+    await screen.findByRole('button', { name: 'Edit' }),
+  ).toBeInTheDocument();
+  expect(deletes).toBe(1);
+});
+
 test('only a buyer who received the product gets the form', async () => {
   db.orders.clear();
   await renderApp(<ProductDetailRoute />, product);

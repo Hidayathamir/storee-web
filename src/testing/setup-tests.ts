@@ -44,6 +44,13 @@ beforeEach(() => {
   }));
 
   vi.stubGlobal('ResizeObserver', ResizeObserverMock);
+  // The reason the socket does nothing is because the mock API has none, and the pages must work without it.
+  vi.stubGlobal(
+    'WebSocket',
+    class {
+      close() {}
+    },
+  );
   // The reason confirm is stubbed true is because jsdom confirm returns false by default, which would block every delete click in tests.
   vi.stubGlobal('confirm', () => true);
 
