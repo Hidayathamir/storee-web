@@ -19,6 +19,7 @@ import {
 
 const suffix = makeSuffix();
 let token = '';
+let sellerToken = '';
 let productName = '';
 let variantId = 0;
 let orderId = 0;
@@ -31,12 +32,13 @@ test.beforeAll(async () => {
   username = user.username;
   token = user.token;
 
-  const category = await makeCategory(token, suffix);
-  const product = await makeProduct(token, suffix, category.id);
+  sellerToken = (await makeUser(`shop${suffix}`)).token;
+  const category = await makeCategory(sellerToken, suffix);
+  const product = await makeProduct(sellerToken, suffix, category.id);
   productName = product.name;
   variantId = product.variantId;
 
-  const voucher = await makeVoucher(token, suffix);
+  const voucher = await makeVoucher(sellerToken, suffix);
   voucherCode = voucher.code;
 
   const starts = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -50,7 +52,7 @@ test.beforeAll(async () => {
       ends_at: ends,
       variants: [{ variant_id: variantId, flash_price: 90000, flash_stock: 3 }],
     },
-    token,
+    sellerToken,
   );
 });
 
@@ -151,6 +153,14 @@ test('buyer buys with voucher and seller ships order', async ({ page }) => {
   await expect(page.getByText(/paid/i).first()).toBeVisible();
   expect(orderId).toBeGreaterThan(0);
 
+  await enterApp(page, sellerToken);
+  await page
+    .getByRole('link', { name: /seller orders/i })
+    .first()
+    .click();
+  await page
+    .getByRole('link', { name: new RegExp(`Order #${orderId}\\b`) })
+    .click();
   await page.getByRole('button', { name: /ship order/i }).click();
   await page.getByLabel(/courier/i).fill('JNE');
   await page.getByLabel(/tracking number/i).fill(`TRK-${suffix}`);

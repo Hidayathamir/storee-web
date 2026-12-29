@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  enterApp,
   makeCategory,
   makeProduct,
   makeSuffix,
@@ -17,9 +18,10 @@ test('buyer buys a product and seller sees variant manager', async ({
   const suffix = makeSuffix();
   const user = await makeUser(suffix);
   const token = user.token;
+  const seller = await makeUser(`shop${suffix}`);
 
-  const category = await makeCategory(token, suffix);
-  const product = await makeProduct(token, suffix, category.id);
+  const category = await makeCategory(seller.token, suffix);
+  const product = await makeProduct(seller.token, suffix, category.id);
 
   await seedAuthCookies(page, token);
   await page.goto('/');
@@ -81,6 +83,7 @@ test('buyer buys a product and seller sees variant manager', async ({
   await expect(page.getByText(/^paid$/i).first()).toBeVisible();
   await expect(page).toHaveURL(/\/app\/orders\/\d+$/);
 
+  await enterApp(page, seller.token);
   await page
     .getByRole('link', { name: /seller products/i })
     .first()

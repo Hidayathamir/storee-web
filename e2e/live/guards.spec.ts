@@ -48,8 +48,9 @@ test('buyer blocked from seller routes', async ({ page }) => {
 test('other user cannot open my order', async ({ page }) => {
   const suffix = makeSuffix();
   const owner = await makeUser(suffix);
-  const category = await makeCategory(owner.token, suffix);
-  const product = await makeProduct(owner.token, suffix, category.id);
+  const seller = await makeUser(`shop${suffix}`);
+  const category = await makeCategory(seller.token, suffix);
+  const product = await makeProduct(seller.token, suffix, category.id);
   const address = await makeAddress(owner.token);
   await api(
     'POST',
