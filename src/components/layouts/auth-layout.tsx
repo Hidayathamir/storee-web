@@ -12,9 +12,15 @@ import { safeRedirect } from '@/utils/safe-redirect';
 type LayoutProps = {
   children: React.ReactNode;
   title: string;
+  // The reason a page can stay open for a signed-in user is because an emailed link must work on every device.
+  guestsOnly?: boolean;
 };
 
-export const AuthLayout = ({ children, title }: LayoutProps) => {
+export const AuthLayout = ({
+  children,
+  title,
+  guestsOnly = true,
+}: LayoutProps) => {
   const user = useUser();
   const [searchParams] = useSearchParams();
   const redirectTo = searchParams.get('redirectTo');
@@ -22,12 +28,12 @@ export const AuthLayout = ({ children, title }: LayoutProps) => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (user.data) {
+    if (guestsOnly && user.data) {
       navigate(safeRedirect(redirectTo, paths.app.dashboard.getHref()), {
         replace: true,
       });
     }
-  }, [user.data, navigate, redirectTo]);
+  }, [guestsOnly, user.data, navigate, redirectTo]);
 
   return (
     <>

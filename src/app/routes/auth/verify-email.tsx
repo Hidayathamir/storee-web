@@ -35,7 +35,7 @@ const VerifyEmailRoute = () => {
   }, [token]);
 
   return (
-    <AuthLayout title="Verify email">
+    <AuthLayout title="Verify email" guestsOnly={false}>
       {state === 'loading' && (
         <p className="text-sm" role="status">
           Verifying…

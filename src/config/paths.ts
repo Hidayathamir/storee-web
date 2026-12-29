@@ -19,6 +19,14 @@ export const paths = {
       path: '/auth/verify-email',
       getHref: () => '/auth/verify-email',
     },
+    forgotPassword: {
+      path: '/auth/forgot-password',
+      getHref: () => '/auth/forgot-password',
+    },
+    resetPassword: {
+      path: '/auth/reset-password',
+      getHref: () => '/auth/reset-password',
+    },
   },
 
   products: {

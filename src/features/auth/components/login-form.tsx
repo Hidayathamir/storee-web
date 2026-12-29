@@ -50,8 +50,14 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
           </>
         )}
       </Form>
-      <div className="mt-2 flex items-center justify-end">
-        <div className="text-sm">
+      <div className="mt-2">
+        <div className="flex items-center justify-between text-sm">
+          <Link
+            to={paths.auth.forgotPassword.getHref()}
+            className="inline-flex min-h-11 items-center font-medium text-primary hover:text-primary"
+          >
+            Forgot password?
+          </Link>
           <Link
             to={paths.auth.register.getHref(redirectTo)}
             className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-primary hover:text-primary"

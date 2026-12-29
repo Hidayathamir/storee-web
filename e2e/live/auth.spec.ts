@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import { loginUI, makeSuffix, makeUser, PASSWORD } from './helpers';
+import {
+  loginUI,
+  makeSuffix,
+  makeUser,
+  PASSWORD,
+  resetLink,
+  openEmailLink,
+} from './helpers';
 
 // The reason this spec drives auth through the real UI is because it verifies user-visible login, register, session, and logout behaviour against the live backend (npm run test:e2e:live).
 
@@ -89,4 +96,35 @@ test('session persists after reload; logout returns to login', async ({
       (await page.context().cookies()).some((c) => c.name === 'access_token'),
     )
     .toBe(false);
+});
+
+test('a forgotten password can be changed with the emailed link', async ({
+  page,
+}) => {
+  const user = await makeUser(makeSuffix());
+  const newPassword = 'Another-Password-123';
+  await page.goto('/');
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: /^log in$/i })
+    .click();
+  await page.getByRole('link', { name: 'Forgot password?' }).click();
+  await page.getByLabel(/email address/i).fill(user.email);
+  await page.getByRole('button', { name: 'Send the link' }).click();
+  await expect(page.getByRole('status')).toContainText(user.email);
+
+  const link = await resetLink(user.email);
+  const save = async () => {
+    await openEmailLink(page, link);
+    await page.getByLabel('New password', { exact: true }).fill(newPassword);
+    await page.getByLabel('Repeat the new password').fill(newPassword);
+    await page.getByRole('button', { name: 'Save password' }).click();
+  };
+  await save();
+  await expect(page).toHaveURL(/\/auth\/login/);
+  await loginUI(page, { username: user.username, password: newPassword });
+  await expect(page).toHaveURL(/\/app/);
+
+  await save();
+  await expect(page.getByText(/expired or was used/)).toBeVisible();
 });
