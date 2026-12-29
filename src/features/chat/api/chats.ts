@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-query';
 
 import { env } from '@/config/env';
-import { api, apiGet, apiPost, apiPut } from '@/lib/api-client';
+import { api, apiDelete, apiGet, apiPost, apiPut } from '@/lib/api-client';
 import { Chat, ChatThread, ConversationPage } from '@/types/api';
 
 // The reason polling slows down after an error is because every failed request shows an error message to the user.
@@ -117,5 +117,24 @@ export function useMarkChatRead() {
       queryClient.invalidateQueries({ queryKey: ['chats', 'list'] });
       queryClient.invalidateQueries({ queryKey: ['chats', 'unread'] });
     },
+  });
+}
+
+export const blockChat = ({
+  peerId,
+  blocked,
+}: {
+  peerId: number;
+  blocked: boolean;
+}) =>
+  blocked
+    ? apiPut<boolean>(`/api/chats/${peerId}/block`)
+    : apiDelete<boolean>(`/api/chats/${peerId}/block`);
+export function useBlockChat() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: blockChat,
+    onSuccess: (_, { peerId }) =>
+      queryClient.invalidateQueries({ queryKey: ['chats', 'thread', peerId] }),
   });
 }

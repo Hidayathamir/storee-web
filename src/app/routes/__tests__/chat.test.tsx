@@ -4,6 +4,8 @@ import { useLocation } from 'react-router';
 
 import ChatThreadRoute from '@/app/routes/app/account/chat-thread';
 import ChatsRoute from '@/app/routes/app/account/chats';
+import AdminChatReportRoute from '@/app/routes/app/admin/chat-report';
+import AdminChatReportsRoute from '@/app/routes/app/admin/chat-reports';
 import OrderDetailRoute from '@/app/routes/app/store/order-detail';
 import ProductDetailRoute from '@/app/routes/product-detail';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
@@ -390,4 +392,107 @@ test('the list says that the last message is a photo', async () => {
   expect(
     await screen.findByRole('link', { name: /toko dua/i }),
   ).toHaveTextContent('Photo');
+});
+
+test('a blocked user gets no message form until you unblock', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+  await renderApp(<ChatThreadRoute />, thread);
+  await userEvent.click(await screen.findByRole('button', { name: 'Block' }));
+  expect(db.chatBlocks.size).toBe(0);
+
+  confirm.mockReturnValueOnce(true);
+  await userEvent.click(screen.getByRole('button', { name: 'Block' }));
+  expect(await screen.findByText(/you blocked toko dua/i)).toBeInTheDocument();
+  expect(screen.queryByLabelText('Message')).not.toBeInTheDocument();
+  expect([...db.chatBlocks.keys()]).toEqual(['1:2']);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Unblock' }));
+  expect(await screen.findByLabelText('Message')).toBeInTheDocument();
+  expect(db.chatBlocks.size).toBe(0);
+  expect(confirm).toHaveBeenCalledTimes(2);
+  confirm.mockRestore();
+});
+
+test('a user reports a chat once', async () => {
+  say(1, 2, 1, 'Send me your password');
+  await renderApp(<ChatThreadRoute />, thread);
+  await userEvent.click(await screen.findByRole('button', { name: 'Report' }));
+  const send = () =>
+    userEvent.click(screen.getByRole('button', { name: 'Send report' }));
+  await send();
+  expect(await screen.findByText('Required')).toBeInTheDocument();
+  expect(db.chatReports.size).toBe(0);
+
+  await userEvent.selectOptions(screen.getByLabelText('Reason'), 'fraud');
+  await userEvent.type(screen.getByLabelText(/what happened/i), 'Not a shop');
+  await send();
+  expect(await screen.findByText('Report sent')).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect([...db.chatReports.values()]).toMatchObject([
+    { reporter_id: 1, reported_id: 2, reason: 'fraud', note: 'Not a shop' },
+  ]);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Report' }));
+  await userEvent.selectOptions(screen.getByLabelText('Reason'), 'spam');
+  await send();
+  expect(
+    await screen.findByText('you reported this user already'),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+describe('admin', () => {
+  beforeEach(() => {
+    db.users.set(1, { ...db.users.get(1)!, is_admin: true });
+    db.users.set(3, {
+      ...db.users.get(2)!,
+      id: 3,
+      name: 'Budi',
+      username: 'budi',
+    });
+    say(1, 3, 2, 'Hello');
+    say(2, 2, 3, '');
+    db.chats.get(2)!.has_photo = true;
+    say(3, 2, 3, 'Written after the report');
+    db.chatReports.set(5, {
+      id: 5,
+      reporter_id: 3,
+      reported_id: 2,
+      last_chat_id: 2,
+      reason: 'abuse',
+      note: 'Rude photo',
+      resolved_at: null,
+      created_at: '2026-01-02T00:00:00Z',
+    });
+  });
+
+  test('the list shows open and resolved reports', async () => {
+    await renderApp(<AdminChatReportsRoute />);
+    const link = await screen.findByRole('link', { name: /toko dua/i });
+    expect(link).toHaveTextContent('Insults or threats: Toko Dua (@toko)');
+    expect(link).toHaveTextContent('Reported by Budi (@budi)');
+    expect(link).toHaveAttribute('href', '/app/admin/chat-reports/5');
+    await userEvent.click(screen.getByRole('button', { name: 'Resolved' }));
+    expect(await screen.findByText('No resolved reports')).toBeInTheDocument();
+  });
+
+  test('a report shows its messages, and the admin resolves it', async () => {
+    await renderApp(<AdminChatReportRoute />, {
+      path: '/app/admin/chat-reports/:reportId',
+      url: '/app/admin/chat-reports/5',
+    });
+    const messages = await screen.findByRole('region', {
+      name: 'Reported messages',
+    });
+    expect(messages).toHaveTextContent('Budi: Hello');
+    expect(messages).not.toHaveTextContent('after the report');
+    expect(
+      within(messages).getByRole('img', { name: 'Sent by Toko Dua' }),
+    ).toHaveAttribute('src', apiUrl('/api/chats/_reports/5/photos/2'));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Mark as resolved' }),
+    );
+    expect(await screen.findByText(/resolved on/i)).toBeInTheDocument();
+    expect(db.chatReports.get(5)!.resolved_at).not.toBeNull();
+  });
 });

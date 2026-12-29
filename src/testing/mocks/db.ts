@@ -3,6 +3,7 @@ import type {
   Address,
   CartItem,
   Chat,
+  ChatReport,
   Category,
   FlashSale,
   Notification,
@@ -26,6 +27,11 @@ export type StoredChat = Chat & {
   client_message_id: string;
   photo?: ArrayBuffer;
 };
+export type StoredChatReport = Omit<ChatReport, 'reporter' | 'reported'> & {
+  reporter_id: number;
+  reported_id: number;
+  last_chat_id: number;
+};
 export type StoredOrder = Order & { user_id: number };
 
 // The reason these maps use numeric ids is because the real API returns numeric ids, so fixtures and created entities stay type-compatible.
@@ -45,6 +51,8 @@ export const db = {
   wishlist: new Map<number, WishlistItem>(),
   notifications: new Map<number, Notification>(),
   chats: new Map<number, StoredChat>(),
+  chatBlocks: new Map<string, true>(),
+  chatReports: new Map<number, StoredChatReport>(),
 };
 
 const counters = new Map<string, number>();

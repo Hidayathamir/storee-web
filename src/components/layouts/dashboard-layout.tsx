@@ -7,6 +7,7 @@ import {
   MessageCircle,
   Package,
   ClipboardList,
+  Flag,
   PanelLeft,
   ShoppingCart,
   User2,
@@ -185,6 +186,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           name: 'All orders',
           to: paths.app.adminOrders.getHref(),
           icon: ClipboardList,
+        },
+        {
+          name: 'Chat reports',
+          to: paths.app.adminChatReports.getHref(),
+          icon: Flag,
         },
         {
           name: 'Categories',

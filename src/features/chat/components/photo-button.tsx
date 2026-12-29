@@ -105,7 +105,8 @@ export const PhotoButton = ({ peerId }: { peerId: number }) => {
           <DialogHeader>
             <DialogTitle>Send this photo?</DialogTitle>
             <DialogDescription>
-              Only you and the other person can see it.
+              Only you and the other person can see it, and an admin after a
+              report.
             </DialogDescription>
           </DialogHeader>
           <img

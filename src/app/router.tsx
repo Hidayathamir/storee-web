@@ -133,6 +133,18 @@ export const createAppRouter = (queryClient: QueryClient) =>
             import('./routes/app/admin/orders').then(convert(queryClient)),
         },
         {
+          path: paths.app.adminChatReports.path,
+          lazy: () =>
+            import('./routes/app/admin/chat-reports').then(
+              convert(queryClient),
+            ),
+        },
+        {
+          path: paths.app.adminChatReport.path,
+          lazy: () =>
+            import('./routes/app/admin/chat-report').then(convert(queryClient)),
+        },
+        {
           path: paths.app.sellerCategories.path,
           lazy: () =>
             import('./routes/app/seller/categories').then(convert(queryClient)),

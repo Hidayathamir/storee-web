@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import {
   E2E_MODE,
+  adminToken,
   api,
   enterApp,
   makeCategory,
@@ -205,4 +206,56 @@ test('a buyer sends a photo without its hidden data', async ({ browser }) => {
     const guest = await (await browser.newContext()).request.get(url);
     expect(guest.status()).toBe(401);
   }
+});
+
+test('a buyer reports and blocks a shop, and an admin reads the report', async ({
+  browser,
+}) => {
+  const sfx = makeSuffix();
+  const seller = await makeUser(`s${sfx}`);
+  const buyer = await makeUser(`b${sfx}`);
+  const category = await makeCategory(seller.token, sfx);
+  const product = await makeProduct(seller.token, sfx, category.id);
+  const shopId = (await sellerOf(product.id)).id;
+  const write = (token: string, to: number, content: string) =>
+    api<{ sender_id: number }>(
+      'POST',
+      '/api/chats',
+      { recipient_id: to, content, client_message_id: content },
+      token,
+    );
+  const { sender_id: buyerId } = await write(buyer.token, shopId, 'Hello shop');
+  await write(seller.token, buyerId, 'Pay me outside the store');
+
+  const page = await (await browser.newContext()).newPage();
+  page.on('dialog', (dialog) => dialog.accept());
+  await enterApp(page, buyer.token);
+  await page.getByRole('link', { name: 'Chat 1', exact: true }).click();
+  await page.getByRole('link', { name: /pay me outside/i }).click();
+  await page.getByRole('button', { name: 'Report' }).click();
+  await page.getByLabel('Reason').selectOption('fraud');
+  await page.getByLabel(/what happened/i).fill(`Note ${sfx}`);
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await expect(page.getByText('Report sent')).toBeVisible();
+  await page.getByRole('button', { name: 'Block', exact: true }).click();
+  await expect(page.getByText(/you blocked/i)).toBeVisible();
+  await expect(page.getByRole('log')).toContainText('Pay me outside');
+  await expect(write(seller.token, buyerId, 'Answer me')).rejects.toThrow();
+
+  const adminPage = await (await browser.newContext()).newPage();
+  await enterApp(adminPage, await adminToken());
+  await adminPage.getByRole('link', { name: 'Chat reports' }).first().click();
+  await adminPage.getByRole('link', { name: `Note ${sfx}` }).click();
+  const messages = adminPage.getByRole('region', { name: 'Reported messages' });
+  await expect(messages).toContainText('Hello shop');
+  await expect(messages).toContainText('Pay me outside the store');
+  await adminPage.getByRole('button', { name: 'Mark as resolved' }).click();
+  await expect(adminPage.getByText(/resolved on/i)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Unblock' }).click();
+  await expect(page.getByLabel('Message', { exact: true })).toBeVisible();
+  await write(seller.token, buyerId, 'Sorry');
+  await expect(page.getByRole('log')).toContainText('Sorry', {
+    timeout: 15_000,
+  });
 });

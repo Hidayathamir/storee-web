@@ -8,23 +8,26 @@ import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
   chatPhotoUrl,
+  useBlockChat,
   useMarkChatRead,
   useThread,
 } from '@/features/chat/api/chats';
+import { MessageBubble } from '@/features/chat/components/message-bubble';
 import { MessageForm } from '@/features/chat/components/message-form';
 import { peerName } from '@/features/chat/components/peer-avatar';
-import { ProductCard } from '@/features/chat/components/product-card';
+import { ReportButton } from '@/features/chat/components/report-button';
 import { useProduct } from '@/features/products/api/get-products';
-import { cn } from '@/utils/cn';
 
 const Thread = ({ peerId }: { peerId: number }) => {
   const query = useThread(peerId);
   const { mutate: markRead } = useMarkChatRead();
+  const block = useBlockChat();
   const [searchParams, setSearchParams] = useSearchParams();
   const askedQuery = useProduct({ id: Number(searchParams.get('product')) });
   const asked = askedQuery.data;
   const listRef = useRef<HTMLDivElement>(null);
   const peer = query.data?.pages[0]?.peer;
+  const isBlocked = query.data?.pages[0]?.blocked ?? false;
   const newestFirst = query.data?.pages.flatMap((page) => page.items) ?? [];
   const newestId = newestFirst[0]?.id;
   const unreadId = newestFirst.find(
@@ -72,12 +75,35 @@ const Thread = ({ peerId }: { peerId: number }) => {
   return (
     <ContentLayout title={title}>
       <Head title={title} />
-      <Link
-        to={paths.app.chats.getHref()}
-        className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
-      >
-        ← All chats
-      </Link>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <Link
+          to={paths.app.chats.getHref()}
+          className="mr-auto inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+        >
+          ← All chats
+        </Link>
+        {peer && (
+          <>
+            <ReportButton peerId={peerId} name={title} />
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={block.isPending}
+              onClick={() => {
+                if (
+                  isBlocked ||
+                  window.confirm(
+                    `Block ${title}? You will not be able to send messages to each other. Orders still work.`,
+                  )
+                )
+                  block.mutate({ peerId, blocked: !isBlocked });
+              }}
+            >
+              {isBlocked ? 'Unblock' : 'Block'}
+            </Button>
+          </>
+        )}
+      </div>
       <QueryState
         isLoading={query.isLoading}
         isError={query.isError && !query.data}
@@ -114,53 +140,28 @@ const Thread = ({ peerId }: { peerId: number }) => {
             {[...newestFirst].reverse().map((chat) => {
               const mine = chat.sender_id !== peerId;
               return (
-                <div
+                <MessageBubble
                   key={chat.id}
-                  className={cn(
-                    'w-fit max-w-[80%] space-y-1 rounded-lg px-3 py-2 text-sm',
-                    mine
-                      ? 'ml-auto bg-primary text-primary-foreground'
-                      : 'bg-muted text-foreground',
-                  )}
-                >
-                  {chat.product && <ProductCard product={chat.product} />}
-                  {chat.product_id && !chat.product && (
-                    <p className="italic opacity-70">
-                      This product is not for sale any more.
-                    </p>
-                  )}
-                  <p className="whitespace-pre-wrap break-words">
-                    <span className="sr-only">{mine ? 'You' : title}: </span>
-                    {chat.content}
-                  </p>
-                  {chat.has_photo && (
-                    <a
-                      href={chatPhotoUrl(chat.id)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block"
-                    >
-                      <img
-                        src={chatPhotoUrl(chat.id)}
-                        alt={`Sent by ${mine ? 'you' : title}`}
-                        className="size-48 rounded object-cover"
-                      />
-                    </a>
-                  )}
-                  <p className="text-right text-xs opacity-70">
-                    {new Date(chat.created_at).toLocaleString()}
-                    {mine && chat.read_at && ' · Read'}
-                  </p>
-                </div>
+                  chat={chat}
+                  isMine={mine}
+                  author={mine ? 'You' : title}
+                  photoUrl={chatPhotoUrl(chat.id)}
+                />
               );
             })}
           </div>
-          <MessageForm
-            peerId={peerId}
-            product={product}
-            isProductLoading={askedQuery.isLoading}
-            onProductDone={() => setSearchParams({}, { replace: true })}
-          />
+          {isBlocked ? (
+            <p className="border-t p-4 text-center text-sm text-muted-foreground">
+              You blocked {title}. Unblock to send messages.
+            </p>
+          ) : (
+            <MessageForm
+              peerId={peerId}
+              product={product}
+              isProductLoading={askedQuery.isLoading}
+              onProductDone={() => setSearchParams({}, { replace: true })}
+            />
+          )}
         </div>
       )}
     </ContentLayout>
