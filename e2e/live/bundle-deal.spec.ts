@@ -25,7 +25,9 @@ test('a seller makes a bundle deal and a buyer gets the discount', async ({
   await makeAddress(buyer.token);
   const category = await makeCategory(seller.token, sfx);
   const product = await makeProduct(seller.token, sfx, category.id);
-  const other = await makeProduct(seller.token, `${sfx}o`, category.id);
+  const other = await makeProduct(seller.token, `${sfx}o`, category.id, {
+    name: `Gadget ${sfx}`,
+  });
 
   const shop = await (await browser.newContext()).newPage();
   shop.on('dialog', (dialog) => void dialog.accept());
@@ -51,7 +53,9 @@ test('a seller makes a bundle deal and a buyer gets the discount', async ({
   await enterApp(page, buyer.token);
   await page.goto('/');
   await searchAndOpen(page, product.name);
-  await expect(page.getByText('Buy 2 or more, get 10% off')).toBeVisible();
+  await expect(
+    page.getByText('Buy 2 or more, get 10% off', { exact: true }),
+  ).toBeVisible();
   await page.getByLabel('Qty').fill('5');
   await page
     .getByRole('region', { name: /more from this deal/i })
