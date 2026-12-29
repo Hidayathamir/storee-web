@@ -192,6 +192,23 @@ export const authHandlers = [
     return envelope(publicUser(user));
   }),
 
+  http.post(apiUrl('/api/users/_forgot_password'), () => envelope('ok')),
+  // The reason the mock token holds the old password is because a link must end when the password changes, as in the real API.
+  http.post(apiUrl('/api/users/_reset_password'), async ({ request }) => {
+    const { token, password } = (await request.json()) as {
+      token: string;
+      password: string;
+    };
+    const [email, oldPassword] = token.split('~');
+    const user = [...db.users.values()].find(
+      (u) => u.email === email && u.password === oldPassword,
+    );
+    if (!user)
+      return errorEnvelope('this link is expired or was used already', 400);
+    user.password = password;
+    return envelope('ok');
+  }),
+
   http.get(apiUrl('/api/users/_verify_email'), () => {
     return envelope('verified');
   }),

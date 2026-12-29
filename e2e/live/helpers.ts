@@ -327,3 +327,30 @@ export async function loginUI(
     page.getByRole('link', { name: /notifications/i }).first(),
   ).toBeVisible();
 }
+
+// resetLink returns the page address in the password reset email. The mock API sends no email.
+export const resetLink = async (email: string): Promise<string> => {
+  if (E2E_MODE === 'mock')
+    return `/auth/reset-password#token=${email}~${PASSWORD}`;
+  const mailpit = process.env.E2E_MAILPIT_URL ?? 'http://localhost:28025';
+  for (let i = 0; i < 60; i++) {
+    const list = await fetch(
+      `${mailpit}/api/v1/search?query=${encodeURIComponent(`to:"${email}" subject:"Reset your password"`)}`,
+    ).then((res) => res.json());
+    if (list.messages?.length) {
+      const mail = await fetch(
+        `${mailpit}/api/v1/message/${list.messages[0].ID}`,
+      ).then((res) => res.json());
+      const match = /\/auth\/reset-password#token=\S+/.exec(mail.Text);
+      if (match) return match[0];
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`no password reset email for ${email}`);
+};
+
+// openEmailLink leaves the page first, as a link in an email does.
+export const openEmailLink = async (page: Page, link: string) => {
+  await page.goto('about:blank');
+  await page.goto(link);
+};
