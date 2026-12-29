@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import {
+  adminToken,
   api,
   enterApp,
   makeAddress,
@@ -162,4 +163,26 @@ test('buyer chooses a courier and pays its price', async ({ page }) => {
     timeout: 15_000,
   });
   await expect(page.getByText(/rp\s?109\.000/i).first()).toBeVisible();
+});
+
+test('a free shipping code combines with a voucher', async ({ page }) => {
+  const free = await makeVoucher(await adminToken(), `${suffix}free`, {
+    discount_type: 'shipping',
+    discount_value: 5000,
+  });
+  const voucher = await makeVoucher(sellerToken, `${suffix}both`);
+  const buyerToken = await seedBuyer(true);
+  await openCheckout(page, buyerToken);
+  await page.getByLabel(/voucher code/i).fill(free.code);
+  await expect(page.getByText(/this voucher cannot be used/i)).toBeVisible();
+  await page.getByLabel(/voucher code/i).fill(voucher.code);
+  await page.getByLabel(/free shipping code/i).fill(free.code);
+  await expect(
+    page.getByText(/voucher applied — you save rp\s?10\.000/i),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/free shipping applied — you save rp\s?5\.000/i),
+  ).toBeVisible();
+  await placeOrder(page);
+  await expect(page.getByText(/-rp\s?5\.000/i)).toBeVisible();
 });

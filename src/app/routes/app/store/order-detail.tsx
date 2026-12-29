@@ -302,6 +302,12 @@ const OrderDetailRoute = () => {
               </span>
               <span>{formatPrice(order.shipping_cost)}</span>
             </p>
+            {order.shipping_discount > 0 && (
+              <p className="flex justify-between">
+                <span>Free shipping</span>
+                <span>-{formatPrice(order.shipping_discount)}</span>
+              </p>
+            )}
             <p className="flex justify-between font-semibold">
               <span>Total</span>
               <span>{formatPrice(order.total)}</span>

@@ -78,6 +78,7 @@ export function useOrder({
 export const createOrder = (body: {
   address_id: number;
   voucher_code?: string;
+  shipping_voucher_code?: string;
   shipping?: ShippingChoice[];
 }) => apiPost<Checkout>('/api/orders', body);
 export function useCreateOrder({

@@ -53,6 +53,7 @@ export const resetPromo = () => {
 export function validateVoucherCode(
   code: string,
   subtotal: number,
+  shipping = false,
 ):
   | { ok: true; discount_amount: number; voucher: Voucher }
   | { ok: false; message: string } {
@@ -60,6 +61,11 @@ export function validateVoucherCode(
     (v) => v.code.toUpperCase() === code.trim().toUpperCase(),
   );
   if (!voucher) return { ok: false, message: 'voucher not found' };
+  if ((voucher.discount_type === 'shipping') !== shipping)
+    return {
+      ok: false,
+      message: `this is ${shipping ? 'not ' : ''}a free shipping voucher`,
+    };
   if (
     voucher.expires_at &&
     new Date(voucher.expires_at).getTime() < Date.now()
@@ -201,10 +207,16 @@ export const promoHandlers = [
   }),
   http.post(apiUrl('/api/vouchers'), async ({ request }) => {
     const body = (await request.json()) as Record<string, unknown>;
+    const owner = findUserByRequest(request);
+    if (body.discount_type === 'shipping' && !owner?.is_admin)
+      return errorEnvelope(
+        'only an admin can make a free shipping voucher',
+        403,
+      );
     const stamp = new Date().toISOString();
     const voucher: Voucher = {
       id: nextId('vouchers'),
-      seller_id: findUserByRequest(request)?.id ?? null,
+      seller_id: owner && !owner.is_admin ? owner.id : null,
       per_user_limit: Number(body.per_user_limit ?? 1),
       code: String(body.code ?? ''),
       discount_type: String(body.discount_type ?? 'percent'),

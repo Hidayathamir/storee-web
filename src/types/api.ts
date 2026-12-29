@@ -159,6 +159,7 @@ export type CartPreview = {
   subtotal: number;
   discount_amount: number;
   shipping_cost: number;
+  shipping_discount: number;
   shipping: ShippingQuote[];
   total: number;
 };
@@ -235,8 +236,10 @@ export type Checkout = {
   subtotal: number;
   discount_amount: number;
   shipping_cost: number;
+  shipping_discount: number;
   total: number;
   voucher_code: string;
+  shipping_voucher_code: string;
   expires_at: string;
   orders: Order[];
 };
@@ -310,9 +313,11 @@ export type Order = {
   subtotal: number;
   voucher_id: number | null;
   voucher_code: string;
+  shipping_voucher_code: string;
   discount_amount: number;
   seller_amount: number;
   shipping_cost: number;
+  shipping_discount: number;
   // The reason the courier can be empty is because orders from before shipping costs have none.
   shipping_courier: string;
   shipping_service: string;
@@ -540,7 +545,7 @@ export type Voucher = {
   // The reason 0 is possible is because vouchers from before this limit allow any number of uses.
   per_user_limit: number;
   code: string;
-  discount_type: 'amount' | 'percent' | string;
+  discount_type: 'amount' | 'percent' | 'shipping' | string;
   discount_value: number;
   min_spend: number;
   usage_limit: number;
@@ -551,7 +556,7 @@ export type Voucher = {
 };
 export type CreateVoucherRequest = {
   code: string;
-  discount_type: 'amount' | 'percent';
+  discount_type: 'amount' | 'percent' | 'shipping';
   discount_value: number;
   expires_at: string;
   min_spend?: number;
