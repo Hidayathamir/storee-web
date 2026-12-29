@@ -123,10 +123,11 @@ test('a guest logs in and then asks about the product', async ({ page }) => {
   ).toBeVisible();
   // The reason only the real backend runs this step is because the mock server remembers old cookies, so a session never ends there.
   if (E2E_MODE === 'live') {
-    await page.context().clearCookies();
+    // The reason the wait is long is because the server checks an open connection every 30 seconds, and only then does the page notice the ended login.
+    await api('POST', '/api/users/_logout', {}, buyer.token);
     await expect(page).toHaveURL(
       `/auth/login?redirectTo=${encodeURIComponent(`/app/chats/${(await sellerOf(product.id)).id}?product=${product.id}`)}`,
-      { timeout: 15_000 },
+      { timeout: 45_000 },
     );
     await page.getByLabel('Username').fill(buyer.username);
     await page.getByLabel('Password').fill(buyer.password);
