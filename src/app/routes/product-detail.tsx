@@ -13,6 +13,8 @@ import {
 import { useProduct } from '@/features/products/api/get-products';
 import { ProductReviews } from '@/features/products/components/product-reviews';
 import { ProductRow } from '@/features/products/components/product-row';
+import { RemoveProductButton } from '@/features/products/components/remove-product-button';
+import { ReportProductButton } from '@/features/products/components/report-product-button';
 import { BanButton } from '@/features/users/components/ban-button';
 import {
   useAddToWishlist,
@@ -170,6 +172,11 @@ const ProductDetailRoute = () => {
               {product.sold_count > 0 && ` · ${formatSold(product.sold_count)}`}
             </p>
           )}
+          {product.status === 'removed' && (
+            <p className="rounded border border-destructive p-3 text-sm">
+              An admin removed this product. Reason: {product.removed_reason}
+            </p>
+          )}
           <p className="whitespace-pre-line text-sm text-muted-foreground">
             {product.description}
           </p>
@@ -322,6 +329,23 @@ const ProductDetailRoute = () => {
                   userId={product.seller.id}
                   name={`${product.seller.name} (@${product.seller.username})`}
                   label="Ban seller"
+                />
+              )}
+            {user?.is_admin &&
+              ['active', 'removed'].includes(product.status) && (
+                <RemoveProductButton
+                  productId={product.id}
+                  name={product.name}
+                  status={product.status}
+                />
+              )}
+            {loggedIn &&
+              !isOwn &&
+              !user?.is_admin &&
+              product.status === 'active' && (
+                <ReportProductButton
+                  productId={product.id}
+                  name={product.name}
                 />
               )}
             {loggedIn && (

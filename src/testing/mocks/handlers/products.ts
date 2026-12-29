@@ -299,8 +299,8 @@ export const productHandlers = [
   http.get(apiUrl('/api/products/:id'), ({ request, params }) => {
     const product = db.products.get(Number(params.id));
     const isHidden =
-      product?.status === 'banned' &&
-      !showsDrafts(request, String(product.seller_id));
+      ['banned', 'removed'].includes(product?.status ?? '') &&
+      !showsDrafts(request, String(product?.seller_id));
     if (!product || isHidden) {
       return HttpResponse.json(
         {

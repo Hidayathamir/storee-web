@@ -86,10 +86,10 @@ const NotificationsRoute = () => {
               )}
               {!!n.product_id && (
                 <Link
-                  to={`${paths.product.getHref(n.product_id)}#reviews`}
+                  to={`${paths.product.getHref(n.product_id)}${n.type === 'review_replied' ? '#reviews' : ''}`}
                   className="inline-flex min-h-11 shrink-0 items-center text-primary hover:underline"
                 >
-                  View reply
+                  {n.type === 'review_replied' ? 'View reply' : 'View product'}
                 </Link>
               )}
             </div>

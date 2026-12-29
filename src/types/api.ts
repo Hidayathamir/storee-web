@@ -109,6 +109,7 @@ export type Product = {
   average_rating: number;
   review_count: number;
   sold_count: number;
+  removed_reason?: string;
   images: string[];
   variants: ProductVariant[];
   created_at: string;
@@ -583,4 +584,18 @@ export type SellerFollow = {
   follower_id?: number;
   seller_id?: number;
   [key: string]: unknown;
+};
+
+export type ProductReport = {
+  id: number;
+  product_id: number;
+  product_name: string;
+  product_image_url: string;
+  product_status: string;
+  seller: SellerSummary | null;
+  reporter: SellerSummary;
+  reason: string;
+  note: string;
+  resolved_at: string | null;
+  created_at: string;
 };
