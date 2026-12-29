@@ -61,6 +61,7 @@ export function useFollowSeller({
     onSuccess: (_d, sellerId) => {
       qc.invalidateQueries({ queryKey: ['seller-follow-status', sellerId] });
       qc.invalidateQueries({ queryKey: ['seller-followers', sellerId] });
+      qc.invalidateQueries({ queryKey: ['shop', sellerId] });
       qc.invalidateQueries({ queryKey: ['seller-following'] });
     },
     ...mutationConfig,
@@ -84,6 +85,7 @@ export function useUnfollowSeller({
     onSuccess: (_d, sellerId) => {
       qc.invalidateQueries({ queryKey: ['seller-follow-status', sellerId] });
       qc.invalidateQueries({ queryKey: ['seller-followers', sellerId] });
+      qc.invalidateQueries({ queryKey: ['shop', sellerId] });
       qc.invalidateQueries({ queryKey: ['seller-following'] });
     },
     ...mutationConfig,

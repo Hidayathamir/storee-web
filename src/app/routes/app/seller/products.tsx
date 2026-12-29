@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
@@ -6,6 +7,7 @@ import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { Form, Input, Select, Textarea } from '@/components/ui/form';
 import { QueryState } from '@/components/ui/query-state';
+import { paths } from '@/config/paths';
 import {
   flattenCategories,
   useCategories,
@@ -527,6 +529,14 @@ const SellerProductsRoute = () => {
   return (
     <ContentLayout title="Seller — Products">
       <Head title="Seller products" />
+      {userQuery.data && (
+        <Link
+          to={paths.shop.getHref(userQuery.data.id)}
+          className="mb-4 inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+        >
+          View my shop
+        </Link>
+      )}
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="h-fit rounded border bg-card p-4">
           <h2 className="font-semibold">Create product</h2>

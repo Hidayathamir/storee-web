@@ -171,9 +171,12 @@ const ProductDetailRoute = () => {
               )}
               <span>
                 Sold by{' '}
-                <span className="font-medium text-foreground">
+                <Link
+                  to={paths.shop.getHref(product.seller.id)}
+                  className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+                >
                   {product.seller.name}
-                </span>
+                </Link>
               </span>
             </p>
           )}

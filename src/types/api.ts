@@ -20,6 +20,16 @@ export type SellerSummary = {
   avatar_url: string;
 };
 
+export type Shop = SellerSummary & {
+  banned?: boolean;
+  bio: string;
+  joined_at: string | null;
+  product_count: number;
+  follower_count: number;
+  review_count: number;
+  average_rating: number;
+};
+
 export type User = {
   id: number;
   username: string;

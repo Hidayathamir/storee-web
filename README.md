@@ -44,6 +44,7 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - Product detail: variant picker, wishlist toggle, reviews.
 - Cart, checkout (address + voucher), mock pay/confirm, orders (pay/cancel/complete), addresses CRUD, wishlist, notifications.
 - Chat with a seller from the product or order page (the product page attaches a product card to the first message); photos are made smaller, without their hidden data, before they are sent; a seller can also write to a buyer from the order page; a user can block or report a chat partner, and an admin reads the reported messages on the "Chat reports" page. The page asks for new messages every few seconds (no WebSocket).
+- A public shop page (`/shops/:sellerId`): description, rating, followers, products with search and sort, follow and chat. A banned shop shows only that it is closed.
 - An admin bans a user from a chat report or a product page, and removes a ban on the "Banned users" page. The login shows the reason of the ban.
 
 ### Seller (`/app/seller/*`, login required)

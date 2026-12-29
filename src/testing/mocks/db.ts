@@ -57,6 +57,8 @@ export const db = {
   reviews: new Map<number, ProductReview>(),
   wishlist: new Map<number, WishlistItem>(),
   notifications: new Map<number, Notification>(),
+  // The reason the key is "follower-shop" is because a user follows a shop only once.
+  follows: new Map<string, { follower: number; shop: number }>(),
   chats: new Map<number, StoredChat>(),
   chatBlocks: new Map<string, true>(),
   chatReports: new Map<number, StoredChatReport>(),
