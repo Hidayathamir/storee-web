@@ -7,11 +7,8 @@ import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
-import {
-  OrdersParams,
-  useOrders,
-  useSellerBalance,
-} from '@/features/orders/api/orders';
+import { OrdersParams, useOrders } from '@/features/orders/api/orders';
+import { Balance } from '@/features/payouts/components/balance';
 import { useUser } from '@/lib/auth';
 import type { Order } from '@/types/api';
 import { formatPrice } from '@/utils/format';
@@ -163,26 +160,6 @@ export const OrderList = ({
   );
 };
 
-const Balance = () => {
-  const { data } = useSellerBalance();
-  if (!data) return null;
-  return (
-    <dl className="mb-4 grid gap-3 sm:grid-cols-2">
-      <div className="rounded border bg-card p-4">
-        <dt className="text-sm text-muted-foreground">Held by the platform</dt>
-        <dd className="text-lg font-semibold">{formatPrice(data.held)}</dd>
-        <dd className="text-xs text-muted-foreground">
-          Yours when the buyer confirms the receipt, or 7 days after shipping.
-        </dd>
-      </div>
-      <div className="rounded border bg-card p-4">
-        <dt className="text-sm text-muted-foreground">Released to you</dt>
-        <dd className="text-lg font-semibold">{formatPrice(data.released)}</dd>
-      </div>
-    </dl>
-  );
-};
-
 const SellerOrdersRoute = () => {
   const sellerId = useUser().data?.id;
   const status = useSearchParams()[0].get('status') ?? undefined;
@@ -195,7 +172,14 @@ const SellerOrdersRoute = () => {
       enabled={!!sellerId}
       initialStatus={status}
     >
-      <Balance />
+      <Balance>
+        <Link
+          to={paths.app.sellerPayouts.getHref()}
+          className="inline-flex min-h-11 items-center text-primary hover:underline"
+        >
+          Pay out
+        </Link>
+      </Balance>
     </OrderList>
   );
 };

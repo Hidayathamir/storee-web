@@ -150,6 +150,11 @@ export const createAppRouter = (queryClient: QueryClient) =>
             ),
         },
         {
+          path: paths.app.sellerPayouts.path,
+          lazy: () =>
+            import('./routes/app/seller/payouts').then(convert(queryClient)),
+        },
+        {
           path: paths.app.sellerReviews.path,
           lazy: () =>
             import('./routes/app/seller/reviews').then(convert(queryClient)),

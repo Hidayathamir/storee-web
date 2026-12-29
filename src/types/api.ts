@@ -269,7 +269,21 @@ export type SellerDashboard = {
     sales: number;
   }[];
 };
-export type SellerBalance = { held: number; released: number };
+export type SellerBalance = {
+  held: number;
+  released: number;
+  paid_out: number;
+  available: number;
+};
+
+export type Payout = {
+  id: number;
+  amount: number;
+  bank_name: string;
+  account_ending: string;
+  account_name: string;
+  created_at: string;
+};
 
 export type Order = {
   id: number;

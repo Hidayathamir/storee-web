@@ -16,7 +16,6 @@ import {
   Order,
   OrderReturn,
   Payment,
-  SellerBalance,
   SellerDashboard,
   Shipment,
   ShippingChoice,
@@ -217,14 +216,6 @@ export function useChangeReturn(orderId: number) {
       queryClient.invalidateQueries({ queryKey: ['order'] });
       queryClient.invalidateQueries({ queryKey: ['shipment'] });
     },
-  });
-}
-
-// The reason the key starts with orders is because every order change can move money, and it refreshes that key.
-export function useSellerBalance() {
-  return useQuery({
-    queryKey: ['orders', 'balance'],
-    queryFn: () => apiGet<SellerBalance>('/api/orders/_balance'),
   });
 }
 

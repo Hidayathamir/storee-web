@@ -127,4 +127,15 @@ test('the seller gets the money after the receipt', async ({ page }) => {
   expect(after.released).toBeGreaterThan(before.released);
   expect(after.held).toBeLessThan(before.held);
   expect(after.held + after.released).toBe(before.held + before.released);
+
+  await enterApp(page, seller.token);
+  await page.getByRole('link', { name: 'Balance' }).first().click();
+  await expect(page.getByText('No payouts yet.')).toBeVisible();
+  await page.getByLabel('Amount').fill('10000');
+  await page.getByLabel('Bank').fill('BCA');
+  await page.getByLabel('Account number').fill('0012345678');
+  await page.getByLabel('Account holder').fill('Shop Owner');
+  await page.getByRole('button', { name: 'Pay out' }).click();
+  await expect(page.getByText('BCA ••••5678')).toBeVisible();
+  await expect(page.getByText(/10[.,]000 paid out/)).toBeVisible();
 });

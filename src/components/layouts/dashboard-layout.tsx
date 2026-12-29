@@ -17,6 +17,7 @@ import {
   Store,
   Tags,
   Zap,
+  Wallet,
   Ticket,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -173,6 +174,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           name: 'Seller orders',
           to: paths.app.sellerOrders.getHref(),
           icon: ClipboardList,
+        },
+        {
+          name: 'Balance',
+          to: paths.app.sellerPayouts.getHref(),
+          icon: Wallet,
         },
         {
           name: 'Seller products',
