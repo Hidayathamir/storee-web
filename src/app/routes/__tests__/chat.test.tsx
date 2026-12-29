@@ -370,6 +370,7 @@ test('a closed preview sends nothing', async () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );
   expect(db.chats.size).toBe(0);
+  expect(screen.getByRole('button', { name: 'Add photo' })).toHaveFocus();
 });
 
 test('a file that is not a photo is refused', async () => {

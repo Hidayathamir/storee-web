@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-query';
 
 import { env } from '@/config/env';
-import { apiGet, apiPost, apiPut } from '@/lib/api-client';
+import { api, apiGet, apiPost, apiPut } from '@/lib/api-client';
 import { Chat, ChatThread, ConversationPage } from '@/types/api';
 
 // The reason polling slows down after an error is because every failed request shows an error message to the user.
@@ -85,7 +85,12 @@ export const sendPhoto = (data: SendPhotoInput) => {
   const form = new FormData();
   form.append('client_message_id', data.client_message_id);
   form.append('file', data.photo, 'photo.jpg');
-  return apiPost<Chat>(`/api/chats/${data.recipient_id}/photos`, form);
+  // The reason an upload has a time limit is because the preview stays locked until it ends.
+  return api.post<unknown, Chat>(
+    `/api/chats/${data.recipient_id}/photos`,
+    form,
+    { timeout: 60_000 },
+  );
 };
 export function useSendPhoto() {
   const queryClient = useQueryClient();

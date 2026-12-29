@@ -21,11 +21,20 @@ type Picked = { blob: Blob; url: string; id: string };
 export const PhotoButton = ({ peerId }: { peerId: number }) => {
   const send = useSendPhoto();
   const input = useRef<HTMLInputElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const isOpen = useRef(true);
   const [picked, setPicked] = useState<Picked>();
   const [isReading, setIsReading] = useState(false);
   const url = picked?.url;
 
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
+
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
 
   const pick = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -34,6 +43,7 @@ export const PhotoButton = ({ peerId }: { peerId: number }) => {
     setIsReading(true);
     try {
       const blob = await shrinkPhoto(file);
+      if (!isOpen.current) return;
       setPicked({ blob, url: URL.createObjectURL(blob), id: nanoid() });
     } catch {
       useNotifications.getState().addNotification({
@@ -70,6 +80,7 @@ export const PhotoButton = ({ peerId }: { peerId: number }) => {
         onChange={pick}
       />
       <Button
+        ref={button}
         type="button"
         size="icon"
         variant="outline"
@@ -85,7 +96,12 @@ export const PhotoButton = ({ peerId }: { peerId: number }) => {
           if (!open && !send.isPending) setPicked(undefined);
         }}
       >
-        <DialogContent>
+        <DialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            button.current?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>Send this photo?</DialogTitle>
             <DialogDescription>
