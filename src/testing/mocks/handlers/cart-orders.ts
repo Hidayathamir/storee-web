@@ -951,6 +951,16 @@ export const orderHandlers = [
     if (order.return_request) order.return_request.decision = 'withdrawn';
     order.status = 'completed';
     order.updated_at = new Date().toISOString();
+    for (const shipment of db.shipments.values()) {
+      if (shipment.order_id !== order.id) continue;
+      shipment.status = 'delivered';
+      shipment.delivered_at = order.updated_at;
+      shipment.events.push({
+        status: 'delivered',
+        place: '',
+        created_at: order.updated_at,
+      });
+    }
     emitNotification({
       user_id: order.user_id,
       type: 'order_completed',
@@ -1003,6 +1013,7 @@ export const orderHandlers = [
         status: 'shipped',
         shipped_at: now,
         delivered_at: null,
+        events: [{ status: 'picked_up', place: '', created_at: now }],
         created_at: now,
         updated_at: now,
       };

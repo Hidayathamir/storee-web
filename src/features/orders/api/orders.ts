@@ -182,6 +182,11 @@ export function useShipment({
   return useQuery({
     queryKey: ['shipment', orderId],
     queryFn: () => getShipment(orderId),
+    // The reason this asks again is because the courier moves the parcel while the page is open.
+    refetchInterval: ({ state }) =>
+      state.data?.status === 'shipped' &&
+      state.data.events?.at(-1)?.status !== 'delivered' &&
+      30_000,
     enabled: !!orderId,
     ...queryConfig,
   });

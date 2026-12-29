@@ -274,6 +274,7 @@ export const sellerHandlers = [
         status: 'shipped',
         shipped_at: '2026-01-01T00:00:00Z',
         delivered_at: null,
+        events: [],
         created_at: '2026-01-01T00:00:00Z',
         updated_at: '2026-01-01T00:00:00Z',
       });

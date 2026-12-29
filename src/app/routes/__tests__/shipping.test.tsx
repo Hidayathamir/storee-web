@@ -6,7 +6,13 @@ import { markSession } from '@/lib/session';
 import { db } from '@/testing/mocks/db';
 import { apiUrl, errorEnvelope } from '@/testing/mocks/handlers/shared';
 import { server } from '@/testing/mocks/server';
-import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
+import {
+  renderApp,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '@/testing/test-utils';
 
 beforeEach(() => {
   document.cookie = 'access_token=test-jwt-token';
@@ -94,4 +100,36 @@ test('a failed price can be tried again', async () => {
   await userEvent.click(screen.getByRole('button', { name: /try again/i }));
   expect(await screen.findByText(/1\.534\.000/)).toBeInTheDocument();
   expect(button).toBeEnabled();
+});
+
+test('the order page shows where the parcel is', async () => {
+  const at = '2026-01-01T00:00:00Z';
+  db.orders.set(99, { ...db.orders.get(99)!, status: 'shipped' });
+  const shipment = {
+    id: 1,
+    order_id: 99,
+    courier: 'JNE',
+    service: 'REG',
+    tracking_number: 'T1',
+    status: 'shipped',
+    shipped_at: at,
+    delivered_at: null,
+    events: [
+      { status: 'picked_up', place: '', created_at: at },
+      { status: 'in_transit', place: 'Bandung', created_at: at },
+    ],
+    created_at: at,
+    updated_at: at,
+  };
+  db.shipments.set(1, shipment);
+  await renderApp(<OrderDetailRoute />, {
+    path: '/app/orders/:orderId',
+    url: '/app/orders/99',
+  });
+  const list = await screen.findByRole('list', { name: 'Delivery steps' });
+  const steps = within(list).getAllByRole('listitem');
+  expect(steps).toHaveLength(4);
+  expect(steps[1]).toHaveTextContent('On the way · Bandung');
+  expect(steps[1]).toHaveAttribute('aria-current', 'step');
+  expect(steps[2]).toHaveTextContent('Out for delivery (not yet)');
 });
