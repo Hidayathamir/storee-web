@@ -11,6 +11,7 @@ import {
   makeSuffix,
   makeUser,
   type SeededUser,
+  placeOrder,
 } from './helpers';
 
 // The reason this spec seeds via the real API is because it drives the real review UI against the live backend (npm run test:e2e:live).
@@ -40,12 +41,7 @@ async function seedOrder(stage: 'pending' | 'completed'): Promise<SeededUser> {
     { variant_id: variantId, quantity: 1 },
     buyer.token,
   );
-  const order = await api<{ id: number }>(
-    'POST',
-    '/api/orders',
-    { address_id: address.id },
-    buyer.token,
-  );
+  const order = await placeOrder(buyer.token, address.id);
   if (stage === 'completed') {
     const payment = await api<{ id: number; token: string }>(
       'POST',
@@ -100,17 +96,14 @@ test('submit review after delivery appears on detail', async ({ page }) => {
 test('review before delivery blocked', async ({ page }) => {
   const buyer = await seedOrder('pending');
   // The reason this asserts via API login state after the UI submit is because the form renders for any logged-in user, so only the backend 403 (and absence of the review) proves the block.
-  const attempt = await fetch(
-    `${API}/api/products/${productId}/reviews`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${buyer.token}`,
-      },
-      body: JSON.stringify({ rating: 5, review_text: 'too soon' }),
+  const attempt = await fetch(`${API}/api/products/${productId}/reviews`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${buyer.token}`,
     },
-  );
+    body: JSON.stringify({ rating: 5, review_text: 'too soon' }),
+  });
   expect(attempt.status).toBe(403);
   await openProduct(page, buyer.token);
   await page.getByRole('button', { name: /^4 stars$/i }).click();
@@ -174,17 +167,14 @@ test('cannot edit others review; duplicate blocked', async ({ page }) => {
   const card = page.locator('li', { hasText: text }).first();
   await expect(card.getByRole('button', { name: /^save$/i })).toHaveCount(0);
   await expect(card.getByRole('button', { name: /^delete$/i })).toHaveCount(0);
-  const duplicate = await fetch(
-    `${API}/api/products/${productId}/reviews`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${owner.token}`,
-      },
-      body: JSON.stringify({ rating: 4, review_text: 'second' }),
+  const duplicate = await fetch(`${API}/api/products/${productId}/reviews`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${owner.token}`,
     },
-  );
+    body: JSON.stringify({ rating: 4, review_text: 'second' }),
+  });
   expect(duplicate.status).toBe(409);
   expect(created.id).toBeGreaterThan(0);
 });

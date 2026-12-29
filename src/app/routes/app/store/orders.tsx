@@ -123,6 +123,7 @@ const OrdersRoute = () => {
                   Order #{o.id} · {orderStatusLabel(o.status)}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
+                  {o.seller ? `${o.seller.name || o.seller.username} · ` : ''}
                   {o.items.length} item(s) ·{' '}
                   {new Date(o.created_at).toLocaleString()}
                   {o.voucher_code ? ` · voucher ${o.voucher_code}` : ''}

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams, useLocation } from 'react-router';
 
@@ -41,9 +42,15 @@ const OrderDetailRoute = () => {
   const shipment = shipmentQuery.data;
   const userQuery = useUser();
   // The reason the ship form is gated by item seller_id is because the backend rejects shipment creation by non-owner buyers, so showing it to them only produces errors.
-  const isSellerOfOrder =
-    !!userQuery.data?.id &&
-    !!order?.items?.some((i) => i.seller_id === userQuery.data?.id);
+  const canShip =
+    !!userQuery.data?.is_admin ||
+    (!!userQuery.data?.id &&
+      !!order?.items?.some((i) => i.seller_id === userQuery.data?.id));
+  // The reason only the buyer gets the pay, cancel and receipt buttons is because sellers can open this page too.
+  const isBuyer = order?.user_id === userQuery.data?.id;
+  const others =
+    order?.checkout?.order_ids.filter((id) => id !== order.id) ?? [];
+  const queryClient = useQueryClient();
 
   const handlePay = async () => {
     if (!order) return;
@@ -58,8 +65,23 @@ const OrderDetailRoute = () => {
     } catch {
       // The reason there is no catch body is because api-client already shows the error toast.
     } finally {
+      // The reason a failure also refreshes is because it often means that the order changed in another tab.
+      await queryClient.invalidateQueries({ queryKey: ['order'] });
+      await queryClient.invalidateQueries({ queryKey: ['orders'] });
       setPaying(false);
     }
+  };
+
+  const handleCancel = () => {
+    if (!order) return;
+    if (
+      others.length > 0 &&
+      !window.confirm(
+        `One payment covers ${others.length + 1} orders. Cancel all of them?`,
+      )
+    )
+      return;
+    cancel.mutate(order.id);
   };
 
   if (orderQuery.isLoading || orderQuery.isError) {
@@ -90,7 +112,7 @@ const OrderDetailRoute = () => {
           <p className="text-sm">
             Status: <strong>{orderStatusLabel(order.status)}</strong>
           </p>
-          {order.status === 'pending_payment' && !expired && (
+          {isBuyer && order.status === 'pending_payment' && !expired && (
             <>
               <span className="text-xs text-muted-foreground">
                 Pay before {new Date(order.expires_at).toLocaleString()}
@@ -100,17 +122,17 @@ const OrderDetailRoute = () => {
               </Button>
             </>
           )}
-          {order.status === 'pending_payment' && (
+          {isBuyer && order.status === 'pending_payment' && (
             <Button
               size="sm"
               variant="outline"
               isLoading={cancel.isPending}
-              onClick={() => cancel.mutate(order.id)}
+              onClick={handleCancel}
             >
               Cancel order
             </Button>
           )}
-          {order.status === 'shipped' && (
+          {isBuyer && order.status === 'shipped' && (
             <Button
               size="sm"
               isLoading={complete.isPending}
@@ -120,15 +142,46 @@ const OrderDetailRoute = () => {
             </Button>
           )}
           <Link
-            to={paths.app.orders.getHref()}
+            to={
+              isBuyer
+                ? paths.app.orders.getHref()
+                : paths.app.sellerOrders.getHref()
+            }
             className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
           >
             ← All orders
           </Link>
         </div>
 
+        {others.length > 0 && order.checkout && (
+          <section className="rounded border bg-card p-4 text-sm">
+            <h2 className="font-semibold">Paid together</h2>
+            <p className="mt-1">
+              One payment of {formatPrice(order.checkout.total)} covers this
+              order and:
+            </p>
+            <ul className="flex flex-wrap gap-x-4">
+              {others.map((id) => (
+                <li key={id}>
+                  <Link
+                    to={paths.app.order.getHref(id)}
+                    className="inline-flex min-h-11 items-center text-primary hover:underline"
+                  >
+                    Order #{id}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className="rounded border bg-card p-4">
           <h2 className="font-semibold">Items</h2>
+          {order.seller && (
+            <p className="text-sm text-muted-foreground">
+              Sold by {order.seller.name || order.seller.username}
+            </p>
+          )}
           <ul className="mt-2 space-y-2 text-sm">
             {order.items.map((i) => (
               <li
@@ -176,6 +229,20 @@ const OrderDetailRoute = () => {
           </div>
         </section>
 
+        {order.delivery_address && (
+          <section className="rounded border bg-card p-4 text-sm">
+            <h2 className="font-semibold">Deliver to</h2>
+            <p className="mt-1">
+              <strong>{order.delivery_address.recipient_name}</strong> ·{' '}
+              {order.delivery_address.phone}
+              <br />
+              {order.delivery_address.detail}, {order.delivery_address.district}
+              , {order.delivery_address.city}, {order.delivery_address.province}{' '}
+              {order.delivery_address.postal_code}
+            </p>
+          </section>
+        )}
+
         {shipment && shipment.id > 0 && (
           <section className="rounded border bg-card p-4 text-sm">
             <h2 className="font-semibold">Shipment</h2>
@@ -193,10 +260,10 @@ const OrderDetailRoute = () => {
             )}
           </section>
         )}
-        {order.status === 'paid' && isSellerOfOrder && (
+        {order.status === 'paid' && canShip && (
           <ShipOrderForm orderId={order.id} />
         )}
-        {order.status === 'paid' && (
+        {order.status === 'paid' && isBuyer && (
           <p className="text-sm text-muted-foreground">
             Paid — waiting for the seller to ship.
           </p>

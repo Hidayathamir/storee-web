@@ -223,6 +223,35 @@ export async function seedAuthCookies(
   });
 }
 
+// The reason this returns one order is because these specs buy from one shop; a cart with more shops gives one order per shop.
+export async function placeOrder(
+  token: string,
+  addressId: number,
+): Promise<{ id: number }> {
+  const checkout = await api<{ orders: { id: number }[] }>(
+    'POST',
+    '/api/orders',
+    { address_id: addressId },
+    token,
+  );
+  return checkout.orders[0];
+}
+
+export async function payOrder(token: string, orderId: number): Promise<void> {
+  const payment = await api<{ id: number; token: string }>(
+    'POST',
+    `/api/orders/${orderId}/pay`,
+    { method: 'mock_card' },
+    token,
+  );
+  await api(
+    'POST',
+    `/api/payments/${payment.id}/confirm?token=${encodeURIComponent(payment.token)}`,
+    {},
+    token,
+  );
+}
+
 export async function enterApp(page: Page, token: string): Promise<void> {
   await seedAuthCookies(page, token);
   await page.goto('/');

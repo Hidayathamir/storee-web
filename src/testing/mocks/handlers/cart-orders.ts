@@ -1,6 +1,6 @@
 import { http } from 'msw';
 
-import { Address, Cart, CartItem } from '@/types/api';
+import { Address, Cart, CartItem, Order } from '@/types/api';
 
 import {
   db,
@@ -262,6 +262,10 @@ export const addressHandlers = [
 // The reason mock order 99 is seeded in the store is because unit tests render order pages against the mock server without creating an order first, so one pending_payment order must already exist for the fixture user.
 export const mockOrder: StoredOrder = {
   id: 99,
+  seller_id: 1,
+  seller: null,
+  checkout: { id: 99, total: 1498000, order_ids: [99] },
+  delivery_address: null,
   user_id: 1,
   address_id: 1,
   status: 'pending_payment',
@@ -328,10 +332,27 @@ function findSellerOrder(order: StoredOrder, userId: number): boolean {
   return sellerIdsOf(order).includes(userId);
 }
 
-function toOrder(order: StoredOrder): Omit<StoredOrder, 'user_id'> {
-  const { user_id, ...rest } = order;
-  void user_id;
-  return rest;
+const sameCheckout = (order: StoredOrder) =>
+  [...db.orders.values()].filter((o) => o.checkout?.id === order.checkout?.id);
+
+// The reason the view depends on the viewer is because the backend hides the checkout, and the address of unpaid orders, from sellers.
+function toOrder(order: StoredOrder, viewerId = order.user_id): Order {
+  const seller = db.users.get(order.seller_id ?? 0);
+  const isBuyer = viewerId === order.user_id;
+  const paid = ['paid', 'shipped', 'completed'].includes(order.status);
+  return {
+    ...order,
+    seller: seller
+      ? {
+          id: seller.id,
+          username: seller.username,
+          name: seller.name,
+          avatar_url: seller.avatar_url,
+        }
+      : order.seller,
+    checkout: isBuyer ? order.checkout : null,
+    delivery_address: isBuyer || paid ? order.delivery_address : null,
+  };
 }
 
 export const markShipped = () => {
@@ -367,7 +388,7 @@ export const orderHandlers = [
     }
     if (status) orders = orders.filter((o) => o.status === status);
     orders.sort((a, b) => b.id - a.id);
-    return listEnvelope(orders.map(toOrder));
+    return listEnvelope(orders.map((o) => toOrder(o, user.id)));
   }),
   http.get(apiUrl('/api/orders/:id'), ({ request, params }) => {
     const user = findUserByRequest(request);
@@ -379,7 +400,7 @@ export const orderHandlers = [
     ) {
       return errorEnvelope('order not found', 404);
     }
-    return envelope(toOrder(order));
+    return envelope(toOrder(order, user.id));
   }),
   // The reason order creation reads the cart instead of trusting client totals is because the live backend prices from the cart server-side, so mock totals must match the seeded items and clearing must empty the cart for the next test.
   http.post(apiUrl('/api/orders'), async ({ request }) => {
@@ -410,7 +431,6 @@ export const orderHandlers = [
       result.voucher.used_count += 1;
     }
     const now = new Date().toISOString();
-    const orderId = nextId('orders');
     const items = cartRows.map((i) => {
       const variant = db.variants.get(i.variant_id);
       const lockedStock = variant?.stock ?? i.stock;
@@ -419,7 +439,7 @@ export const orderHandlers = [
         id: nextId('orderItems'),
         seller_id: db.products.get(i.product_id)?.seller_id ?? 1,
         image_url: i.image_url,
-        order_id: orderId,
+        order_id: 0,
         variant_id: i.variant_id,
         product_id: i.product_id,
         product_name: i.product_name,
@@ -435,33 +455,66 @@ export const orderHandlers = [
         updated_at: now,
       };
     });
-    const order: StoredOrder = {
-      id: orderId,
-      user_id: user.id,
-      address_id: address.id,
-      status: 'pending_payment',
+    const checkout = {
+      id: nextId('checkouts'),
+      total: Math.max(0, subtotal - discount),
+      order_ids: [] as number[],
+    };
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+    let before = 0;
+    const orders = [...new Set(items.map((i) => i.seller_id))].map(
+      (sellerId) => {
+        const id = nextId('orders');
+        const own = items
+          .filter((i) => i.seller_id === sellerId)
+          .map((i) => ({ ...i, order_id: id }));
+        const ownSubtotal = own.reduce((sum, i) => sum + i.subtotal, 0);
+        // The reason each share is a difference of running totals is because separate rounding would lose or add units.
+        const share = (part: number) =>
+          subtotal ? Math.floor((discount * part) / subtotal) : 0;
+        const ownDiscount = share(before + ownSubtotal) - share(before);
+        before += ownSubtotal;
+        const order: StoredOrder = {
+          id,
+          seller_id: sellerId,
+          seller: null,
+          checkout,
+          delivery_address: address,
+          user_id: user.id,
+          address_id: address.id,
+          status: 'pending_payment',
+          subtotal: ownSubtotal,
+          discount_amount: ownDiscount,
+          total: ownSubtotal - ownDiscount,
+          voucher_id: voucherId,
+          voucher_code: voucherCode,
+          expires_at: expiresAt,
+          items: own,
+          created_at: now,
+          updated_at: now,
+        };
+        checkout.order_ids.push(id);
+        db.orders.set(id, order);
+        emitNotification({
+          user_id: sellerId,
+          type: 'order_created',
+          title: 'New order',
+          message: `Order #${id} created`,
+          order_id: id,
+        });
+        return order;
+      },
+    );
+    for (const row of cartRows) db.cartItems.delete(row.id);
+    return envelope({
+      id: checkout.id,
       subtotal,
       discount_amount: discount,
-      total: Math.max(0, subtotal - discount),
-      voucher_id: voucherId,
+      total: checkout.total,
       voucher_code: voucherCode,
-      expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-      items,
-      created_at: now,
-      updated_at: now,
-    };
-    db.orders.set(order.id, order);
-    for (const row of cartRows) db.cartItems.delete(row.id);
-    for (const sellerId of sellerIdsOf(order)) {
-      emitNotification({
-        user_id: sellerId,
-        type: 'order_created',
-        title: 'New order',
-        message: `Order #${order.id} created`,
-        order_id: order.id,
-      });
-    }
-    return envelope(toOrder(order));
+      expires_at: expiresAt,
+      orders: orders.map((o) => toOrder(o)),
+    });
   }),
   http.post(apiUrl('/api/orders/:id/pay'), async ({ request, params }) => {
     const user = findUserByRequest(request);
@@ -480,18 +533,19 @@ export const orderHandlers = [
       return errorEnvelope('order not payable', 409);
     }
     const existing = [...db.payments.values()].find(
-      (pay) => pay.order_id === order.id && pay.status === 'pending',
+      (pay) =>
+        pay.checkout_id === order.checkout?.id && pay.status === 'pending',
     );
     if (existing) return envelope(existing);
     await request.json().catch(() => ({}));
     const now = new Date().toISOString();
     const payment = {
       id: nextId('payments'),
-      order_id: order.id,
+      checkout_id: order.checkout?.id ?? 0,
       user_id: user.id,
       method: 'mock_card',
       status: 'pending',
-      amount: order.total,
+      amount: order.checkout?.total ?? order.total,
       token: `pay-token-${order.id}-${nextId('payTokens')}`,
       payment_url: '',
       paid_at: null,
@@ -515,8 +569,12 @@ export const orderHandlers = [
     payment.status = 'paid';
     payment.paid_at = new Date().toISOString();
     payment.updated_at = payment.paid_at;
-    const order = db.orders.get(payment.order_id);
-    if (order && order.status === 'pending_payment') {
+    for (const order of db.orders.values()) {
+      if (
+        order.checkout?.id !== payment.checkout_id ||
+        order.status !== 'pending_payment'
+      )
+        continue;
       order.status = 'paid';
       order.updated_at = payment.paid_at;
       emitNotification({
@@ -549,15 +607,17 @@ export const orderHandlers = [
     if (order.status !== 'pending_payment') {
       return errorEnvelope('only pending orders can be cancelled', 400);
     }
-    order.status = 'cancelled';
-    order.updated_at = new Date().toISOString();
-    emitNotification({
-      user_id: order.user_id,
-      type: 'order_cancelled',
-      title: 'Order cancelled',
-      message: `Order #${order.id} cancelled`,
-      order_id: order.id,
-    });
+    for (const o of sameCheckout(order)) {
+      o.status = 'cancelled';
+      o.updated_at = new Date().toISOString();
+      emitNotification({
+        user_id: o.user_id,
+        type: 'order_cancelled',
+        title: 'Order cancelled',
+        message: `Order #${o.id} cancelled`,
+        order_id: o.id,
+      });
+    }
     return envelope(toOrder(order));
   }),
   http.post(apiUrl('/api/orders/:id/complete'), ({ request, params }) => {

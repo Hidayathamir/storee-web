@@ -10,6 +10,7 @@ import {
   makeSuffix,
   makeUser,
   type SeededUser,
+  placeOrder,
 } from './helpers';
 
 // The reason this spec seeds orders via the real API is because it drives the real order lifecycle UI against the live backend (npm run test:e2e:live).
@@ -37,12 +38,7 @@ async function seedOrder(): Promise<{
     { variant_id: variantId, quantity: 1 },
     buyer.token,
   );
-  const order = await api<{ id: number }>(
-    'POST',
-    '/api/orders',
-    { address_id: address.id },
-    buyer.token,
-  );
+  const order = await placeOrder(buyer.token, address.id);
   return { buyer, orderId: order.id };
 }
 
@@ -112,17 +108,14 @@ test('failed payment shows error, retry succeeds', async ({ page }) => {
   // The reason this covers double-pay instead of a failing method is because the UI exposes no payment-method choice, so the negative path is paying an already-paid order.
   const { buyer, orderId } = await seedOrder();
   await payViaApi(buyer.token, orderId);
-  const second = await fetch(
-    `${API}/api/orders/${orderId}/pay`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${buyer.token}`,
-      },
-      body: JSON.stringify({ method: 'mock_card' }),
+  const second = await fetch(`${API}/api/orders/${orderId}/pay`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${buyer.token}`,
     },
-  );
+    body: JSON.stringify({ method: 'mock_card' }),
+  });
   // The reason this asserts 409 is because probed behaviour shows pay on an already-paid (confirmed) order is rejected with 409, so double-pay is blocked server-side.
   expect(second.status).toBe(409);
   await openOrder(page, buyer.token, orderId);
@@ -182,17 +175,14 @@ test('complete only after shipped', async ({ page }) => {
 test('double cancel/pay blocked; unknown order 404', async ({ page }) => {
   const { buyer, orderId } = await seedOrder();
   await api('POST', `/api/orders/${orderId}/cancel`, {}, buyer.token);
-  const second = await fetch(
-    `${API}/api/orders/${orderId}/cancel`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${buyer.token}`,
-      },
-      body: JSON.stringify({}),
+  const second = await fetch(`${API}/api/orders/${orderId}/cancel`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${buyer.token}`,
     },
-  );
+    body: JSON.stringify({}),
+  });
   // The reason this asserts 409 is because the backend rejects a second cancel on an already-cancelled order, so double-cancel is blocked server-side.
   expect(second.status).toBe(409);
   await openOrder(page, buyer.token, orderId);

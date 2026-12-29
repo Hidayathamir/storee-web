@@ -72,12 +72,12 @@ const CheckoutRoute = () => {
     }
     setPaying(true);
     try {
-      const order = await createOrder.mutateAsync({
+      const { orders } = await createOrder.mutateAsync({
         address_id: effectiveAddressId,
         voucher_code: voucherCode || undefined,
       });
       const payment = await payOrder.mutateAsync({
-        id: order.id,
+        id: orders[0].id,
         method: 'mock_card',
       });
       if (payment.token) {
@@ -85,7 +85,10 @@ const CheckoutRoute = () => {
         notify({
           type: 'success',
           title: 'Order placed',
-          message: 'Payment confirmed.',
+          message:
+            orders.length > 1
+              ? `Payment confirmed for ${orders.length} orders, one per shop.`
+              : 'Payment confirmed.',
         });
       } else {
         notify({
@@ -94,7 +97,11 @@ const CheckoutRoute = () => {
           message: 'Order created. Payment pending.',
         });
       }
-      navigate(paths.app.order.getHref(order.id));
+      navigate(
+        orders.length > 1
+          ? paths.app.orders.getHref()
+          : paths.app.order.getHref(orders[0].id),
+      );
     } catch {
       // The reason this catch navigates on is because api-client already showed the error toast and the order may exist as pending_payment.
       navigate(paths.app.orders.getHref());

@@ -199,8 +199,40 @@ export type OrderItem = {
   updated_at: string;
 };
 
+// The reason the checkout is separate from the order is because one payment covers one order per shop.
+export type OrderCheckout = {
+  id: number;
+  total: number;
+  order_ids: number[];
+};
+
+export type Checkout = {
+  id: number;
+  subtotal: number;
+  discount_amount: number;
+  total: number;
+  voucher_code: string;
+  expires_at: string;
+  orders: Order[];
+};
+
 export type Order = {
   id: number;
+  seller_id: number | null;
+  seller: Product['seller'];
+  // The reason the checkout can be null is because sellers must not see the other orders of the buyer.
+  checkout: OrderCheckout | null;
+  // The reason this can be null is because sellers get the address only after payment.
+  delivery_address: Pick<
+    Address,
+    | 'recipient_name'
+    | 'phone'
+    | 'province'
+    | 'city'
+    | 'district'
+    | 'postal_code'
+    | 'detail'
+  > | null;
   user_id: number;
   address_id: number;
   status: string;
@@ -217,7 +249,7 @@ export type Order = {
 
 export type Payment = {
   id: number;
-  order_id: number;
+  checkout_id: number;
   user_id: number;
   method: string;
   status: string;

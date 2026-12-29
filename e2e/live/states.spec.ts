@@ -7,6 +7,7 @@ import {
   makeProduct,
   makeSuffix,
   makeUser,
+  placeOrder,
 } from './helpers';
 // The reason this spec seeds via the real API is because it drives the real UI states against the backend (live by default, mock with E2E_MODE=mock).
 test('empty states render', async ({ page }) => {
@@ -57,12 +58,7 @@ test('full purchase smoke (regression)', async ({ page }) => {
     { variant_id: product.variantId, quantity: 1 },
     buyer.token,
   );
-  const order = await api<{ id: number }>(
-    'POST',
-    '/api/orders',
-    { address_id: address.id },
-    buyer.token,
-  );
+  const order = await placeOrder(buyer.token, address.id);
   await enterApp(page, buyer.token);
   await page.evaluate(() => window.location.assign('/app/orders'));
   await expect(
