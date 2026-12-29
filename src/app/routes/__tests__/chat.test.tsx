@@ -1,0 +1,209 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { http } from 'msw';
+import { useLocation } from 'react-router';
+
+import ChatThreadRoute from '@/app/routes/app/account/chat-thread';
+import ChatsRoute from '@/app/routes/app/account/chats';
+import OrderDetailRoute from '@/app/routes/app/store/order-detail';
+import ProductDetailRoute from '@/app/routes/product-detail';
+import { DashboardLayout } from '@/components/layouts/dashboard-layout';
+import { useNotifications } from '@/components/ui/notifications';
+import { markSession } from '@/lib/session';
+import { db } from '@/testing/mocks/db';
+import { apiUrl, errorEnvelope } from '@/testing/mocks/handlers/shared';
+import { server } from '@/testing/mocks/server';
+import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
+
+const thread = { path: '/app/chats/:userId', url: '/app/chats/2' };
+const say = (id: number, from: number, to: number, content: string) =>
+  db.chats.set(id, {
+    id,
+    sender_id: from,
+    recipient_id: to,
+    content,
+    client_message_id: String(id),
+    read_at: null,
+    created_at: '2026-01-01T00:00:00Z',
+  });
+
+beforeEach(() => {
+  document.cookie = 'access_token=test-jwt-token';
+  markSession();
+  db.users.set(2, {
+    ...db.users.get(1)!,
+    id: 2,
+    username: 'toko',
+    name: 'Toko Dua',
+  });
+  db.products.set(1, {
+    ...db.products.get(1)!,
+    seller_id: 2,
+    seller: { id: 2, username: 'toko', name: 'Toko Dua', avatar_url: '' },
+  });
+});
+
+test('the list shows the last message and the number of new ones', async () => {
+  say(1, 1, 2, 'Ready?');
+  say(2, 2, 1, 'Yes');
+  say(3, 2, 1, 'Two left');
+  await renderApp(<ChatsRoute />);
+  const link = await screen.findByRole('link', { name: /toko dua/i });
+  expect(link).toHaveTextContent('Two left');
+  expect(link).toHaveTextContent('2 new');
+  expect(link).toHaveAttribute('href', '/app/chats/2');
+});
+
+test('an open chat shows the messages in order and marks them read', async () => {
+  say(1, 1, 2, 'Ready?');
+  say(2, 2, 1, 'Yes');
+  await renderApp(<ChatThreadRoute />, thread);
+  const log = await screen.findByRole('log', { name: /messages/i });
+  expect(log).toHaveTextContent(/Ready\?.*Yes/);
+  await waitFor(() => expect(db.chats.get(2)!.read_at).not.toBeNull());
+  expect(db.chats.get(1)!.read_at).toBeNull();
+});
+
+test('a failed "read" is sent again', async () => {
+  say(1, 2, 1, 'Hello');
+  let failed = 0;
+  server.use(
+    http.put(
+      apiUrl('/api/chats/:userId/read'),
+      () => {
+        failed++;
+        return errorEnvelope('server error', 500);
+      },
+      { once: true },
+    ),
+  );
+  await renderApp(<ChatThreadRoute />, thread);
+  await waitFor(() => expect(failed).toBe(1));
+  await waitFor(() => expect(db.chats.get(1)!.read_at).not.toBeNull(), {
+    timeout: 6000,
+  });
+}, 10_000);
+
+test('older messages load on request', async () => {
+  for (let id = 1; id <= 35; id++) say(id, 1, 2, `message ${id}.`);
+  await renderApp(<ChatThreadRoute />, thread);
+  expect(await screen.findByText(/message 35\./)).toBeInTheDocument();
+  expect(screen.queryByText(/message 1\./)).not.toBeInTheDocument();
+  await userEvent.click(
+    screen.getByRole('button', { name: /older messages/i }),
+  );
+  expect(await screen.findByText(/message 1\./)).toBeInTheDocument();
+  expect(screen.getAllByText(/message \d+\./)).toHaveLength(35);
+});
+
+test('a message that failed is sent again with the same id', async () => {
+  const ids: string[] = [];
+  server.use(
+    http.post(
+      apiUrl('/api/chats'),
+      async ({ request }) => {
+        const body = (await request.json()) as { client_message_id: string };
+        ids.push(body.client_message_id);
+        return errorEnvelope('server error', 500);
+      },
+      { once: true },
+    ),
+  );
+  await renderApp(<ChatThreadRoute />, thread);
+  const box = await screen.findByLabelText('Message');
+  const send = screen.getByRole('button', { name: /send/i });
+  expect(send).toBeDisabled();
+  await userEvent.type(box, 'Is it in stock?');
+  await userEvent.click(send);
+  await screen.findByText('server error');
+  expect(box).toHaveValue('Is it in stock?');
+
+  await userEvent.type(box, '{Enter}');
+  const log = screen.getByRole('log');
+  await waitFor(() => expect(log).toHaveTextContent('Is it in stock?'));
+  expect(box).toHaveValue('');
+  expect([...db.chats.values()].map((c) => c.client_message_id)).toEqual(ids);
+
+  await userEvent.type(box, 'Is it in stock?{Enter}');
+  await waitFor(() => expect(db.chats.size).toBe(2));
+});
+
+test('the product page links to the chat with its seller', async () => {
+  const page = { path: '/products/:productId', url: '/products/1' };
+  await renderApp(<ProductDetailRoute />, page);
+  expect(
+    await screen.findByRole('link', { name: /chat with seller/i }),
+  ).toHaveAttribute('href', '/app/chats/2');
+});
+
+test('your own product has no chat link', async () => {
+  db.products.set(1, { ...db.products.get(1)!, seller_id: 1 });
+  const page = { path: '/products/:productId', url: '/products/1' };
+  await renderApp(<ProductDetailRoute />, page);
+  expect(await screen.findByText(/this is your product/i)).toBeInTheDocument();
+  expect(
+    screen.queryByRole('link', { name: /chat with seller/i }),
+  ).not.toBeInTheDocument();
+});
+
+test.each([
+  { buyer: 1, seller: 2, name: 'Chat with seller', peer: 2 },
+  { buyer: 2, seller: 1, name: 'Chat with buyer', peer: 2 },
+])('an order page has "$name"', async ({ buyer, seller, name, peer }) => {
+  db.orders.set(99, {
+    ...db.orders.get(99)!,
+    user_id: buyer,
+    seller_id: seller,
+  });
+  await renderApp(<OrderDetailRoute />, {
+    path: '/app/orders/:orderId',
+    url: '/app/orders/99',
+  });
+  expect(await screen.findByRole('link', { name })).toHaveAttribute(
+    'href',
+    `/app/chats/${peer}`,
+  );
+});
+
+test('the menu counts new messages, and signing out forgets them', async () => {
+  say(1, 2, 1, 'Hello');
+  const cachedChats = vi.fn();
+  const Probe = () => {
+    const client = useQueryClient();
+    cachedChats.mockImplementation(
+      () => client.getQueriesData({ queryKey: ['chats'] }).length,
+    );
+    return null;
+  };
+  const Page = () =>
+    useLocation().pathname.startsWith('/auth') ? (
+      <Probe />
+    ) : (
+      <DashboardLayout>
+        <Probe />
+      </DashboardLayout>
+    );
+  await renderApp(<Page />);
+  expect(await screen.findByRole('link', { name: 'Chat 1' })).toHaveAttribute(
+    'href',
+    '/app/chats',
+  );
+  expect(cachedChats()).toBe(1);
+  await userEvent.click(
+    screen.getByRole('button', { name: /open user menu/i }),
+  );
+  await userEvent.click(
+    await screen.findByRole('menuitem', { name: /sign out/i }),
+  );
+  await waitFor(() => expect(cachedChats()).toBe(0));
+});
+
+test('the same error shows only once', () => {
+  const store = useNotifications.getState();
+  const error = { type: 'error' as const, title: 'Error', message: 'offline' };
+  store.addNotification(error);
+  store.addNotification(error);
+  store.addNotification({ ...error, message: 'other' });
+  expect(
+    useNotifications.getState().notifications.map((n) => n.message),
+  ).toEqual(['offline', 'other']);
+});

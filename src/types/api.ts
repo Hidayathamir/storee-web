@@ -344,6 +344,32 @@ export type Notification = {
   updated_at: string;
 };
 
+export type Chat = {
+  id: number;
+  sender_id: number;
+  recipient_id: number;
+  content: string;
+  read_at: string | null;
+  created_at: string;
+};
+
+export type ChatPeer = {
+  id: number;
+  username: string;
+  name: string;
+  avatar_url: string;
+};
+
+export type Conversation = {
+  peer: ChatPeer;
+  last_chat: Chat;
+  unread_count: number;
+};
+
+export type ConversationPage = { items: Conversation[]; has_more: boolean };
+
+export type ChatThread = { peer: ChatPeer; items: Chat[]; has_more: boolean };
+
 export type ListNotificationsResponse = ListResponse<Notification> & {
   unread_count: number;
 };

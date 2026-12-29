@@ -88,6 +88,14 @@ export const paths = {
       path: 'notifications',
       getHref: () => '/app/notifications',
     },
+    chats: {
+      path: 'chats',
+      getHref: () => '/app/chats',
+    },
+    chat: {
+      path: 'chats/:userId',
+      getHref: (userId: string | number) => `/app/chats/${userId}`,
+    },
     profile: {
       path: 'profile',
       getHref: () => '/app/profile',

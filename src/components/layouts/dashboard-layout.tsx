@@ -1,8 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
   Heart,
   Home,
   MapPin,
+  MessageCircle,
   Package,
   ClipboardList,
   PanelLeft,
@@ -21,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerTrigger } from '@/components/ui/drawer';
 import { paths } from '@/config/paths';
 import { useCart } from '@/features/cart/api/cart'; // eslint-disable-line import/no-restricted-paths
+import { useUnreadChats } from '@/features/chat/api/chats'; // eslint-disable-line import/no-restricted-paths
 import { useUnreadCount } from '@/features/notifications/api/notifications'; // eslint-disable-line import/no-restricted-paths
 import { useLogout, useUser } from '@/lib/auth';
 import { cn } from '@/utils/cn';
@@ -96,12 +99,20 @@ const Progress = () => {
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const user = useUser();
   const logout = useLogout({
-    onSuccess: () => navigate(paths.auth.login.getHref('/')),
+    onSuccess: () => {
+      navigate(paths.auth.login.getHref('/'));
+      // The reason the cache is emptied is because the next user of this browser must not see the chats and orders of this user.
+      queryClient.removeQueries({
+        predicate: ({ queryKey }) => queryKey[0] !== 'authenticated-user',
+      });
+    },
   });
   const cartQuery = useCart();
   const unreadQuery = useUnreadCount();
+  const unreadChats = useUnreadChats().data?.unread_count ?? 0;
   const cartCount = cartQuery.data?.items?.length ?? 0;
   const unreadCount = unreadQuery.data?.unread_count ?? 0;
   // The reason the Seller group is hidden for buyers is because only users who own a product can use seller pages; is_seller comes from _current.
@@ -120,6 +131,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           badge: cartCount,
         },
         { name: 'Orders', to: paths.app.orders.getHref(), icon: Package },
+        {
+          name: 'Chat',
+          to: paths.app.chats.getHref(),
+          icon: MessageCircle,
+          badge: unreadChats,
+        },
         { name: 'Wishlist', to: paths.app.wishlist.getHref(), icon: Heart },
         { name: 'Profile', to: paths.app.profile.getHref(), icon: User2 },
       ],

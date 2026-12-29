@@ -177,8 +177,7 @@ const ProductDetailRoute = () => {
             </p>
           )}
           <p className="text-sm text-muted-foreground">
-            Manual shipping — cost is confirmed by the seller after you place
-            the order.
+            You see the shipping cost at checkout, before you place the order.
           </p>
 
           <div>
@@ -256,7 +255,7 @@ const ProductDetailRoute = () => {
             />
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {isOwn ? (
               <p className="flex min-h-11 items-center gap-2 text-sm">
                 This is your product, so you cannot buy it.
@@ -275,6 +274,14 @@ const ProductDetailRoute = () => {
               >
                 Add to cart
               </Button>
+            )}
+            {product.seller && !isOwn && (
+              <Link
+                to={paths.app.chat.getHref(product.seller.id)}
+                className="inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
+              >
+                Chat with seller
+              </Link>
             )}
             {loggedIn && (
               <Button

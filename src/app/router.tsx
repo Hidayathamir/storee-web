@@ -106,6 +106,18 @@ export const createAppRouter = (queryClient: QueryClient) =>
             ),
         },
         {
+          path: paths.app.chats.path,
+          lazy: () =>
+            import('./routes/app/account/chats').then(convert(queryClient)),
+        },
+        {
+          path: paths.app.chat.path,
+          lazy: () =>
+            import('./routes/app/account/chat-thread').then(
+              convert(queryClient),
+            ),
+        },
+        {
           path: paths.app.sellerProducts.path,
           lazy: () =>
             import('./routes/app/seller/products').then(convert(queryClient)),

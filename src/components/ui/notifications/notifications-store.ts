@@ -19,7 +19,13 @@ export const useNotifications = create<NotificationsStore>((set) => ({
   addNotification: (notification) =>
     set((state) => ({
       notifications: [
-        ...state.notifications,
+        // The reason an equal message is replaced is because a page that asks the server again and again would fill the screen with copies.
+        ...state.notifications.filter(
+          (old) =>
+            old.type !== notification.type ||
+            old.title !== notification.title ||
+            old.message !== notification.message,
+        ),
         { id: nanoid(), ...notification },
       ],
     })),
