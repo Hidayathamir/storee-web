@@ -7,6 +7,7 @@ import {
   peerFullName,
 } from '@/features/chat/components/peer-avatar';
 import { useBannedUsers, useUnbanUser } from '@/features/users/api/bans';
+import { formatDate } from '@/utils/format';
 
 const AdminBannedUsersRoute = () => {
   const query = useBannedUsers();
@@ -35,10 +36,10 @@ const AdminBannedUsersRoute = () => {
             className="flex flex-wrap items-center gap-3 rounded border bg-card p-3 text-sm"
           >
             <PeerAvatar peer={user} />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-48">
               <p className="break-words font-medium">{peerFullName(user)}</p>
               <p className="text-muted-foreground">
-                Banned on {new Date(user.banned_at).toLocaleString()}
+                Banned on {formatDate(user.banned_at)}
               </p>
               <p className="whitespace-pre-wrap break-words">{user.reason}</p>
             </div>

@@ -17,10 +17,10 @@ import {
   useUploadAvatar,
 } from '@/features/users/api/update-profile';
 import { useUser } from '@/lib/auth';
+import { formatDate } from '@/utils/format';
 
 const profileSchema = z.object({
   name: z.string().min(1, 'Required'),
-  avatar_url: z.string().optional(),
   bio: z.string().max(500).optional(),
   current_password: z.string().optional(),
   password: z
@@ -51,7 +51,7 @@ const FollowingSection = ({ userId }: { userId: number }) => {
           <li key={s.id} className="flex items-center justify-between">
             <Link
               to={paths.shop.getHref(s.id)}
-              className="inline-flex min-h-11 min-w-0 items-center break-words text-primary hover:underline"
+              className="inline-flex min-h-11 min-w-0 items-center break-words text-primary underline underline-offset-4 hover:no-underline"
             >
               {s.name} (@{s.username})
             </Link>
@@ -107,7 +107,7 @@ const ProfileRoute = () => {
             <div className="min-w-0">
               <label
                 htmlFor="avatar-upload"
-                className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium"
+                className="mb-2 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-ring hover:bg-accent"
               >
                 <span>
                   {uploadAvatar.isPending ? 'Uploading…' : 'Upload avatar'}
@@ -154,7 +154,7 @@ const ProfileRoute = () => {
               <p>
                 <strong>Email verified:</strong>{' '}
                 {u.email_verified_at
-                  ? new Date(u.email_verified_at).toLocaleString()
+                  ? formatDate(u.email_verified_at)
                   : 'No — check your inbox for the verification link'}
               </p>
             </div>
@@ -167,14 +167,12 @@ const ProfileRoute = () => {
               options={{
                 defaultValues: {
                   name: u.name,
-                  avatar_url: u.avatar_url,
                   bio: u.bio,
                 },
               }}
               onSubmit={(values) => {
                 const body: Record<string, string> = {
                   name: values.name,
-                  avatar_url: values.avatar_url ?? '',
                   bio: values.bio ?? '',
                 };
                 if ((values as any).password) {
@@ -194,12 +192,6 @@ const ProfileRoute = () => {
                     registration={register('name')}
                     error={formState.errors['name']}
                   />
-                  <Input
-                    label="Avatar URL"
-                    defaultValue={u.avatar_url}
-                    registration={register('avatar_url')}
-                    error={formState.errors['avatar_url']}
-                  />
                   <Textarea
                     label="Bio"
                     defaultValue={u.bio}
@@ -207,7 +199,7 @@ const ProfileRoute = () => {
                     error={formState.errors['bio']}
                   />
                   <Input
-                    label="New password (leave blank to keep)"
+                    label="New password (min. 12 characters, leave blank to keep)"
                     type="password"
                     registration={(register as any)('password')}
                     error={(formState.errors as any)['password']}

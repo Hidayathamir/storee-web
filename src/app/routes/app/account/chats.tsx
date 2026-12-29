@@ -7,6 +7,7 @@ import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useConversations } from '@/features/chat/api/chats';
 import { PeerAvatar, peerName } from '@/features/chat/components/peer-avatar';
+import { formatDate } from '@/utils/format';
 
 const ChatsRoute = () => {
   const query = useConversations();
@@ -50,7 +51,7 @@ const ChatsRoute = () => {
               </span>
               <span className="shrink-0 text-right text-xs text-muted-foreground">
                 <span className="block">
-                  {new Date(last_chat.created_at).toLocaleString()}
+                  {formatDate(last_chat.created_at)}
                 </span>
                 {unread_count > 0 && (
                   <span className="mt-1 inline-block rounded-full bg-primary px-2 font-semibold text-primary-foreground">

@@ -1,6 +1,7 @@
 import { Star } from 'lucide-react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 
+import { StoreLayout } from '@/components/layouts/store-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { QueryState } from '@/components/ui/query-state';
@@ -140,7 +141,7 @@ const ShopHeader = ({ shop }: { shop: Shop }) => (
         <div>
           <dt className="text-muted-foreground">Joined</dt>
           <dd className="font-medium">
-            {new Date(shop.joined_at).toLocaleDateString(undefined, {
+            {new Date(shop.joined_at).toLocaleDateString('en-GB', {
               month: 'long',
               year: 'numeric',
             })}
@@ -204,7 +205,7 @@ const ShopProducts = ({ shop }: { shop: Shop }) => {
             className="min-h-11 w-64 min-w-0 flex-1 rounded-md border px-3 text-sm sm:flex-none"
           />
           <Button type="submit" size="sm">
-            Search
+            Search shop
           </Button>
         </form>
         <label className="flex items-center gap-2 text-sm font-medium">
@@ -260,11 +261,11 @@ const ShopRoute = () => {
   const title = shop ? shop.name || shop.username : 'Shop';
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-6">
+    <StoreLayout>
       <Head title={title} />
       <Link
         to={paths.products.getHref()}
-        className="mb-4 inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+        className="mb-4 inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
       >
         ← All products
       </Link>
@@ -287,7 +288,7 @@ const ShopRoute = () => {
           <ShopProducts shop={shop} />
         </>
       )}
-    </main>
+    </StoreLayout>
   );
 };
 

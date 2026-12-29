@@ -62,7 +62,7 @@ test('checkout at two shops makes two paid orders', async ({ page }) => {
   await page.getByRole('button', { name: /place order/i }).click();
   await expect(page).toHaveURL(/\/app\/orders$/, { timeout: 15_000 });
   await expect(
-    page.getByRole('link', { name: /Order #\d+ · Paid/ }),
+    page.getByRole('link', { name: /Order #\d+\s*Paid/ }),
   ).toHaveCount(2);
 });
 

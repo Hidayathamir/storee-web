@@ -13,6 +13,7 @@ import {
 } from '@/features/products/api/product-reports';
 import { RemoveProductButton } from '@/features/products/components/remove-product-button';
 import { ProductReport } from '@/types/api';
+import { formatDate } from '@/utils/format';
 
 const ReportRow = ({ report }: { report: ProductReport }) => {
   const resolve = useResolveProductReport();
@@ -37,7 +38,7 @@ const ReportRow = ({ report }: { report: ProductReport }) => {
           ) : (
             <Link
               to={paths.product.getHref(report.product_id)}
-              className="text-primary hover:underline"
+              className="text-primary underline underline-offset-4 hover:no-underline"
             >
               {name}
             </Link>
@@ -47,7 +48,7 @@ const ReportRow = ({ report }: { report: ProductReport }) => {
         <p className="text-muted-foreground">
           {report.seller && `Shop: ${report.seller.name} · `}
           Reported by {report.reporter.name} (@{report.reporter.username}) ·{' '}
-          {new Date(report.created_at).toLocaleString()}
+          {formatDate(report.created_at)}
         </p>
         {report.note && <p className="mt-1 break-words">{report.note}</p>}
       </div>

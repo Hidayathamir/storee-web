@@ -4,14 +4,14 @@ import { QueryState } from '@/components/ui/query-state';
 import { usePayouts } from '@/features/payouts/api/payouts';
 import { Balance } from '@/features/payouts/components/balance';
 import { PayoutForm } from '@/features/payouts/components/payout-form';
-import { formatPrice } from '@/utils/format';
+import { formatPrice, formatDate } from '@/utils/format';
 
 const SellerPayoutsRoute = () => {
   const query = usePayouts();
   const payouts = query.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <ContentLayout title="Seller — Balance">
+    <ContentLayout title="Seller balance">
       <Balance />
       <PayoutForm />
       <h2 className="mb-3 mt-8 font-semibold">Payouts</h2>
@@ -38,8 +38,7 @@ const SellerPayoutsRoute = () => {
                 {payout.bank_name} ••••{payout.account_ending}
               </p>
               <p className="text-xs text-muted-foreground">
-                {payout.account_name} ·{' '}
-                {new Date(payout.created_at).toLocaleString()}
+                {payout.account_name} · {formatDate(payout.created_at)}
               </p>
             </div>
             <p className="font-semibold">{formatPrice(payout.amount)}</p>

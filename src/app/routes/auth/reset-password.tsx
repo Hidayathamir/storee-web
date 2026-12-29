@@ -47,7 +47,7 @@ const ResetPasswordRoute = () => {
               <Input
                 type="password"
                 autoComplete="new-password"
-                label="New password"
+                label="New password (min. 12 characters)"
                 error={formState.errors.password}
                 registration={register('password')}
               />

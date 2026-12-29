@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
-import { Form, Input } from '@/components/ui/form';
+import { Form, Input, FormPanel } from '@/components/ui/form';
 import { QueryState } from '@/components/ui/query-state';
 import {
   dealText,
@@ -16,6 +16,7 @@ import { useProducts } from '@/features/products/api/get-products';
 import { useUser } from '@/lib/auth';
 import type { BundleDeal } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
+import { formatDate } from '@/utils/format';
 
 const schema = z
   .object({
@@ -46,8 +47,7 @@ const DealRow = ({ deal }: { deal: BundleDeal }) => {
         </p>
         <p>{dealText(deal)}</p>
         <p className="text-muted-foreground">
-          {new Date(deal.starts_at).toLocaleString()} to{' '}
-          {new Date(deal.ends_at).toLocaleString()}
+          {formatDate(deal.starts_at)} to {formatDate(deal.ends_at)}
         </p>
         <p className="break-words text-muted-foreground">
           {deal.products.map((product) => product.name).join(', ')}
@@ -90,8 +90,7 @@ const SellerBundleDealsRoute = () => {
     <ContentLayout title="Seller bundle deals">
       <Head title="Seller bundle deals" />
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="rounded border bg-card p-4">
-          <h2 className="mb-3 font-semibold">New bundle deal</h2>
+        <FormPanel title="New bundle deal" openLabel="Add a bundle deal">
           <Form
             key={formKey}
             schema={schema}
@@ -178,8 +177,8 @@ const SellerBundleDealsRoute = () => {
               </>
             )}
           </Form>
-        </section>
-        <section className="lg:col-span-2">
+        </FormPanel>
+        <section className="min-w-0 lg:col-span-2">
           <ul className="space-y-2" aria-label="Bundle deals">
             {deals.map((deal) => (
               <DealRow key={deal.id} deal={deal} />

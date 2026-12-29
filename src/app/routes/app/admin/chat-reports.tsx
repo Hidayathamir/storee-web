@@ -8,6 +8,7 @@ import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { reasonLabel, useChatReports } from '@/features/chat/api/chat-reports';
 import { peerFullName } from '@/features/chat/components/peer-avatar';
+import { formatDate } from '@/utils/format';
 
 const AdminChatReportsRoute = () => {
   const [resolved, setResolved] = useState(false);
@@ -54,7 +55,7 @@ const AdminChatReportsRoute = () => {
               </span>
               <span className="block truncate text-muted-foreground">
                 Reported by {peerFullName(report.reporter)} ·{' '}
-                {new Date(report.created_at).toLocaleString()}
+                {formatDate(report.created_at)}
               </span>
               {report.note && (
                 <span className="block truncate">{report.note}</span>

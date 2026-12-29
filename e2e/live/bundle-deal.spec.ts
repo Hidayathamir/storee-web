@@ -65,7 +65,7 @@ test('a seller makes a bundle deal and a buyer gets the discount', async ({
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(other.name);
   await expect(page.getByLabel('Qty')).toHaveValue('1');
   await page.getByRole('button', { name: /add to cart/i }).click();
-  await page.getByRole('link', { name: /cart/i }).first().click();
+  await expect(page).toHaveURL(/\/app\/cart/);
   const saved = page.getByText(/^Bundle deal: -Rp\s20\.000/);
   await expect(page.getByText(/^Total: Rp\s100\.000/)).toBeVisible();
   await expect(saved).toBeHidden();

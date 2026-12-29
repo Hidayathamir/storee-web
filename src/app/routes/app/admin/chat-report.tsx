@@ -15,6 +15,7 @@ import {
 import { MessageBubble } from '@/features/chat/components/message-bubble';
 import { peerFullName, peerName } from '@/features/chat/components/peer-avatar';
 import { BanButton } from '@/features/users/components/ban-button';
+import { formatDate } from '@/utils/format';
 
 const AdminChatReportRoute = () => {
   const id = Number(useParams().reportId);
@@ -34,7 +35,7 @@ const AdminChatReportRoute = () => {
       <Head title="Chat report" />
       <Link
         to={paths.app.adminChatReports.getHref()}
-        className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+        className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
       >
         ← All reports
       </Link>
@@ -53,35 +54,37 @@ const AdminChatReportRoute = () => {
             </h2>
             <p className="text-muted-foreground">
               Reported by {peerFullName(report.reporter)} ·{' '}
-              {new Date(report.created_at).toLocaleString()}
+              {formatDate(report.created_at)}
             </p>
             {report.note && (
               <p className="whitespace-pre-wrap break-words">{report.note}</p>
             )}
-            {report.reported_banned ? (
-              <p className="font-medium text-destructive">
-                {peerName(report.reported)} is banned.
-              </p>
-            ) : (
-              <BanButton
-                userId={report.reported.id}
-                name={peerFullName(report.reported)}
-                label={`Ban ${peerName(report.reported)}`}
-              />
-            )}
-            {report.resolved_at ? (
-              <p ref={done} tabIndex={-1} className="font-medium">
-                Resolved on {new Date(report.resolved_at).toLocaleString()}
-              </p>
-            ) : (
-              <Button
-                size="sm"
-                isLoading={resolve.isPending}
-                onClick={() => resolve.mutate(id)}
-              >
-                Mark as resolved
-              </Button>
-            )}
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              {report.reported_banned ? (
+                <p className="font-medium text-destructive">
+                  {peerName(report.reported)} is banned.
+                </p>
+              ) : (
+                <BanButton
+                  userId={report.reported.id}
+                  name={peerFullName(report.reported)}
+                  label={`Ban ${peerName(report.reported)}`}
+                />
+              )}
+              {report.resolved_at ? (
+                <p ref={done} tabIndex={-1} className="font-medium">
+                  Resolved on {formatDate(report.resolved_at)}
+                </p>
+              ) : (
+                <Button
+                  size="sm"
+                  isLoading={resolve.isPending}
+                  onClick={() => resolve.mutate(id)}
+                >
+                  Mark as resolved
+                </Button>
+              )}
+            </div>
           </section>
           <section
             aria-label="Reported messages"

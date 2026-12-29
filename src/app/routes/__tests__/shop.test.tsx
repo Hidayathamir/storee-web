@@ -64,7 +64,7 @@ test('a guest sees the shop and only its active products', async () => {
   );
 
   await userEvent.type(screen.getByLabelText('Search in this shop'), 'mug');
-  await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Search shop' }));
   expect(await screen.findByText('Blue mug')).toBeInTheDocument();
   expect(screen.queryByText('Red lamp')).not.toBeInTheDocument();
 });

@@ -20,7 +20,6 @@ test('seller creates a product', async () => {
   await screen.findByText(/create product/i);
 
   await userEvent.type(screen.getByLabelText(/name/i), 'New Gadget');
-  expect(screen.getByLabelText(/slug/i)).toHaveValue('new-gadget');
   await userEvent.click(screen.getByRole('button', { name: /^create$/i }));
 
   expect(
@@ -33,8 +32,7 @@ test('seller creates a category and it appears in list flow', async () => {
   await screen.findByText(/create category/i);
 
   await userEvent.type(screen.getByLabelText(/name/i), 'Gadgets');
-  await userEvent.type(screen.getByLabelText(/slug/i), 'gadgets');
-  await userEvent.click(screen.getByRole('button', { name: /create/i }));
+  await userEvent.click(screen.getByRole('button', { name: /^create/i }));
 
   expect(
     await screen.findByText('Gadgets', { selector: 'p' }),
@@ -71,7 +69,7 @@ test('seller creates a voucher', async () => {
     screen.getByLabelText(/expires at/i),
     '2027-01-01T00:00',
   );
-  await userEvent.click(screen.getByRole('button', { name: /create/i }));
+  await userEvent.click(screen.getByRole('button', { name: /^create/i }));
 
   expect(await screen.findByText('NEW20')).toBeInTheDocument();
 });

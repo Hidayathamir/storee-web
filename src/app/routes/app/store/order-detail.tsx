@@ -19,7 +19,7 @@ import { OrderReturn } from '@/features/orders/components/order-return';
 import { ShipmentTracking } from '@/features/orders/components/shipment-tracking';
 import { ShipOrderForm } from '@/features/seller/components/ship-order-form';
 import { useUser } from '@/lib/auth';
-import { formatPrice } from '@/utils/format';
+import { formatPrice, formatDate } from '@/utils/format';
 
 import { orderStatusLabel } from './orders';
 
@@ -123,7 +123,7 @@ const OrderDetailRoute = () => {
     new Date(order.expires_at).getTime() < Date.now() &&
     order.status === 'pending_payment';
 
-  const deadline = new Date(order.expires_at).toLocaleString();
+  const deadline = formatDate(order.expires_at);
   const canReceive =
     isBuyer &&
     ['shipped', 'return_requested', 'return_disputed'].includes(order.status);
@@ -168,7 +168,7 @@ const OrderDetailRoute = () => {
           {chatWith && (
             <Link
               to={paths.app.chat.getHref(chatWith.id)}
-              className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+              className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
             >
               Chat with {chatWith.role}
             </Link>
@@ -181,7 +181,7 @@ const OrderDetailRoute = () => {
                   ? paths.app.sellerOrders.getHref()
                   : paths.app.adminOrders.getHref()
             }
-            className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+            className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
           >
             ← All orders
           </Link>
@@ -224,7 +224,7 @@ const OrderDetailRoute = () => {
                 <li key={id}>
                   <Link
                     to={paths.app.order.getHref(id)}
-                    className="inline-flex min-h-11 items-center text-primary hover:underline"
+                    className="inline-flex min-h-11 items-center text-primary underline underline-offset-4 hover:no-underline"
                   >
                     Order #{id}
                   </Link>
@@ -241,7 +241,7 @@ const OrderDetailRoute = () => {
               Sold by{' '}
               <Link
                 to={paths.shop.getHref(order.seller.id)}
-                className="inline-flex min-h-11 items-center text-primary hover:underline"
+                className="inline-flex min-h-11 items-center text-primary underline underline-offset-4 hover:no-underline"
               >
                 {order.seller.name || order.seller.username}
               </Link>
@@ -275,7 +275,7 @@ const OrderDetailRoute = () => {
                     {isBuyer && order.status === 'completed' && (
                       <Link
                         to={`${paths.product.getHref(i.product_id)}#reviews`}
-                        className="flex min-h-11 items-center text-primary hover:underline"
+                        className="flex min-h-11 items-center text-primary underline underline-offset-4 hover:no-underline"
                       >
                         Write a review
                       </Link>
@@ -297,10 +297,12 @@ const OrderDetailRoute = () => {
                 <span>-{formatPrice(order.bundle_discount)}</span>
               </p>
             )}
-            <p className="flex justify-between">
-              <span>Discount</span>
-              <span>-{formatPrice(order.discount_amount)}</span>
-            </p>
+            {order.discount_amount > 0 && (
+              <p className="flex justify-between">
+                <span>Discount</span>
+                <span>-{formatPrice(order.discount_amount)}</span>
+              </p>
+            )}
             <p className="flex justify-between">
               <span>
                 Shipping

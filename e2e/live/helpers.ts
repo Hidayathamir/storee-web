@@ -257,7 +257,7 @@ export async function enterApp(page: Page, token: string): Promise<void> {
   await page.goto('/');
   await page
     .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: /^dashboard$/i })
+    .getByRole('link', { name: /^my account$/i })
     .click();
   await expect(page).toHaveURL(/\/app/, { timeout: 15_000 });
   await expect(
@@ -319,7 +319,7 @@ export async function loginUI(
   if (!page.url().includes('/app')) {
     await page
       .getByRole('navigation', { name: 'Main' })
-      .getByRole('link', { name: /^dashboard$/i })
+      .getByRole('link', { name: /^my account$/i })
       .click();
     await expect(page).toHaveURL(/\/app/, { timeout: 15_000 });
   }

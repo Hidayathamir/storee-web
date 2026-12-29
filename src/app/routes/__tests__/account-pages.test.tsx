@@ -154,7 +154,9 @@ test('orders page lists orders', async () => {
     path: '/app/orders',
     url: '/app/orders',
   });
-  expect(await screen.findByText(/Order #99 · Paid/)).toBeInTheDocument();
+  expect(
+    await screen.findByRole('link', { name: /Order #99\s*Paid/ }),
+  ).toBeInTheDocument();
 });
 
 test('order detail shows items and pay button for pending order', async () => {

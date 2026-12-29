@@ -1,5 +1,6 @@
 import { Chat } from '@/types/api';
 import { cn } from '@/utils/cn';
+import { formatDate } from '@/utils/format';
 
 import { ProductCard } from './product-card';
 
@@ -48,7 +49,7 @@ export const MessageBubble = ({
       </a>
     )}
     <p className="text-right text-xs opacity-70">
-      {new Date(chat.created_at).toLocaleString()}
+      {formatDate(chat.created_at)}
       {isMine && chat.read_at && ' · Read'}
     </p>
   </div>

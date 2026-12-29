@@ -13,7 +13,7 @@ const PERIODS = [7, 30, 90];
 
 // The reason the date is read as UTC is because the server already chose the day, and the browser must not move it to another one.
 const dayLabel = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
@@ -223,7 +223,7 @@ const SellerDashboardRoute = () => {
   const { data } = query;
 
   return (
-    <ContentLayout title="Seller — Dashboard">
+    <ContentLayout title="Seller dashboard">
       <Head title="Seller dashboard" />
       <QueryState
         isLoading={query.isLoading && !data}

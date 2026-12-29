@@ -31,10 +31,10 @@ test('a buyer opens a shop from a product and follows it', async ({ page }) => {
   await expect(followers).toContainText('1');
 
   await page.getByLabel('Search in this shop').fill('no such product');
-  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: 'Search shop' }).click();
   await expect(page.getByText(/no results/i)).toBeVisible();
   await page.getByLabel('Search in this shop').fill(product.name);
-  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: 'Search shop' }).click();
   await page.getByRole('link', { name: product.name }).click();
   await expect(page).toHaveURL(/\/products\/\d+/);
 });

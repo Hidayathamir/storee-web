@@ -52,12 +52,14 @@ const VerifyEmailRoute = () => {
         </p>
       )}
       {state === 'idle' && (
-        <p className="text-sm">Missing verification token.</p>
+        <p className="text-sm" role="alert">
+          This link is not complete. Open the link in the email again.
+        </p>
       )}
       <div className="mt-4 text-sm">
         <Link
           to={paths.auth.login.getHref()}
-          className="inline-flex min-h-11 items-center text-primary hover:underline"
+          className="inline-flex min-h-11 items-center text-primary underline underline-offset-4 hover:no-underline"
         >
           Go to login
         </Link>

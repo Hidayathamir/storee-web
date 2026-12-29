@@ -10,6 +10,7 @@ import { PeerAvatar, peerName } from '@/features/chat/components/peer-avatar';
 import { useUser } from '@/lib/auth';
 import { ProductReview } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
+import { formatDay } from '@/utils/format';
 
 import { useDeleteReview, useReplyToReview } from '../api/reviews';
 
@@ -93,7 +94,7 @@ export const ReviewItem = ({ review, isSeller }: ReviewItemProps) => {
       {review.product_name && (
         <Link
           to={paths.product.getHref(review.product_id)}
-          className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+          className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 hover:no-underline"
         >
           {review.product_name}
         </Link>
@@ -110,7 +111,7 @@ export const ReviewItem = ({ review, isSeller }: ReviewItemProps) => {
               />
               {review.rating}/5
             </span>
-            {new Date(review.created_at).toLocaleDateString()}
+            {formatDay(review.created_at)}
           </p>
         </div>
       </div>
@@ -169,7 +170,7 @@ export const ReviewItem = ({ review, isSeller }: ReviewItemProps) => {
           {(isAuthor || user?.is_admin) && (
             <Button
               size="sm"
-              variant="destructive"
+              variant="danger"
               isLoading={remove.isPending}
               onClick={confirmDelete(() =>
                 remove.mutate({

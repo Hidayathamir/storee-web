@@ -1,6 +1,12 @@
 import { markSession } from '@/lib/session';
 import { db } from '@/testing/mocks/db';
-import { renderApp, screen, waitFor, userEvent } from '@/testing/test-utils';
+import {
+  renderApp,
+  screen,
+  waitFor,
+  userEvent,
+  within,
+} from '@/testing/test-utils';
 
 import CartRoute from '../app/store/cart';
 import CheckoutRoute from '../app/store/checkout';
@@ -40,8 +46,9 @@ test('product detail shows variant and stock', async () => {
   expect(
     await screen.findByText(/Keyboard Mekanik RGB 75%/),
   ).toBeInTheDocument();
-  expect(await screen.findByText(/KB-RGB75-BLK/)).toBeInTheDocument();
-  expect(screen.getByText(/stock 25/i)).toBeInTheDocument();
+  expect(screen.getByRole('group', { name: 'Variant' })).toBeInTheDocument();
+  expect(screen.queryByText(/KB-RGB75-BLK/)).not.toBeInTheDocument();
+  expect(screen.getByText('25 in stock')).toBeInTheDocument();
 });
 
 test('cart shows seeded item and total', async () => {
@@ -63,4 +70,21 @@ test('checkout places order, pays, and confirms', async () => {
   await waitFor(() => expect(button).toBeEnabled());
   await userEvent.click(button);
   await screen.findByText(/order placed/i);
+});
+
+test('only one price filter is selected', async () => {
+  await renderApp(<Storefront />, { user: null });
+  const prices = await screen.findByRole('group', {
+    name: 'Filter by price range',
+  });
+  const selected = () =>
+    within(prices)
+      .getAllByRole('button', { pressed: true })
+      .map((button) => button.textContent);
+  expect(selected()).toEqual(['Any price']);
+  await userEvent.click(
+    within(prices).getByRole('button', { name: /< Rp100rb/ }),
+  );
+  expect(selected()).toHaveLength(1);
+  expect(selected()[0]).toMatch(/< Rp100rb/);
 });
