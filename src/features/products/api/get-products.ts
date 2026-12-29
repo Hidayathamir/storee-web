@@ -58,7 +58,12 @@ export function useProduct({
 }
 
 export type SearchSort =
-  'relevance' | 'price_asc' | 'price_desc' | 'newest' | 'rating';
+  | 'relevance'
+  | 'price_asc'
+  | 'price_desc'
+  | 'newest'
+  | 'rating'
+  | 'best_selling';
 
 export type SearchParams = {
   q?: string;

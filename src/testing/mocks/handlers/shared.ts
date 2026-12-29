@@ -55,6 +55,7 @@ export const mockProduct: Product = {
   price: 749000,
   average_rating: 4.5,
   review_count: 2,
+  sold_count: 0,
   images: [
     'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=800&q=80&auto=format&fit=crop',
   ],

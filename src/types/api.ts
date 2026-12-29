@@ -108,6 +108,7 @@ export type Product = {
   price: number | null;
   average_rating: number;
   review_count: number;
+  sold_count: number;
   images: string[];
   variants: ProductVariant[];
   created_at: string;

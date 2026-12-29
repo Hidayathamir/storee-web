@@ -74,6 +74,7 @@ export const sellerHandlers = [
       price: null,
       average_rating: 0,
       review_count: 0,
+      sold_count: 0,
       images: (body.images as string[]) ?? [],
       variants: [] as never[],
       created_at: now,
@@ -290,6 +291,7 @@ export const sellerHandlers = [
         product_count: 0,
         follower_count: 0,
         review_count: 0,
+        sold_count: 0,
         average_rating: 0,
       });
     const products = [...db.products.values()].filter(
