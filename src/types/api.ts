@@ -377,7 +377,9 @@ export type Notification = {
   type: string;
   title: string;
   message: string;
+  // The reason one of the two IDs is 0 is because the news is about an order or about a product.
   order_id: number;
+  product_id: number;
   read_at: string | null;
   created_at: string;
   updated_at: string;

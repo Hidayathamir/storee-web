@@ -137,6 +137,17 @@ test('a buyer sends a review with a photo, and the seller replies', async ({
   await expect(review).toContainText('Reply from the seller');
   await expect(review).toContainText('Thank you!');
 
+  await enterApp(page, buyer.token);
+  await page
+    .getByRole('link', { name: /notifications/i })
+    .first()
+    .click();
+  await expect(
+    page.getByText(`The seller of ${productName} answered your review.`),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'View reply' }).click();
+  await expect(review).toContainText('Thank you!');
+
   // The reason a guest looks here is because the own review is always on top for the buyer.
   const guest = await (await browser.newContext()).newPage();
   await guest.goto('/');

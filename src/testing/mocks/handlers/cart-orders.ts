@@ -331,7 +331,8 @@ export function emitNotification(input: {
   type: string;
   title: string;
   message: string;
-  order_id: number;
+  order_id?: number;
+  product_id?: number;
 }): void {
   const now = new Date().toISOString();
   const id = nextId('notifications');
@@ -341,7 +342,8 @@ export function emitNotification(input: {
     type: input.type,
     title: input.title,
     message: input.message,
-    order_id: input.order_id,
+    order_id: input.order_id ?? 0,
+    product_id: input.product_id ?? 0,
     read_at: null,
     created_at: now,
     updated_at: now,

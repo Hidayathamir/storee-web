@@ -84,6 +84,14 @@ const NotificationsRoute = () => {
                   View order
                 </Link>
               )}
+              {!!n.product_id && (
+                <Link
+                  to={`${paths.product.getHref(n.product_id)}#reviews`}
+                  className="inline-flex min-h-11 shrink-0 items-center text-primary hover:underline"
+                >
+                  View reply
+                </Link>
+              )}
             </div>
           </div>
         ))}
