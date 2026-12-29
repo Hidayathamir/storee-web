@@ -9,12 +9,21 @@ import {
 } from '@tanstack/react-query';
 
 import { apiGet, apiPost } from '@/lib/api-client';
-import { Checkout, ListResponse, Order, Payment, Shipment } from '@/types/api';
+import {
+  Checkout,
+  ListResponse,
+  Order,
+  OrderReturn,
+  Payment,
+  SellerBalance,
+  Shipment,
+} from '@/types/api';
 
 export type OrdersParams = {
   cursor?: string;
   limit?: number;
   seller_id?: number;
+  scope?: 'all';
   status?: string;
 };
 
@@ -151,9 +160,11 @@ export function useCompleteOrder({
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: completeOrder,
-    onSuccess: (_d, id) => {
+    // The reason a failure also refreshes is because the order can complete or change without this page.
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['orders'] });
-      queryClient.invalidateQueries({ queryKey: ['order', id] });
+      queryClient.invalidateQueries({ queryKey: ['order'] });
+      queryClient.invalidateQueries({ queryKey: ['shipment'] });
     },
     ...mutationConfig,
   });
@@ -173,5 +184,46 @@ export function useShipment({
     queryFn: () => getShipment(orderId),
     enabled: !!orderId,
     ...queryConfig,
+  });
+}
+
+export type ReturnAction =
+  | { step: 'request'; reason: string; detail: string }
+  | { step: 'dispute'; note: string }
+  | { step: 'approve' }
+  | { step: 'reject' };
+
+export const changeReturn = ({
+  orderId,
+  action,
+}: {
+  orderId: number;
+  action: ReturnAction;
+}) => {
+  const { step, ...body } = action;
+  const path = `/api/orders/${orderId}/return`;
+  return apiPost<OrderReturn>(
+    step === 'request' ? path : `${path}/${step}`,
+    body,
+  );
+};
+export function useChangeReturn(orderId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: ReturnAction) => changeReturn({ orderId, action }),
+    // The reason a failure also refreshes is because the other party or a deadline can end the request first.
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['order'] });
+      queryClient.invalidateQueries({ queryKey: ['shipment'] });
+    },
+  });
+}
+
+// The reason the key starts with orders is because every order change can move money, and it refreshes that key.
+export function useSellerBalance() {
+  return useQuery({
+    queryKey: ['orders', 'balance'],
+    queryFn: () => apiGet<SellerBalance>('/api/orders/_balance'),
   });
 }

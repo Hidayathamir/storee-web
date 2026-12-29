@@ -216,6 +216,17 @@ export type Checkout = {
   orders: Order[];
 };
 
+export type OrderReturn = {
+  order_id: number;
+  reason: string;
+  detail: string;
+  seller_note: string;
+  decision: '' | 'approved' | 'rejected' | 'withdrawn';
+  created_at: string;
+};
+
+export type SellerBalance = { held: number; released: number };
+
 export type Order = {
   id: number;
   seller_id: number | null;
@@ -241,6 +252,10 @@ export type Order = {
   voucher_id: number | null;
   voucher_code: string;
   discount_amount: number;
+  seller_amount: number;
+  refund: { amount: number; reason: string; created_at: string } | null;
+  return_request: OrderReturn | null;
+  // The reason one field serves every status is because each status has one deadline: to pay, to ship, to complete by itself, or to answer a return.
   expires_at: string;
   items: OrderItem[];
   created_at: string;

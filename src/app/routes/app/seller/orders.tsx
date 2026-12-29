@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 
 import { orderStatusLabel } from '@/app/routes/app/store/orders';
@@ -7,12 +7,16 @@ import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
-import { useOrders } from '@/features/orders/api/orders';
+import {
+  OrdersParams,
+  useOrders,
+  useSellerBalance,
+} from '@/features/orders/api/orders';
 import { useUser } from '@/lib/auth';
 import type { Order } from '@/types/api';
 import { formatPrice } from '@/utils/format';
 
-const SellerOrderRow = ({ order }: { order: Order }) => (
+const OrderRow = ({ order }: { order: Order }) => (
   <Link
     to={paths.app.order.getHref(order.id)}
     className="flex items-center justify-between rounded border bg-card p-4 hover:shadow-sm"
@@ -60,57 +64,74 @@ const SellerOrderRow = ({ order }: { order: Order }) => (
   </Link>
 );
 
-const STATUS_OPTIONS = [
-  { value: 'all', label: 'All' },
-  { value: 'paid', label: 'Paid' },
-  { value: 'pending_payment', label: 'Pending payment' },
-  { value: 'shipped', label: 'Shipped' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'cancelled', label: 'Cancelled' },
-] as const;
+const STATUSES = [
+  'paid',
+  'pending_payment',
+  'shipped',
+  'return_requested',
+  'return_disputed',
+  'completed',
+  'cancelled',
+  'refunded',
+];
 
-const SellerOrdersRoute = () => {
-  const userQuery = useUser();
-  const sellerId = userQuery.data?.id;
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  // The reason status goes to the server here is because the seller scope endpoint accepts a status parameter, unlike the buyer list.
+type OrderListProps = {
+  title: string;
+  empty: string;
+  params: Omit<OrdersParams, 'cursor' | 'status'>;
+  enabled?: boolean;
+  initialStatus?: string;
+  children?: ReactNode;
+};
+
+export const OrderList = ({
+  title,
+  empty,
+  params,
+  enabled = true,
+  initialStatus = 'all',
+  children,
+}: OrderListProps) => {
+  const [statusFilter, setStatusFilter] = useState(initialStatus);
+  // The reason status goes to the server here is because these lists can be long, unlike the buyer list.
   const ordersQuery = useOrders({
     params: {
-      seller_id: sellerId,
+      ...params,
       status: statusFilter === 'all' ? undefined : statusFilter,
     },
-    queryConfig: { enabled: !!sellerId },
+    queryConfig: { enabled },
   });
   const orders = ordersQuery.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
-    <ContentLayout title="Seller orders">
-      <Head title="Seller orders" />
+    <ContentLayout title={title}>
+      <Head title={title} />
+      {children}
       <QueryState
         isLoading={ordersQuery.isLoading}
         isError={ordersQuery.isError}
         onRetry={() => ordersQuery.refetch()}
-        loadingLabel="Loading seller orders"
-        errorMessage="Could not load your seller orders."
+        loadingLabel={`Loading ${title.toLowerCase()}`}
+        errorMessage={`Could not load ${title.toLowerCase()}.`}
       />
       <div
         className="mb-4 flex gap-2 overflow-x-auto pb-1"
         role="group"
-        aria-label="Filter seller orders by status"
+        aria-label={`Filter ${title.toLowerCase()} by status`}
       >
-        {STATUS_OPTIONS.map((opt) => (
+        {['all', ...STATUSES].map((status) => (
           <button
-            key={opt.value}
+            key={status}
             type="button"
-            onClick={() => setStatusFilter(opt.value)}
-            aria-pressed={statusFilter === opt.value}
+            onClick={() => setStatusFilter(status)}
+            aria-pressed={statusFilter === status}
             className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-sm ${
-              statusFilter === opt.value
+              statusFilter === status
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'bg-card'
             }`}
           >
-            {opt.label}
+            {status === 'all' ? 'All' : orderStatusLabel(status)}
           </button>
         ))}
       </div>
@@ -118,12 +139,12 @@ const SellerOrdersRoute = () => {
         !ordersQuery.isError &&
         orders.length === 0 && (
           <div className="rounded border bg-card p-8 text-center">
-            <p className="font-medium">No orders contain your products yet</p>
+            <p className="font-medium">{empty}</p>
           </div>
         )}
       <div className="flex flex-col gap-3">
         {orders.map((o) => (
-          <SellerOrderRow key={o.id} order={o} />
+          <OrderRow key={o.id} order={o} />
         ))}
       </div>
       {ordersQuery.hasNextPage && (
@@ -139,6 +160,40 @@ const SellerOrdersRoute = () => {
         </div>
       )}
     </ContentLayout>
+  );
+};
+
+const Balance = () => {
+  const { data } = useSellerBalance();
+  if (!data) return null;
+  return (
+    <dl className="mb-4 grid gap-3 sm:grid-cols-2">
+      <div className="rounded border bg-card p-4">
+        <dt className="text-sm text-muted-foreground">Held by the platform</dt>
+        <dd className="text-lg font-semibold">{formatPrice(data.held)}</dd>
+        <dd className="text-xs text-muted-foreground">
+          Yours when the buyer confirms the receipt, or 7 days after shipping.
+        </dd>
+      </div>
+      <div className="rounded border bg-card p-4">
+        <dt className="text-sm text-muted-foreground">Released to you</dt>
+        <dd className="text-lg font-semibold">{formatPrice(data.released)}</dd>
+      </div>
+    </dl>
+  );
+};
+
+const SellerOrdersRoute = () => {
+  const sellerId = useUser().data?.id;
+  return (
+    <OrderList
+      title="Seller orders"
+      empty="No orders contain your products yet"
+      params={{ seller_id: sellerId }}
+      enabled={!!sellerId}
+    >
+      <Balance />
+    </OrderList>
   );
 };
 

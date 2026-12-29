@@ -15,11 +15,18 @@ import {
   usePayOrder,
   useShipment,
 } from '@/features/orders/api/orders';
+import { OrderReturn } from '@/features/orders/components/order-return';
 import { ShipOrderForm } from '@/features/seller/components/ship-order-form';
 import { useUser } from '@/lib/auth';
 import { formatPrice } from '@/utils/format';
 
 import { orderStatusLabel } from './orders';
+
+const REFUND_REASONS: Record<string, string> = {
+  late_payment: 'the payment came after the deadline.',
+  not_shipped: 'the seller did not ship in time.',
+  returned: 'the return was approved.',
+};
 
 const OrderDetailRoute = () => {
   const { orderId: oid } = useParams();
@@ -42,10 +49,11 @@ const OrderDetailRoute = () => {
   const shipment = shipmentQuery.data;
   const userQuery = useUser();
   // The reason the ship form is gated by item seller_id is because the backend rejects shipment creation by non-owner buyers, so showing it to them only produces errors.
-  const canShip =
-    !!userQuery.data?.is_admin ||
-    (!!userQuery.data?.id &&
-      !!order?.items?.some((i) => i.seller_id === userQuery.data?.id));
+  const isAdmin = !!userQuery.data?.is_admin;
+  const isSeller =
+    !!userQuery.data?.id &&
+    !!order?.items?.some((i) => i.seller_id === userQuery.data?.id);
+  const canShip = isAdmin || isSeller;
   // The reason only the buyer gets the pay, cancel and receipt buttons is because sellers can open this page too.
   const isBuyer = order?.user_id === userQuery.data?.id;
   const others =
@@ -104,6 +112,11 @@ const OrderDetailRoute = () => {
     new Date(order.expires_at).getTime() < Date.now() &&
     order.status === 'pending_payment';
 
+  const deadline = new Date(order.expires_at).toLocaleString();
+  const canReceive =
+    isBuyer &&
+    ['shipped', 'return_requested', 'return_disputed'].includes(order.status);
+
   return (
     <ContentLayout title={`Order #${order.id}`}>
       <Head title={`Order #${order.id}`} />
@@ -115,7 +128,7 @@ const OrderDetailRoute = () => {
           {isBuyer && order.status === 'pending_payment' && !expired && (
             <>
               <span className="text-xs text-muted-foreground">
-                Pay before {new Date(order.expires_at).toLocaleString()}
+                Pay before {deadline}
               </span>
               <Button size="sm" isLoading={paying} onClick={handlePay}>
                 Pay now
@@ -132,7 +145,7 @@ const OrderDetailRoute = () => {
               Cancel order
             </Button>
           )}
-          {isBuyer && order.status === 'shipped' && (
+          {canReceive && (
             <Button
               size="sm"
               isLoading={complete.isPending}
@@ -145,13 +158,40 @@ const OrderDetailRoute = () => {
             to={
               isBuyer
                 ? paths.app.orders.getHref()
-                : paths.app.sellerOrders.getHref()
+                : isSeller
+                  ? paths.app.sellerOrders.getHref()
+                  : paths.app.adminOrders.getHref()
             }
             className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
           >
             ← All orders
           </Link>
         </div>
+
+        {canReceive && (
+          <p className="text-sm text-muted-foreground">
+            Confirm only when you have the goods. Then the seller gets the
+            money, and you cannot ask for a return.
+            {order.status === 'shipped' &&
+              ` The order completes by itself on ${deadline}.`}
+          </p>
+        )}
+        {order.refund && (
+          <section className="rounded border bg-card p-4 text-sm">
+            <h2 className="font-semibold">Refund</h2>
+            <p className="mt-1">
+              {formatPrice(order.refund.amount)} went back to the buyer:{' '}
+              {REFUND_REASONS[order.refund.reason] ?? order.refund.reason}
+            </p>
+          </section>
+        )}
+        <OrderReturn
+          key={order.status}
+          order={order}
+          isBuyer={isBuyer}
+          isSeller={isSeller}
+          isAdmin={isAdmin}
+        />
 
         {others.length > 0 && order.checkout && (
           <section className="rounded border bg-card p-4 text-sm">
@@ -226,6 +266,18 @@ const OrderDetailRoute = () => {
               <span>Total</span>
               <span>{formatPrice(order.total)}</span>
             </p>
+            {isSeller && !isBuyer && (
+              <p className="flex justify-between text-muted-foreground">
+                <span>The shop gets</span>
+                <span>
+                  {formatPrice(
+                    ['cancelled', 'refunded'].includes(order.status)
+                      ? 0
+                      : order.seller_amount,
+                  )}
+                </span>
+              </p>
+            )}
           </div>
         </section>
 
@@ -261,11 +313,17 @@ const OrderDetailRoute = () => {
           </section>
         )}
         {order.status === 'paid' && canShip && (
-          <ShipOrderForm orderId={order.id} />
+          <>
+            <p className="text-sm text-muted-foreground">
+              Ship before {deadline}, or the order is cancelled and refunded.
+            </p>
+            <ShipOrderForm orderId={order.id} />
+          </>
         )}
         {order.status === 'paid' && isBuyer && (
           <p className="text-sm text-muted-foreground">
-            Paid — waiting for the seller to ship.
+            Paid — waiting for the seller to ship before {deadline}. Without a
+            shipment you get a refund.
           </p>
         )}
       </div>
