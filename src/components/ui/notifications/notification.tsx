@@ -1,4 +1,5 @@
 import { Info, CircleAlert, CircleX, CircleCheck } from 'lucide-react';
+import { useEffect } from 'react';
 
 const icons = {
   info: <Info className="size-6 text-primary" aria-hidden="true" />,
@@ -23,6 +24,13 @@ export const Notification = ({
   notification: { id, type, title, message },
   onDismiss,
 }: NotificationProps) => {
+  // The reason errors and warnings stay is because the user must have the time to read what they need to change.
+  useEffect(() => {
+    if (type !== 'success' && type !== 'info') return;
+    const timer = setTimeout(() => onDismiss(id), 5000);
+    return () => clearTimeout(timer);
+  }, [id, type, onDismiss]);
+
   return (
     <div className="flex w-full flex-col items-center space-y-4 sm:items-end">
       <div className="pointer-events-auto w-full max-w-sm overflow-hidden rounded-lg bg-card shadow-lg ring-1 ring-black/5">

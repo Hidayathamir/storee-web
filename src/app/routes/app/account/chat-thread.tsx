@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
@@ -18,6 +18,7 @@ import { peerName } from '@/features/chat/components/peer-avatar';
 import { ReportButton } from '@/features/chat/components/report-button';
 import { useProduct } from '@/features/products/api/get-products';
 import { usePageVisible } from '@/hooks/use-page-visible';
+import { formatChatDay, isSameDay } from '@/utils/format';
 
 const Thread = ({ peerId }: { peerId: number }) => {
   const query = useThread(peerId);
@@ -115,13 +116,13 @@ const Thread = ({ peerId }: { peerId: number }) => {
         errorMessage="Could not load this chat."
       />
       {peer && (
-        <div className="flex h-[70vh] flex-col rounded border bg-card">
+        <div className="flex h-[calc(100dvh-19rem)] min-h-80 flex-col overflow-hidden rounded-lg border bg-card sm:h-[calc(100dvh-14rem)]">
           <div
             ref={listRef}
             role="log"
             aria-label="Messages"
             onScroll={rememberPlace}
-            className="flex-1 space-y-2 overflow-y-auto p-3 [overflow-anchor:none]"
+            className="flex-1 space-y-2 overflow-y-auto bg-muted p-3 [overflow-anchor:none]"
           >
             {query.hasNextPage && (
               <div className="text-center">
@@ -140,16 +141,24 @@ const Thread = ({ peerId }: { peerId: number }) => {
                 No messages yet. Say hello to {title}.
               </p>
             )}
-            {[...newestFirst].reverse().map((chat) => {
+            {[...newestFirst].reverse().map((chat, i, chats) => {
               const mine = chat.sender_id !== peerId;
+              const isNewDay =
+                i === 0 || !isSameDay(chats[i - 1].created_at, chat.created_at);
               return (
-                <MessageBubble
-                  key={chat.id}
-                  chat={chat}
-                  isMine={mine}
-                  author={mine ? 'You' : title}
-                  photoUrl={chatPhotoUrl(chat.id)}
-                />
+                <Fragment key={chat.id}>
+                  {isNewDay && (
+                    <p className="mx-auto w-fit rounded-full bg-background px-3 py-1 text-xs text-muted-foreground">
+                      {formatChatDay(chat.created_at)}
+                    </p>
+                  )}
+                  <MessageBubble
+                    chat={chat}
+                    isMine={mine}
+                    author={mine ? 'You' : title}
+                    photoUrl={chatPhotoUrl(chat.id)}
+                  />
+                </Fragment>
               );
             })}
           </div>

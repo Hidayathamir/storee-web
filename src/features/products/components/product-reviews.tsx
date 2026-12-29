@@ -15,6 +15,7 @@ import {
 
 import { ReviewForm } from './review-form';
 import { ReviewItem } from './review-item';
+import { ReviewSummary } from './review-summary';
 
 const STARS = [5, 4, 3, 2, 1];
 
@@ -50,12 +51,7 @@ export const ProductReviews = ({
   return (
     <section ref={section} id="reviews" className="mt-10 space-y-4">
       <h2 className="text-lg font-semibold">Reviews</h2>
-      {!!summary?.review_count && (
-        <p className="text-sm text-muted-foreground">
-          Average rating: {summary.average_rating.toFixed(1)} ·{' '}
-          {summary.review_count} review(s)
-        </p>
-      )}
+      {!!summary?.review_count && <ReviewSummary summary={summary} />}
 
       {!user && (
         <p className="text-sm text-muted-foreground">

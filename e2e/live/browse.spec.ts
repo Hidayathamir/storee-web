@@ -121,6 +121,14 @@ test('a product page shows similar products, and the shop page remembers it', as
   const category = await makeCategory(seller.token, sfx);
   const first = await makeProduct(seller.token, `one${sfx}`, category.id);
   const second = await makeProduct(seller.token, `two${sfx}`, category.id);
+  // The reason so many products are made is because the home page shows its extra rows only when the list has a second page.
+  const filler = await makeCategory(seller.token, `f${sfx}`);
+  for (let i = 0; i < 24; i += 6)
+    await Promise.all(
+      Array.from({ length: 6 }, (_, j) =>
+        makeProduct(seller.token, `m${i + j}${sfx}`, filler.id),
+      ),
+    );
   await enterApp(page, buyer.token);
   await page.goto('/');
   await expect(

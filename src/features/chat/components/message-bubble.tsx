@@ -1,6 +1,7 @@
+import { PhotoLink } from '@/components/ui/photo-link';
 import { Chat } from '@/types/api';
 import { cn } from '@/utils/cn';
-import { formatDate } from '@/utils/format';
+import { formatDate, formatTime } from '@/utils/format';
 
 import { ProductCard } from './product-card';
 
@@ -21,10 +22,10 @@ export const MessageBubble = ({
 }: MessageBubbleProps) => (
   <div
     className={cn(
-      'w-fit max-w-[80%] space-y-1 rounded-lg px-3 py-2 text-sm',
+      'w-fit max-w-[80%] space-y-1 rounded-2xl px-3 py-2 text-sm shadow-sm',
       isMine
-        ? 'ml-auto bg-primary text-primary-foreground'
-        : 'bg-muted text-foreground',
+        ? 'ml-auto rounded-br-sm bg-primary text-primary-foreground'
+        : 'rounded-bl-sm border bg-card text-foreground',
     )}
   >
     {chat.product && <ProductCard product={chat.product} />}
@@ -40,16 +41,20 @@ export const MessageBubble = ({
       {chat.content}
     </p>
     {chat.has_photo && (
-      <a href={photoUrl} target="_blank" rel="noreferrer" className="block">
+      <PhotoLink
+        src={photoUrl}
+        title={`Photo from ${isMine ? 'you' : author}`}
+        className="block"
+      >
         <img
           src={photoUrl}
           alt={`Sent by ${isMine ? 'you' : author}`}
-          className="size-48 rounded object-cover"
+          className="size-56 rounded-lg object-cover"
         />
-      </a>
+      </PhotoLink>
     )}
     <p className="text-right text-xs opacity-70">
-      {formatDate(chat.created_at)}
+      {showAuthor ? formatDate(chat.created_at) : formatTime(chat.created_at)}
       {isMine && chat.read_at && ' · Read'}
     </p>
   </div>

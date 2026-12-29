@@ -1,5 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query';
-import { Check } from 'lucide-react';
+import { MapPin, Truck, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Form, Input, Textarea } from '@/components/ui/form';
 import { useNotifications } from '@/components/ui/notifications';
 import { QueryState } from '@/components/ui/query-state';
+import { Steps } from '@/components/ui/steps';
 import { paths } from '@/config/paths';
 import {
   useAddresses,
@@ -39,6 +40,12 @@ const addressSchema = z.object({
   postal_code: z.string().min(1, 'Required'),
   detail: z.string().min(1, 'Required'),
 });
+
+const CHECKOUT_STEPS = [
+  { name: 'Address', icon: MapPin },
+  { name: 'Shipping', icon: Truck },
+  { name: 'Payment', icon: Wallet },
+];
 
 const CheckoutRoute = () => {
   const navigate = useNavigate();
@@ -151,40 +158,16 @@ const CheckoutRoute = () => {
   };
 
   // The reason the last step waits for the price is because the buyer can pay only when the courier of each shop has a price.
-  const step = effectiveAddressId == null ? 1 : priceIsKnown ? 3 : 2;
+  const step = effectiveAddressId == null ? 0 : priceIsKnown ? 2 : 1;
 
   return (
     <ContentLayout title="Checkout">
       <Head title="Checkout" />
-      <ol
-        aria-label="Checkout steps"
-        className="mb-6 flex flex-wrap gap-2 text-sm font-medium"
-      >
-        {['Address', 'Shipping', 'Payment'].map((name, i) => (
-          <li
-            key={name}
-            aria-current={i + 1 === step ? 'step' : undefined}
-            className={cn(
-              'inline-flex items-center rounded-full px-4 py-2',
-              i + 1 === step
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-muted text-muted-foreground',
-            )}
-          >
-            {i + 1 < step ? (
-              <>
-                <Check className="mr-1 size-4" aria-hidden="true" />
-                <span className="sr-only">Done: </span>
-              </>
-            ) : (
-              `${i + 1}. `
-            )}
-            {name}
-          </li>
-        ))}
-      </ol>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+      <div className="mx-auto mb-6 max-w-xl">
+        <Steps label="Checkout steps" steps={CHECKOUT_STEPS} current={step} />
+      </div>
+      <div className="lg:grid lg:grid-cols-3 lg:grid-rows-[auto_1fr] lg:gap-x-6">
+        <div className="space-y-4 lg:col-span-2 lg:row-span-2">
           <section className="rounded border bg-card p-4">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">Delivery address</h2>
@@ -413,7 +396,7 @@ const CheckoutRoute = () => {
           </section>
         </div>
 
-        <aside className="h-fit rounded border bg-card p-4">
+        <aside className="mt-4 rounded-lg border bg-card p-4 lg:mt-0 lg:rounded-b-none lg:border-b-0">
           <h2 className="font-semibold">Order summary</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {(cartQuery.data?.items ?? []).map((i) => (
@@ -485,24 +468,31 @@ const CheckoutRoute = () => {
                 <span>-{formatPrice(previewQuery.data.shipping_discount)}</span>
               </p>
             )}
-            <p className="mt-1 flex justify-between font-semibold">
-              <span>Total</span>
-              <span>{formatPrice(previewQuery.data?.total)}</span>
-            </p>
           </div>
-          <Button
-            className="mt-4 w-full"
-            isLoading={paying}
-            disabled={
-              !cartQuery.data?.items.length ||
-              hasUnavailable ||
-              effectiveAddressId == null ||
-              !priceIsKnown
-            }
-            onClick={handlePlaceOrder}
-          >
-            Place order & pay
-          </Button>
+        </aside>
+        <div className="sticky bottom-0 z-10 -mx-4 h-fit border-t bg-card px-4 py-3 sm:mx-0 sm:rounded-b-lg sm:border sm:p-4">
+          <div className="flex items-center justify-between gap-3 lg:block">
+            <p className="flex flex-col lg:flex-row lg:items-baseline lg:justify-between">
+              <span className="text-sm font-semibold">Total</span>
+              <span className="font-display text-xl font-bold text-buy">
+                {formatPrice(previewQuery.data?.total)}
+              </span>
+            </p>
+            <Button
+              variant="buy"
+              className="shrink-0 text-base lg:mt-3 lg:w-full"
+              isLoading={paying}
+              disabled={
+                !cartQuery.data?.items.length ||
+                hasUnavailable ||
+                effectiveAddressId == null ||
+                !priceIsKnown
+              }
+              onClick={handlePlaceOrder}
+            >
+              Place order & pay
+            </Button>
+          </div>
           {hasUnavailable && (
             <p role="alert" className="mt-2 text-center text-sm">
               <Link
@@ -528,7 +518,7 @@ const CheckoutRoute = () => {
               </Link>
             </p>
           )}
-        </aside>
+        </div>
       </div>
     </ContentLayout>
   );

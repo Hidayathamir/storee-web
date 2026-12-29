@@ -11,8 +11,7 @@ import {
   ClipboardList,
   Flag,
   Gift,
-  PanelLeft,
-  ShoppingCart,
+  Menu,
   User2,
   Star,
   Store,
@@ -24,11 +23,9 @@ import {
 import { useEffect, useState } from 'react';
 import { NavLink, useNavigate, useNavigation } from 'react-router';
 
-import logo from '@/assets/logo.svg';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerTrigger } from '@/components/ui/drawer';
 import { paths } from '@/config/paths';
-import { useCart } from '@/features/cart/api/cart'; // eslint-disable-line import/no-restricted-paths
 import { useUnreadChats } from '@/features/chat/api/chats'; // eslint-disable-line import/no-restricted-paths
 import { useUnreadCount } from '@/features/notifications/api/notifications'; // eslint-disable-line import/no-restricted-paths
 import { useLogout, useUser } from '@/lib/auth';
@@ -42,9 +39,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../ui/dropdown';
-import { Link } from '../ui/link';
 
-import { CartLink } from './cart-link';
+import { StoreHeader } from './store-header';
 
 type SideNavigationItem = {
   name: string;
@@ -52,20 +48,6 @@ type SideNavigationItem = {
   icon: React.ElementType;
   badge?: number;
   end?: boolean;
-};
-
-const Logo = () => {
-  return (
-    <Link
-      className="flex min-h-11 items-center text-primary-foreground"
-      to={paths.home.getHref()}
-    >
-      <img className="h-8 w-auto" src={logo} alt="Storee" />
-      <span className="text-sm font-semibold text-primary-foreground">
-        Storee
-      </span>
-    </Link>
-  );
 };
 
 const Progress = () => {
@@ -101,7 +83,7 @@ const Progress = () => {
 
   return (
     <div
-      className="fixed left-0 top-0 h-1 bg-primary transition-all duration-200 ease-in-out"
+      className="fixed left-0 top-0 z-40 h-1 bg-accent transition-all duration-200 ease-in-out"
       style={{ width: `${progress}%` }}
     ></div>
   );
@@ -121,10 +103,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     },
   });
   useLiveSignal();
-  const cartQuery = useCart();
   const unreadQuery = useUnreadCount();
   const unreadChats = useUnreadChats().data?.unread_count ?? 0;
-  const cartCount = cartQuery.data?.items?.length ?? 0;
   const unreadCount = unreadQuery.data?.unread_count ?? 0;
   // The reason the Seller group is hidden for buyers is because only users who own a product can use seller pages; is_seller comes from _current.
   const isAdmin = user.data?.is_admin ?? false;
@@ -135,12 +115,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       label: 'Store',
       items: [
         { name: 'Store', to: paths.products.getHref(), icon: Home },
-        {
-          name: 'Cart',
-          to: paths.app.cart.getHref(),
-          icon: ShoppingCart,
-          badge: cartCount,
-        },
         { name: 'Orders', to: paths.app.orders.getHref(), icon: Package },
         {
           name: 'Chat',
@@ -251,7 +225,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       )
       .map((group) => (
         <div key={group.label} className="space-y-1">
-          <p className="px-2 pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="px-2 pt-3 text-xs font-semibold uppercase tracking-wider text-primary-foreground/60">
             {group.label}
           </p>
           {group.items.map((item) => (
@@ -261,19 +235,19 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  'group flex w-full items-center rounded-md px-2 py-1 font-medium text-primary-foreground/70 hover:bg-accent hover:text-accent-foreground',
+                  'group flex w-full items-center rounded-md px-2 py-1 font-medium text-primary-foreground/80 hover:bg-white/10 hover:text-primary-foreground',
                   compact ? 'min-h-11 text-base' : 'min-h-9 text-sm',
-                  isActive && 'bg-primary text-primary-foreground',
+                  isActive && 'bg-white/10 text-primary-foreground',
                 )
               }
             >
               <item.icon
-                className="mr-3 size-5 shrink-0 text-muted-foreground group-hover:text-accent-foreground"
+                className="mr-3 size-5 shrink-0 text-primary-foreground/60 group-hover:text-primary-foreground"
                 aria-hidden="true"
               />
               {item.name}
               {!!item.badge && (
-                <span className="ml-auto rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground">
+                <span className="ml-auto rounded-full bg-background px-2 text-xs font-semibold text-primary">
                   {item.badge}
                 </span>
               )}
@@ -290,29 +264,16 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <aside className="fixed inset-y-0 left-0 z-10 hidden w-60 flex-col border-r bg-primary sm:flex">
-        <nav
-          aria-label="Main"
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2"
-        >
-          <div className="flex h-16 shrink-0 items-center px-4">
-            <Logo />
-          </div>
-          <div className="flex flex-col gap-1">{renderNav()}</div>
-          {user.data && (
-            <p className="px-3 pt-4 text-xs text-muted-foreground">
-              Hi, {user.data.name}
-            </p>
-          )}
-        </nav>
-      </aside>
-      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-60">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:justify-end sm:border-0 sm:bg-transparent sm:px-6">
-          <Progress />
+      <StoreHeader
+        menu={
           <Drawer>
             <DrawerTrigger asChild>
-              <Button size="icon" variant="outline" className="sm:hidden">
-                <PanelLeft className="size-5" />
+              <Button
+                size="icon"
+                variant="ghost"
+                className="-ml-2 hover:bg-white/10 hover:text-primary-foreground sm:hidden"
+              >
+                <Menu className="size-6" />
                 <span className="sr-only">Toggle Menu</span>
               </Button>
             </DrawerTrigger>
@@ -320,28 +281,26 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               side="left"
               className="overflow-y-auto bg-primary pt-10 text-primary-foreground sm:max-w-60"
             >
-              <nav aria-label="Main" className="grid gap-6 text-lg font-medium">
-                <div className="flex h-16 shrink-0 items-center px-4">
-                  <Logo />
-                </div>
-                <div className="flex flex-col gap-1">{renderNav(true)}</div>
+              <nav aria-label="Main" className="flex flex-col gap-1">
+                {renderNav(true)}
               </nav>
             </DrawerContent>
           </Drawer>
-          <CartLink className="ml-auto sm:hidden" />
+        }
+        account={
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
-                variant="outline"
+                variant="ghost"
                 size="icon"
-                className="overflow-hidden rounded-full"
+                className="overflow-hidden rounded-full hover:bg-white/10 hover:text-primary-foreground"
               >
                 <span className="sr-only">Open user menu</span>
                 {user.data?.avatar_url ? (
                   <img
                     src={user.data.avatar_url}
                     alt=""
-                    className="size-6 rounded-full object-cover"
+                    className="size-8 rounded-full object-cover"
                   />
                 ) : (
                   <User2 className="size-6 rounded-full" aria-hidden="true" />
@@ -364,11 +323,24 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </header>
+        }
+      />
+      <Progress />
+      <aside className="fixed bottom-0 left-0 top-16 z-10 hidden w-60 border-t border-white/10 bg-primary sm:block">
+        <nav aria-label="Main" className="h-full overflow-y-auto p-2">
+          {renderNav()}
+          {user.data && (
+            <p className="px-2 pt-4 text-xs text-primary-foreground/60">
+              Hi, {user.data.name}
+            </p>
+          )}
+        </nav>
+      </aside>
+      <div className="flex flex-1 flex-col sm:pl-60">
         <main
           id="main-content"
           tabIndex={-1}
-          className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] items-start gap-4 p-4 outline-none sm:px-6 sm:py-0 md:gap-8"
+          className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] items-start gap-4 p-4 outline-none sm:px-6"
         >
           {children}
         </main>

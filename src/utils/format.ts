@@ -6,6 +6,18 @@ export const formatDate = (date: number | string) =>
 export const formatDay = (date: number | string) =>
   dayjs(date).format('D MMM YYYY');
 
+export const formatTime = (date: number | string) =>
+  dayjs(date).format('HH:mm');
+
+export const isSameDay = (a: number | string, b: number | string) =>
+  dayjs(a).isSame(b, 'day');
+
+export const formatChatDay = (date: number | string) => {
+  if (isSameDay(date, Date.now())) return 'Today';
+  if (dayjs(date).isSame(dayjs().subtract(1, 'day'), 'day')) return 'Yesterday';
+  return formatDay(date);
+};
+
 export const formatPrice = (value: number | null | undefined): string => {
   if (value === null || value === undefined) return '-';
   return new Intl.NumberFormat('id-ID', {

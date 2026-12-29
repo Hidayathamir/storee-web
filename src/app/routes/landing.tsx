@@ -10,6 +10,7 @@ import {
   flattenCategories,
   useCategories,
 } from '@/features/categories/api/get-categories';
+import { CategoryTiles } from '@/features/categories/components/category-tiles';
 import {
   useRecommendedProducts,
   useViewedProducts,
@@ -50,7 +51,13 @@ const priceBandLabel = (from?: number, to?: number) => {
   return 'Any price';
 };
 
-const Picks = ({ loggedIn }: { loggedIn: boolean }) => {
+type PicksProps = {
+  loggedIn: boolean;
+  // The reason the rows wait for the list is because a small shop has no rows, and products must not show and then go away.
+  isWaiting: boolean;
+};
+
+const Picks = ({ loggedIn, isWaiting }: PicksProps) => {
   const recommended = useRecommendedProducts();
   const viewed = useViewedProducts(loggedIn);
   const viewedIds = new Set(viewed.data?.items.map((item) => item.id));
@@ -64,10 +71,10 @@ const Picks = ({ loggedIn }: { loggedIn: boolean }) => {
         title={loggedIn ? 'Recommended for you' : 'Best sellers'}
         query={{
           data: fresh && { items: fresh },
-          isLoading: recommended.isLoading || viewed.isLoading,
+          isLoading: isWaiting || recommended.isLoading || viewed.isLoading,
         }}
       />
-      <ProductRow title="Recently viewed" query={viewed} />
+      {!isWaiting && <ProductRow title="Recently viewed" query={viewed} />}
     </>
   );
 };
@@ -125,6 +132,9 @@ const Storefront = () => {
   const items = searchQuery.data?.pages.flatMap((p) => p.items) ?? [];
   const facets = searchQuery.data?.pages.at(-1)?.facets;
   const hasMore = !!searchQuery.hasNextPage;
+  // The reason a small shop has no extra rows is because the list below already shows every product.
+  const isSmallShop =
+    searchQuery.data?.pages.length === 1 && !searchQuery.hasNextPage;
   const hasFilters = !!(
     q ||
     categoryId ||
@@ -163,7 +173,7 @@ const Storefront = () => {
     setSearchParams({});
   };
 
-  // The reason the tag changes is because the results page has no banner, and each page needs one main title.
+  // The reason the tag changes is because the home page has its own hidden title, and each page needs one main title.
   const Title = hasFilters ? 'h1' : 'h2';
 
   return (
@@ -174,17 +184,14 @@ const Storefront = () => {
       />
 
       {!hasFilters && (
-        <section className="mb-6 rounded-2xl bg-primary p-6 text-primary-foreground sm:p-10">
-          <h1 className="max-w-2xl text-2xl font-bold sm:text-4xl">
-            Products from independent sellers
-          </h1>
-          <p className="mt-2 max-w-xl text-primary-foreground/80">
-            Compare prices and buy directly on Storee.
-          </p>
-        </section>
+        <>
+          <h1 className="sr-only">Products from independent sellers</h1>
+          <CategoryTiles />
+          {!isSmallShop && (
+            <Picks loggedIn={loggedIn} isWaiting={searchQuery.isLoading} />
+          )}
+        </>
       )}
-
-      {!hasFilters && <Picks loggedIn={loggedIn} />}
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Title className="text-xl font-bold">
@@ -213,7 +220,7 @@ const Storefront = () => {
         id="product-filters"
         className={cn('sm:block', !showFilters && 'hidden')}
       >
-        {categories.length > 0 && (
+        {hasFilters && categories.length > 0 && (
           <div
             className="mb-4 flex max-w-full gap-2 overflow-x-auto pb-2"
             role="group"

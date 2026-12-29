@@ -16,12 +16,14 @@ import {
   useShipment,
 } from '@/features/orders/api/orders';
 import { OrderReturn } from '@/features/orders/components/order-return';
+import {
+  OrderSteps,
+  orderStatusLabel,
+} from '@/features/orders/components/order-status';
 import { ShipmentTracking } from '@/features/orders/components/shipment-tracking';
 import { ShipOrderForm } from '@/features/seller/components/ship-order-form';
 import { useUser } from '@/lib/auth';
 import { formatPrice, formatDate } from '@/utils/format';
-
-import { orderStatusLabel } from './orders';
 
 const REFUND_REASONS: Record<string, string> = {
   late_payment: 'the payment came after the deadline.',
@@ -132,59 +134,62 @@ const OrderDetailRoute = () => {
     <ContentLayout title={`Order #${order.id}`}>
       <Head title={`Order #${order.id}`} />
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-3 rounded border bg-card p-4">
-          <p className="text-sm">
-            Status: <strong>{orderStatusLabel(order.status)}</strong>
-          </p>
-          {isBuyer && order.status === 'pending_payment' && !expired && (
-            <>
-              <span className="text-xs text-muted-foreground">
-                Pay before {deadline}
-              </span>
-              <Button size="sm" isLoading={paying} onClick={handlePay}>
-                Pay now
+        <div className="space-y-4 rounded-lg border bg-card p-4">
+          <OrderSteps status={order.status} />
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm">
+              Status: <strong>{orderStatusLabel(order.status)}</strong>
+            </p>
+            {isBuyer && order.status === 'pending_payment' && !expired && (
+              <>
+                <span className="text-xs text-muted-foreground">
+                  Pay before {deadline}
+                </span>
+                <Button variant="buy" isLoading={paying} onClick={handlePay}>
+                  Pay now
+                </Button>
+              </>
+            )}
+            {isBuyer && order.status === 'pending_payment' && (
+              <Button
+                size="sm"
+                variant="outline"
+                isLoading={cancel.isPending}
+                onClick={handleCancel}
+              >
+                Cancel order
               </Button>
-            </>
-          )}
-          {isBuyer && order.status === 'pending_payment' && (
-            <Button
-              size="sm"
-              variant="outline"
-              isLoading={cancel.isPending}
-              onClick={handleCancel}
-            >
-              Cancel order
-            </Button>
-          )}
-          {canReceive && (
-            <Button
-              size="sm"
-              isLoading={complete.isPending}
-              onClick={() => complete.mutate(order.id)}
-            >
-              Confirm receipt
-            </Button>
-          )}
-          {chatWith && (
+            )}
+            {canReceive && (
+              <Button
+                size="sm"
+                isLoading={complete.isPending}
+                onClick={() => complete.mutate(order.id)}
+              >
+                Confirm receipt
+              </Button>
+            )}
+            {chatWith && (
+              <Link
+                to={paths.app.chat.getHref(chatWith.id)}
+                className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
+              >
+                Chat with {chatWith.role}
+              </Link>
+            )}
             <Link
-              to={paths.app.chat.getHref(chatWith.id)}
+              to={
+                isBuyer
+                  ? paths.app.orders.getHref()
+                  : isSeller
+                    ? paths.app.sellerOrders.getHref()
+                    : paths.app.adminOrders.getHref()
+              }
               className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
             >
-              Chat with {chatWith.role}
+              ← All orders
             </Link>
-          )}
-          <Link
-            to={
-              isBuyer
-                ? paths.app.orders.getHref()
-                : isSeller
-                  ? paths.app.sellerOrders.getHref()
-                  : paths.app.adminOrders.getHref()
-            }
-            className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
-          >
-            ← All orders
-          </Link>
+          </div>
         </div>
 
         {canReceive && (

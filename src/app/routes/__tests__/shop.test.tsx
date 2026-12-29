@@ -51,7 +51,7 @@ test('a guest sees the shop and only its active products', async () => {
   expect(number('Products')).toHaveTextContent('2');
   expect(number('Followers')).toHaveTextContent('0');
   expect(number('Rating')).toHaveTextContent('4.0 (1)');
-  expect(number('Joined')).toHaveTextContent('2026');
+  expect(screen.getByText(/joined .*2026/i)).toBeInTheDocument();
   expect(await screen.findByText('Red lamp')).toBeInTheDocument();
   expect(screen.getByText('Blue mug')).toBeInTheDocument();
   expect(screen.queryByText('Secret draft')).not.toBeInTheDocument();

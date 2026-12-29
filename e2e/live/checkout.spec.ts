@@ -45,7 +45,7 @@ async function openCheckout(page: Page, buyerToken: string): Promise<void> {
   await enterApp(page, buyerToken);
   await page.getByRole('link', { name: /cart/i }).first().click();
   await expect(page).toHaveURL(/\/app\/cart/, { timeout: 15_000 });
-  await page.getByRole('button', { name: /^checkout$/i }).click();
+  await page.getByRole('link', { name: /^checkout$/i }).click();
   await expect(page.getByRole('heading', { name: /checkout/i })).toBeVisible({
     timeout: 15_000,
   });

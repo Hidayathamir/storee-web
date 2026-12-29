@@ -1,10 +1,10 @@
-import { Star } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
 import { Form, Textarea } from '@/components/ui/form';
+import { PhotoLink } from '@/components/ui/photo-link';
 import { paths } from '@/config/paths';
 import { PeerAvatar, peerName } from '@/features/chat/components/peer-avatar';
 import { useUser } from '@/lib/auth';
@@ -15,6 +15,7 @@ import { formatDay } from '@/utils/format';
 import { useDeleteReview, useReplyToReview } from '../api/reviews';
 
 import { ReviewForm } from './review-form';
+import { RatingStars } from './review-summary';
 
 const replySchema = z.object({
   text: z.string().trim().min(1, 'Required').max(2000),
@@ -90,7 +91,7 @@ export const ReviewItem = ({ review, isSeller }: ReviewItemProps) => {
     );
 
   return (
-    <li className="space-y-2 rounded border bg-card p-4 text-sm">
+    <li className="space-y-2 rounded-lg border bg-card p-4 text-sm">
       {review.product_name && (
         <Link
           to={paths.product.getHref(review.product_id)}
@@ -104,13 +105,8 @@ export const ReviewItem = ({ review, isSeller }: ReviewItemProps) => {
         <div className="min-w-0">
           <p className="break-words font-medium">{peerName(author)}</p>
           <p className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <Star
-                className="size-4 fill-amber-400 text-amber-400"
-                aria-hidden="true"
-              />
-              {review.rating}/5
-            </span>
+            <RatingStars rating={review.rating} />
+            <span className="sr-only">{review.rating}/5</span>
             {formatDay(review.created_at)}
           </p>
         </div>
@@ -121,21 +117,20 @@ export const ReviewItem = ({ review, isSeller }: ReviewItemProps) => {
       {review.photos.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {review.photos.map((photo, i) => (
-            <a
+            <PhotoLink
               key={photo.id}
-              href={photo.url}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={`Open photo ${i + 1} of ${review.photos.length}`}
+              src={photo.url}
+              title={`Photo ${i + 1} of ${review.photos.length}`}
+              label={`Open photo ${i + 1} of ${review.photos.length}`}
             >
               <img
                 src={photo.url}
                 alt=""
                 loading="lazy"
                 decoding="async"
-                className="size-24 rounded-md border object-cover"
+                className="size-28 rounded-md border object-cover sm:size-40"
               />
-            </a>
+            </PhotoLink>
           ))}
         </div>
       )}

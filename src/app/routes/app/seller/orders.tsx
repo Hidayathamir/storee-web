@@ -1,66 +1,28 @@
 import { ReactNode, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
-import { orderStatusLabel } from '@/app/routes/app/store/orders';
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { OrdersParams, useOrders } from '@/features/orders/api/orders';
+import { OrderCard } from '@/features/orders/components/order-card';
+import { orderStatusLabel } from '@/features/orders/components/order-status';
 import { Balance } from '@/features/payouts/components/balance';
 import { useUser } from '@/lib/auth';
 import type { Order } from '@/types/api';
-import { formatPrice, formatDate } from '@/utils/format';
 
 const OrderRow = ({ order }: { order: Order }) => (
-  <Link
-    to={paths.app.order.getHref(order.id)}
-    className="flex items-center justify-between rounded border bg-card p-4 hover:shadow-sm"
-  >
-    <div className="flex min-w-0 flex-1 items-center gap-3">
-      {order.items[0]?.image_url ? (
-        <img
-          src={order.items[0].image_url}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="size-12 shrink-0 rounded-md object-cover"
-        />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] text-muted-foreground"
-        >
-          No image
-        </span>
-      )}
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
-          Order #{order.id}
-          <span className="rounded-full bg-accent px-2 py-0.5 text-xs">
-            {orderStatusLabel(order.status)}
-          </span>
-        </p>
-        <p className="truncate text-xs text-muted-foreground">
-          {order.items.length} item(s) · {formatDate(order.created_at)}
-        </p>
-        <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
-          {order.items.map((i) => (
-            <li key={i.id} className="truncate">
-              {i.product_name} ({i.variant_sku}) × {i.quantity}
-            </li>
-          ))}
-        </ul>
-      </div>
-      {order.items.length > 1 && (
-        <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-          +{order.items.length - 1}
-        </span>
-      )}
-    </div>
-    <p className="shrink-0 text-sm font-semibold">{formatPrice(order.total)}</p>
-  </Link>
+  <OrderCard order={order}>
+    <ul className="mt-1 space-y-0.5 text-sm">
+      {order.items.map((i) => (
+        <li key={i.id} className="truncate">
+          {i.product_name} ({i.variant_sku}) × {i.quantity}
+        </li>
+      ))}
+    </ul>
+  </OrderCard>
 );
 
 const STATUSES = [

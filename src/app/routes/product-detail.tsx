@@ -1,9 +1,10 @@
 import { Star } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router';
 
 import { StoreLayout } from '@/components/layouts/store-layout';
 import { Button } from '@/components/ui/button';
+import { QuantityInput } from '@/components/ui/form';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
@@ -20,6 +21,7 @@ import { ProductReviews } from '@/features/products/components/product-reviews';
 import { ProductRow } from '@/features/products/components/product-row';
 import { RemoveProductButton } from '@/features/products/components/remove-product-button';
 import { ReportProductButton } from '@/features/products/components/report-product-button';
+import { SaleTag } from '@/features/products/components/sale-tag';
 import { BanButton } from '@/features/users/components/ban-button';
 import {
   useAddToWishlist,
@@ -30,6 +32,7 @@ import { useUser } from '@/lib/auth';
 import type { ProductVariant } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { formatPrice, formatSold } from '@/utils/format';
+import { percentOff } from '@/utils/sale-price';
 
 const SimilarProducts = ({ productId }: { productId: number }) => (
   <ProductRow
@@ -43,33 +46,48 @@ const variantName = (variant: ProductVariant, isOnly: boolean) =>
   variant.options?.map((o) => o.value).join(', ') ||
   (isOnly ? 'Standard' : variant.sku);
 
+type PriceBlockProps = {
+  variants: ProductVariant[];
+  selected?: ProductVariant;
+  size?: 'large' | 'small';
+};
+
 const PriceBlock = ({
   variants,
   selected,
-}: {
-  variants: ProductVariant[];
-  selected?: ProductVariant;
-}) => {
+  size = 'large',
+}: PriceBlockProps) => {
   const shown = selected ? [selected] : variants;
   if (shown.length === 0) return null;
   const prices = shown.map((v) => v.flash_sale_price ?? v.price);
   const low = Math.min(...prices);
   const high = Math.max(...prices);
-  const before =
-    selected?.flash_sale_price != null &&
-    selected.flash_sale_price < selected.price
-      ? selected.price
-      : undefined;
+  // The reason a price range has no old price is because each variant has its own, and one of them would be wrong for the others.
+  const before = shown.length === 1 && shown[0].price > low && shown[0].price;
+  const isLarge = size === 'large';
   return (
-    <p className="text-3xl font-bold text-primary">
-      {formatPrice(low)}
-      {high > low && ` – ${formatPrice(high)}`}
-      {before != null && (
-        <span className="ml-2 text-base font-normal text-muted-foreground line-through">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <p
+        className={cn(
+          'font-display font-bold text-buy',
+          isLarge ? 'text-3xl' : 'text-lg leading-tight',
+        )}
+      >
+        {formatPrice(low)}
+        {high > low && ` – ${formatPrice(high)}`}
+      </p>
+      {before && (
+        <p
+          className={cn(
+            'text-muted-foreground line-through',
+            isLarge ? 'text-base' : 'text-xs',
+          )}
+        >
           {formatPrice(before)}
-        </span>
+        </p>
       )}
-    </p>
+      {before && isLarge && <SaleTag percent={percentOff(before, low)} />}
+    </div>
   );
 };
 
@@ -82,6 +100,8 @@ const ProductDetail = () => {
   const [variantId, setVariantId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [imageIndex, setImageIndex] = useState(0);
+  const [isAsking, setIsAsking] = useState(false);
+  const variantsRef = useRef<HTMLDivElement>(null);
   const user = useUser().data;
   const loggedIn = !!user;
   const addCart = useAddCartItem();
@@ -129,12 +149,20 @@ const ProductDetail = () => {
       </StoreLayout>
     );
 
+  const isSoldOut = selectedVariant
+    ? selectedVariant.stock === 0
+    : variants.every((v) => v.stock === 0);
+
   const handleAddToCart = () => {
     if (!loggedIn) {
       navigate(paths.auth.login.getHref(location.pathname));
       return;
     }
-    if (!selectedVariant) return;
+    if (!selectedVariant) {
+      setIsAsking(true);
+      variantsRef.current?.scrollIntoView?.({ block: 'center' });
+      return;
+    }
     addCart.mutate(
       { variant_id: selectedVariant.id, quantity },
       { onSuccess: () => navigate(paths.app.cart.getHref()) },
@@ -142,7 +170,7 @@ const ProductDetail = () => {
   };
 
   return (
-    <StoreLayout>
+    <StoreLayout hasBottomBar={!isOwn}>
       <Link
         to={paths.products.getHref()}
         className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
@@ -260,9 +288,10 @@ const ProductDetail = () => {
           <div>
             <p className="text-sm font-medium">Variant</p>
             <div
+              ref={variantsRef}
               role="group"
               aria-label="Variant"
-              className="mt-1 flex flex-wrap gap-2"
+              className="mt-1 flex scroll-mt-40 flex-wrap gap-2"
             >
               {variants.map((v) => (
                 <button
@@ -270,7 +299,11 @@ const ProductDetail = () => {
                   type="button"
                   disabled={v.stock === 0}
                   aria-pressed={selectedVariant?.id === v.id}
-                  onClick={() => setVariantId(v.id)}
+                  onClick={() => {
+                    setVariantId(v.id);
+                    setIsAsking(false);
+                    setQuantity(Math.min(quantity, Math.max(1, v.stock)));
+                  }}
                   className={cn(
                     'inline-flex min-h-11 items-center rounded border px-3 py-1 text-sm',
                     selectedVariant?.id === v.id
@@ -289,7 +322,15 @@ const ProductDetail = () => {
                 </p>
               )}
               {variants.length > 1 && !selectedVariant && (
-                <p className="w-full text-sm text-muted-foreground">
+                <p
+                  role={isAsking ? 'alert' : undefined}
+                  className={cn(
+                    'w-full text-sm',
+                    isAsking
+                      ? 'font-medium text-destructive'
+                      : 'text-muted-foreground',
+                  )}
+                >
                   Choose a variant to buy this product.
                 </p>
               )}
@@ -300,21 +341,11 @@ const ProductDetail = () => {
             <label className="text-sm font-medium" htmlFor="qty">
               Qty
             </label>
-            <input
+            <QuantityInput
               id="qty"
-              type="number"
-              min={1}
-              max={selectedVariant?.stock || undefined}
               value={quantity}
-              onChange={(e) => {
-                const next = Math.max(1, Number(e.target.value) || 1);
-                setQuantity(
-                  selectedVariant
-                    ? Math.min(next, Math.max(1, selectedVariant.stock))
-                    : next,
-                );
-              }}
-              className="min-h-11 w-20 rounded border px-2 py-1 text-sm"
+              max={selectedVariant?.stock || undefined}
+              onChange={setQuantity}
             />
             {selectedVariant && (
               <span className="text-sm text-muted-foreground">
@@ -335,13 +366,24 @@ const ProductDetail = () => {
                 </Link>
               </p>
             ) : (
-              <Button
-                onClick={handleAddToCart}
-                isLoading={addCart.isPending}
-                disabled={!selectedVariant || selectedVariant.stock === 0}
-              >
-                Add to cart
-              </Button>
+              <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t bg-card px-4 py-3 md:static md:border-0 md:bg-transparent md:p-0">
+                <div className="min-w-0 md:hidden">
+                  <PriceBlock
+                    variants={variants}
+                    selected={selectedVariant}
+                    size="small"
+                  />
+                </div>
+                <Button
+                  variant="buy"
+                  className="shrink-0 px-8 text-base"
+                  onClick={handleAddToCart}
+                  isLoading={addCart.isPending}
+                  disabled={isSoldOut}
+                >
+                  {isSoldOut ? 'Sold out' : 'Add to cart'}
+                </Button>
+              </div>
             )}
             {product.seller && !isOwn && (
               <Link

@@ -112,7 +112,7 @@ test('default address preselected at checkout', async ({ page }) => {
   );
   await enterApp(page, buyer.token);
   await page.getByRole('link', { name: /cart/i }).first().click();
-  await page.getByRole('button', { name: /^checkout$/i }).click();
+  await page.getByRole('link', { name: /^checkout$/i }).click();
   await expect(page.getByRole('heading', { name: /checkout/i })).toBeVisible({
     timeout: 15_000,
   });
