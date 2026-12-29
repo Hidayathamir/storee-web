@@ -270,7 +270,11 @@ const OrderDetailRoute = () => {
               <p className="flex justify-between text-muted-foreground">
                 <span>The shop gets</span>
                 <span>
-                  {formatPrice(order.refund ? 0 : order.seller_amount)}
+                  {formatPrice(
+                    ['cancelled', 'refunded'].includes(order.status)
+                      ? 0
+                      : order.seller_amount,
+                  )}
                 </span>
               </p>
             )}

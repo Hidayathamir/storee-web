@@ -521,12 +521,14 @@ export const orderHandlers = [
     const subtotal = cartRows.reduce((sum, i) => sum + i.quantity * i.price, 0);
     let discount = 0;
     let voucherId: number | null = null;
+    let isShopVoucher = false;
     let voucherCode = '';
     if (body.voucher_code) {
       const result = validateVoucherCode(body.voucher_code, subtotal);
       if (!result.ok) return errorEnvelope(result.message, 400);
       discount = result.discount_amount;
       voucherId = result.voucher.id;
+      isShopVoucher = !!result.voucher.seller_id;
       voucherCode = result.voucher.code;
       result.voucher.used_count += 1;
     }
@@ -586,7 +588,10 @@ export const orderHandlers = [
           subtotal: ownSubtotal,
           discount_amount: ownDiscount,
           total: ownSubtotal - ownDiscount,
-          seller_amount: ownSubtotal,
+          // The reason the shop loses only its own voucher is because the platform pays the platform vouchers.
+          seller_amount: isShopVoucher
+            ? ownSubtotal - ownDiscount
+            : ownSubtotal,
           refund: null,
           return_request: null,
           voucher_id: voucherId,

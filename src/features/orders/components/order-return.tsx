@@ -66,7 +66,7 @@ export const OrderReturn = ({
             <>
               <Select
                 label="Reason"
-                options={REASONS}
+                options={[{ value: '', label: 'Choose a reason' }, ...REASONS]}
                 registration={register('reason')}
                 error={formState.errors['reason']}
               />

@@ -43,6 +43,8 @@ test('the buyer of a shipped order asks for a return', async () => {
   await userEvent.click(
     await screen.findByRole('button', { name: /return and refund/i }),
   );
+  await userEvent.click(screen.getByRole('button', { name: /send request/i }));
+  expect(await screen.findByText('Required')).toBeInTheDocument();
   await userEvent.selectOptions(screen.getByLabelText(/reason/i), 'damaged');
   await userEvent.type(screen.getByLabelText(/what is wrong/i), 'It broke');
   await userEvent.click(screen.getByRole('button', { name: /send request/i }));
@@ -115,8 +117,22 @@ test('an admin finds a dispute and rejects the return', async () => {
 
 test('a seller sees held and released money', async () => {
   setOrder({ status: 'paid', seller_amount: 5000 });
-  db.orders.set(100, { ...db.orders.get(99)!, id: 100, status: 'completed' });
+  db.orders.set(100, {
+    ...db.orders.get(99)!,
+    id: 100,
+    status: 'completed',
+    seller_amount: 7000,
+  });
   await renderApp(<SellerOrdersRoute />);
   expect(await screen.findByText(/held by the platform/i)).toBeInTheDocument();
-  expect(screen.getAllByText(/5[.,]000/)).toHaveLength(2);
+  const amounts = screen.getAllByRole('definition').map((d) => d.textContent);
+  expect(amounts[0]).toMatch(/5[.,]000/);
+  expect(amounts[2]).toMatch(/7[.,]000/);
+});
+
+test('the shop gets nothing for a cancelled order', async () => {
+  setOrder({ user_id: 2, status: 'cancelled' });
+  await openOrder();
+  const label = await screen.findByText(/the shop gets/i);
+  expect(label.parentElement).not.toHaveTextContent(/1[.,]498/);
 });
