@@ -1,6 +1,12 @@
 import { http, HttpResponse } from 'msw';
 
-import { db, findUserByRequest, nextId, type StoredChat } from '../db';
+import {
+  db,
+  findUserByRequest,
+  nextId,
+  type StoredChat,
+  type StoredChatReport,
+} from '../db';
 
 import { apiUrl, envelope, errorEnvelope } from './shared';
 
@@ -62,6 +68,48 @@ const canWrite = (sender: number, recipient: number) =>
       (o.seller_id === recipient && o.user_id === sender),
   );
 
+const refusalOf = (sender: number, recipient: number) => {
+  if (db.chatBlocks.has(`${sender}:${recipient}`))
+    return 'you blocked this user';
+  if (db.chatBlocks.has(`${recipient}:${sender}`))
+    return 'this user does not get messages from you';
+  return canWrite(sender, recipient)
+    ? ''
+    : 'you can write only to a shop or to your customers';
+};
+
+const between = (a: number, b: number) =>
+  newestFirst().filter(
+    (c) => [c.sender_id, c.recipient_id].includes(a) && peerOf(c, a) === b,
+  );
+
+const toReport = (report: StoredChatReport) => ({
+  id: report.id,
+  reporter: toPeer(report.reporter_id),
+  reported: toPeer(report.reported_id),
+  reason: report.reason,
+  note: report.note,
+  resolved_at: report.resolved_at,
+  created_at: report.created_at,
+});
+
+const evidenceOf = (report: StoredChatReport) =>
+  between(report.reporter_id, report.reported_id)
+    .filter((c) => c.id <= report.last_chat_id)
+    .slice(0, 50);
+
+// The reason an admin does not see every report is because nobody may judge their own chat.
+const adminReports = (request: Request) => {
+  const user = findUserByRequest(request);
+  if (!user) return { error: errorEnvelope('unauthorized', 401) };
+  if (!user.is_admin) return { error: errorEnvelope('forbidden', 403) };
+  return {
+    reports: [...db.chatReports.values()]
+      .filter((r) => ![r.reporter_id, r.reported_id].includes(user.id))
+      .sort((a, b) => b.id - a.id),
+  };
+};
+
 const page = <T>(request: Request, rows: T[], idOf: (row: T) => number) => {
   const query = new URL(request.url).searchParams;
   const before = Number(query.get('before_id') ?? 0);
@@ -71,6 +119,104 @@ const page = <T>(request: Request, rows: T[], idOf: (row: T) => number) => {
 };
 
 export const chatHandlers = [
+  http.get(apiUrl('/api/chats/_reports'), ({ request }) => {
+    const { error, reports } = adminReports(request);
+    if (error) return error;
+    const resolved =
+      new URL(request.url).searchParams.get('resolved') === 'true';
+    const { items, has_more } = page(
+      request,
+      reports.filter((r) => !!r.resolved_at === resolved),
+      (r) => r.id,
+    );
+    return envelope({ items: items.map(toReport), has_more });
+  }),
+  http.get(apiUrl('/api/chats/_reports/:id'), ({ request, params }) => {
+    const { error, reports } = adminReports(request);
+    if (error) return error;
+    const report = reports.find((r) => r.id === Number(params.id));
+    if (!report) return errorEnvelope('not found', 404);
+    return envelope({
+      report: toReport(report),
+      chats: evidenceOf(report).map(toChat),
+    });
+  }),
+  http.get(
+    apiUrl('/api/chats/_reports/:id/photos/:chatId'),
+    ({ request, params }) => {
+      const { error, reports } = adminReports(request);
+      if (error) return error;
+      const report = reports.find((r) => r.id === Number(params.id));
+      const photo =
+        report &&
+        evidenceOf(report).find((c) => c.id === Number(params.chatId))?.photo;
+      if (!photo) return errorEnvelope('not found', 404);
+      return HttpResponse.arrayBuffer(photo, {
+        headers: { 'Content-Type': 'image/jpeg' },
+      });
+    },
+  ),
+  http.put(apiUrl('/api/chats/_reports/:id/resolve'), ({ request, params }) => {
+    const { error, reports } = adminReports(request);
+    if (error) return error;
+    const report = reports.find((r) => r.id === Number(params.id));
+    if (!report) return errorEnvelope('not found', 404);
+    report.resolved_at ??= new Date().toISOString();
+    return envelope(true);
+  }),
+  http.post(
+    apiUrl('/api/chats/:userId/reports'),
+    async ({ request, params }) => {
+      const user = findUserByRequest(request);
+      if (!user) return errorEnvelope('unauthorized', 401);
+      const peerId = Number(params.userId);
+      const body = (await request.json()) as { reason: string; note?: string };
+      const note = (body.note ?? '').trim();
+      if (
+        !['spam', 'fraud', 'abuse', 'other'].includes(body.reason) ||
+        note.length > 1000
+      )
+        return errorEnvelope('invalid report', 400);
+      const chats = between(user.id, peerId).slice(0, 50);
+      if (!chats.some((c) => c.sender_id === peerId))
+        return errorEnvelope('this user did not write to you', 400);
+      const isOpen = [...db.chatReports.values()].some(
+        (r) =>
+          r.reporter_id === user.id &&
+          r.reported_id === peerId &&
+          !r.resolved_at,
+      );
+      if (isOpen) return errorEnvelope('you reported this user already', 409);
+      const report: StoredChatReport = {
+        id: nextId('chatReports'),
+        reporter_id: user.id,
+        reported_id: peerId,
+        last_chat_id: chats[0].id,
+        reason: body.reason,
+        note,
+        resolved_at: null,
+        created_at: new Date().toISOString(),
+      };
+      db.chatReports.set(report.id, report);
+      return envelope(toReport(report));
+    },
+  ),
+  http.put(apiUrl('/api/chats/:userId/block'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const peerId = Number(params.userId);
+    if (peerId === user.id)
+      return errorEnvelope('you cannot block yourself', 400);
+    if (!db.users.has(peerId)) return errorEnvelope('not found', 404);
+    db.chatBlocks.set(`${user.id}:${peerId}`, true);
+    return envelope(true);
+  }),
+  http.delete(apiUrl('/api/chats/:userId/block'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    db.chatBlocks.delete(`${user.id}:${Number(params.userId)}`);
+    return envelope(true);
+  }),
   http.get(apiUrl('/api/chats/unread-count'), ({ request }) => {
     const user = findUserByRequest(request);
     if (!user) return errorEnvelope('unauthorized', 401);
@@ -142,11 +288,8 @@ export const chatHandlers = [
         : errorEnvelope('client_message_id was used for another message', 409);
     if (!db.users.has(body.recipient_id))
       return errorEnvelope('not found', 404);
-    if (!canWrite(user.id, body.recipient_id))
-      return errorEnvelope(
-        'you can write only to a shop or to your customers',
-        403,
-      );
+    const refusal = refusalOf(user.id, body.recipient_id);
+    if (refusal) return errorEnvelope(refusal, 403);
     if (chat.product_id && !cardOf(chat))
       return errorEnvelope('product not found', 404);
     chat.id = nextId('chats');
@@ -187,11 +330,8 @@ export const chatHandlers = [
       if (peerId === user.id)
         return errorEnvelope('you cannot write to yourself', 400);
       if (!db.users.has(peerId)) return errorEnvelope('not found', 404);
-      if (!canWrite(user.id, peerId))
-        return errorEnvelope(
-          'you can write only to a shop or to your customers',
-          403,
-        );
+      const refusal = refusalOf(user.id, peerId);
+      if (refusal) return errorEnvelope(refusal, 403);
       const chat: StoredChat = {
         id: nextId('chats'),
         sender_id: user.id,
@@ -214,14 +354,11 @@ export const chatHandlers = [
     if (!user) return errorEnvelope('unauthorized', 401);
     const peerId = Number(params.userId);
     if (!db.users.has(peerId)) return errorEnvelope('not found', 404);
-    const chats = newestFirst().filter(
-      (c) =>
-        [c.sender_id, c.recipient_id].includes(user.id) &&
-        peerOf(c, user.id) === peerId,
-    );
+    const chats = between(user.id, peerId);
     const { items, has_more } = page(request, chats, (c) => c.id);
     return envelope({
       peer: toPeer(peerId),
+      blocked: db.chatBlocks.has(`${user.id}:${peerId}`),
       items: items.map(toChat),
       has_more,
     });

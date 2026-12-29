@@ -3,6 +3,10 @@ import { ChatPeer } from '@/types/api';
 export const peerName = (peer: ChatPeer) =>
   peer.name || peer.username || `User #${peer.id}`;
 
+// The reason an admin sees the username is because two users can have the same name.
+export const peerFullName = (peer: ChatPeer) =>
+  peer.username ? `${peerName(peer)} (@${peer.username})` : peerName(peer);
+
 export const PeerAvatar = ({ peer }: { peer: ChatPeer }) =>
   peer.avatar_url ? (
     <img

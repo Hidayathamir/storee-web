@@ -378,7 +378,26 @@ export type Conversation = {
 
 export type ConversationPage = { items: Conversation[]; has_more: boolean };
 
-export type ChatThread = { peer: ChatPeer; items: Chat[]; has_more: boolean };
+export type ChatThread = {
+  peer: ChatPeer;
+  blocked: boolean;
+  items: Chat[];
+  has_more: boolean;
+};
+
+export type ChatReport = {
+  id: number;
+  reporter: ChatPeer;
+  reported: ChatPeer;
+  reason: string;
+  note: string;
+  resolved_at: string | null;
+  created_at: string;
+};
+
+export type ChatReportPage = { items: ChatReport[]; has_more: boolean };
+
+export type ChatReportDetail = { report: ChatReport; chats: Chat[] };
 
 export type ListNotificationsResponse = ListResponse<Notification> & {
   unread_count: number;

@@ -113,6 +113,15 @@ export const paths = {
       path: 'admin/orders',
       getHref: () => '/app/admin/orders',
     },
+    adminChatReports: {
+      path: 'admin/chat-reports',
+      getHref: () => '/app/admin/chat-reports',
+    },
+    adminChatReport: {
+      path: 'admin/chat-reports/:reportId',
+      getHref: (reportId: string | number) =>
+        `/app/admin/chat-reports/${reportId}`,
+    },
     sellerCategories: {
       path: 'seller/categories',
       getHref: () => '/app/seller/categories',

@@ -7,6 +7,7 @@ import {
   MessageCircle,
   Package,
   ClipboardList,
+  Flag,
   PanelLeft,
   ShoppingCart,
   User2,
@@ -187,6 +188,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           icon: ClipboardList,
         },
         {
+          name: 'Chat reports',
+          to: paths.app.adminChatReports.getHref(),
+          icon: Flag,
+        },
+        {
           name: 'Categories',
           to: paths.app.sellerCategories.getHref(),
           icon: Tags,
@@ -213,14 +219,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               to={item.to}
               className={({ isActive }) =>
                 cn(
-                  'group flex min-h-11 w-full items-center rounded-md p-2 text-base font-medium text-primary-foreground/70 hover:bg-accent hover:text-primary-foreground',
+                  'group flex min-h-11 w-full items-center rounded-md p-2 text-base font-medium text-primary-foreground/70 hover:bg-accent hover:text-accent-foreground',
                   compact && 'text-lg',
                   isActive && 'bg-primary text-primary-foreground',
                 )
               }
             >
               <item.icon
-                className="mr-3 size-6 shrink-0 text-muted-foreground group-hover:text-primary-foreground/70"
+                className="mr-3 size-6 shrink-0 text-muted-foreground group-hover:text-accent-foreground"
                 aria-hidden="true"
               />
               {item.name}
