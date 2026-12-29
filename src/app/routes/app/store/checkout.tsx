@@ -51,12 +51,17 @@ const CheckoutRoute = () => {
     null,
   );
   const [voucherCode, setVoucherCode] = useState('');
-  const [debouncedVoucher, setDebouncedVoucher] = useState('');
+  const [shippingVoucherCode, setShippingVoucherCode] = useState('');
+  const [debounced, setDebounced] = useState({ discount: '', shipping: '' });
   // The reason the voucher code is debounced is because firing preview on every keystroke hits the backend with invalid partial codes and spams error toasts.
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedVoucher(voucherCode), 500);
+    const t = setTimeout(
+      () =>
+        setDebounced({ discount: voucherCode, shipping: shippingVoucherCode }),
+      500,
+    );
     return () => clearTimeout(t);
-  }, [voucherCode]);
+  }, [voucherCode, shippingVoucherCode]);
   const [paying, setPaying] = useState(false);
   const [showAddressForm, setShowAddressForm] = useState(false);
 
@@ -69,7 +74,8 @@ const CheckoutRoute = () => {
 
   const [couriers, setCouriers] = useState<Record<number, string>>({});
   const previewQuery = useCartPreview({
-    voucherCode: debouncedVoucher,
+    voucherCode: debounced.discount,
+    shippingVoucherCode: debounced.shipping,
     addressId: effectiveAddressId,
     shipping: Object.entries(couriers).map(([sellerId, code]) => ({
       seller_id: Number(sellerId),
@@ -88,7 +94,8 @@ const CheckoutRoute = () => {
     previewQuery.isSuccess &&
     !previewQuery.isFetching &&
     !previewQuery.isPlaceholderData &&
-    voucherCode === debouncedVoucher;
+    voucherCode === debounced.discount &&
+    shippingVoucherCode === debounced.shipping;
 
   const handlePlaceOrder = async () => {
     if (!effectiveAddressId) {
@@ -101,6 +108,7 @@ const CheckoutRoute = () => {
       const { orders } = await createOrder.mutateAsync({
         address_id: effectiveAddressId,
         voucher_code: voucherCode || undefined,
+        shipping_voucher_code: shippingVoucherCode || undefined,
         shipping: previewQuery.data?.shipping.map((q) => ({
           seller_id: q.seller_id,
           code: q.code,
@@ -344,16 +352,20 @@ const CheckoutRoute = () => {
 
           <section className="rounded border bg-card p-4">
             <h2 className="font-semibold">Voucher</h2>
-            <div className="mt-2 flex gap-2">
-              <label className="sr-only" htmlFor="voucher-code">
-                Voucher code (optional)
-              </label>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <input
-                id="voucher-code"
+                aria-label="Voucher code (optional)"
                 value={voucherCode}
                 onChange={(e) => setVoucherCode(e.target.value)}
                 placeholder="Voucher code (optional)"
-                className="min-h-11 flex-1 rounded-md border px-3 text-sm"
+                className="min-h-11 rounded-md border px-3 text-sm"
+              />
+              <input
+                aria-label="Free shipping code (optional)"
+                value={shippingVoucherCode}
+                onChange={(e) => setShippingVoucherCode(e.target.value)}
+                placeholder="Free shipping code (optional)"
+                className="min-h-11 rounded-md border px-3 text-sm"
               />
             </div>
             {previewQuery.data && previewQuery.data.discount_amount > 0 && (
@@ -362,10 +374,16 @@ const CheckoutRoute = () => {
                 {formatPrice(previewQuery.data.discount_amount)}.
               </p>
             )}
+            {previewQuery.data && previewQuery.data.shipping_discount > 0 && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Free shipping applied — you save{' '}
+                {formatPrice(previewQuery.data.shipping_discount)}.
+              </p>
+            )}
             {previewQuery.isError && (
               <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-destructive">
                 <p role="alert">
-                  {debouncedVoucher
+                  {debounced.discount || debounced.shipping
                     ? 'This voucher cannot be used. Change or remove it, or try again.'
                     : 'Could not calculate the total. Check your cart, or try again.'}
                 </p>
@@ -437,6 +455,12 @@ const CheckoutRoute = () => {
                 )}
               </span>
             </p>
+            {!!previewQuery.data?.shipping_discount && (
+              <p className="flex justify-between">
+                <span>Free shipping</span>
+                <span>-{formatPrice(previewQuery.data.shipping_discount)}</span>
+              </p>
+            )}
             <p className="mt-1 flex justify-between font-semibold">
               <span>Total</span>
               <span>{formatPrice(previewQuery.data?.total)}</span>

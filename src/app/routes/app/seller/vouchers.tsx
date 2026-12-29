@@ -23,8 +23,18 @@ const toLocalInput = (iso: string) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
+type DiscountType = 'amount' | 'percent' | 'shipping';
+
+// The reason only the platform has free shipping is because sellers do not get the shipping cost.
+const discountTypes = (isPlatform: boolean) => [
+  { label: 'Amount', value: 'amount' },
+  { label: 'Percent', value: 'percent' },
+  ...(isPlatform ? [{ label: 'Free shipping', value: 'shipping' }] : []),
+];
+
 const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
   const [editing, setEditing] = useState(false);
+  const isPlatform = voucher.seller_id == null;
   const updateVoucher = useUpdateVoucher();
   const deleteVoucher = useDeleteVoucher();
   if (editing) {
@@ -35,9 +45,7 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
           options={{
             defaultValues: {
               code: voucher.code,
-              discount_type: (voucher.discount_type === 'percent'
-                ? 'percent'
-                : 'amount') as 'amount' | 'percent',
+              discount_type: voucher.discount_type as DiscountType,
               discount_value: voucher.discount_value,
               min_spend: voucher.min_spend,
               usage_limit: voucher.usage_limit,
@@ -76,10 +84,7 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
                 label="Discount type"
                 registration={register('discount_type')}
                 error={formState.errors['discount_type']}
-                options={[
-                  { label: 'Amount', value: 'amount' },
-                  { label: 'Percent', value: 'percent' },
-                ]}
+                options={discountTypes(isPlatform)}
               />
               <Input
                 label="Discount value"
@@ -135,7 +140,10 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
   return (
     <div className="flex items-center justify-between rounded border bg-card p-3 text-sm">
       <p>
-        <strong>{voucher.code}</strong> · {voucher.discount_type}{' '}
+        <strong>{voucher.code}</strong> ·{' '}
+        {voucher.discount_type === 'shipping'
+          ? 'free shipping'
+          : voucher.discount_type}{' '}
         {voucher.discount_value}
         {voucher.discount_type === 'percent'
           ? '%'
@@ -164,7 +172,7 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
 const voucherSchema = z
   .object({
     code: z.string().min(1, 'Required').max(100),
-    discount_type: z.enum(['amount', 'percent']),
+    discount_type: z.enum(['amount', 'percent', 'shipping']),
     discount_value: z.coerce.number<number | string>().min(1).int(),
     min_spend: z.coerce.number<number | string>().min(0).int().optional(),
     usage_limit: z.coerce.number<number | string>().min(0).int().optional(),
@@ -189,6 +197,7 @@ const SellerVouchersRoute = () => {
     queryConfig: { enabled: !!user },
   });
   const createVoucher = useCreateVoucher();
+  const isPlatform = !!user?.is_admin;
   const vouchers = vouchersQuery.data?.items ?? [];
 
   return (
@@ -222,10 +231,7 @@ const SellerVouchersRoute = () => {
                   label="Discount type"
                   registration={register('discount_type')}
                   error={formState.errors['discount_type']}
-                  options={[
-                    { label: 'Amount', value: 'amount' },
-                    { label: 'Percent', value: 'percent' },
-                  ]}
+                  options={discountTypes(isPlatform)}
                 />
                 <Input
                   label="Discount value"

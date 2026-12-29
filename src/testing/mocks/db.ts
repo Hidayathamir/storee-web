@@ -213,6 +213,8 @@ export function seedStore(): void {
     voucher_id: null,
     voucher_code: '',
     discount_amount: 0,
+    shipping_voucher_code: '',
+    shipping_discount: 0,
     expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
     items: [
       {

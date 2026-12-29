@@ -38,6 +38,18 @@ export const mockAddress: Address = {
   updated_at: '2026-01-01T00:00:00Z',
 };
 
+function freeShipping(
+  code: string | undefined,
+  subtotal: number,
+  cost: number,
+) {
+  if (!code?.trim()) return { ok: true as const, discount: 0 };
+  const result = validateVoucherCode(code, subtotal, true);
+  if (!result.ok) return result;
+  const discount = Math.min(cost, Number(result.voucher.discount_value));
+  return { ok: true as const, discount, voucher: result.voucher };
+}
+
 // The reason cart items are built from stored variants is because e2e seeds create products and variants through the API, so the cart must price and stock-check against those records instead of a fixed sample item.
 function buildCartItem(
   userId: number,
@@ -172,6 +184,7 @@ export const cartHandlers = [
     if (!user) return errorEnvelope('unauthorized', 401);
     const body = (await request.json().catch(() => ({}))) as {
       voucher_code?: string;
+      shipping_voucher_code?: string;
       address_id?: number;
       shipping?: ShippingChoice[];
     };
@@ -191,12 +204,19 @@ export const cartHandlers = [
       : [];
     if (!shipping) return errorEnvelope('unknown shipping option', 400);
     const shippingCost = shipping.reduce((sum, q) => sum + q.cost, 0);
+    const free = freeShipping(
+      body.shipping_voucher_code,
+      subtotal,
+      shippingCost,
+    );
+    if (!free.ok) return errorEnvelope(free.message, 400);
     return envelope({
       subtotal,
       discount_amount: discount,
       shipping_cost: shippingCost,
+      shipping_discount: free.discount,
       shipping,
-      total: Math.max(0, subtotal - discount) + shippingCost,
+      total: Math.max(0, subtotal - discount) + shippingCost - free.discount,
     });
   }),
 ];
@@ -293,6 +313,8 @@ export const mockOrder: StoredOrder = {
   subtotal: 1498000,
   voucher_id: null,
   voucher_code: '',
+  shipping_voucher_code: '',
+  shipping_discount: 0,
   discount_amount: 0,
   seller_amount: 1498000,
   shipping_cost: 0,
@@ -659,6 +681,7 @@ export const orderHandlers = [
     const body = (await request.json()) as {
       address_id: number;
       voucher_code?: string;
+      shipping_voucher_code?: string;
       shipping?: ShippingChoice[];
     };
     const address = db.addresses.get(Number(body.address_id));
@@ -681,6 +704,13 @@ export const orderHandlers = [
     if (!quotes) return errorEnvelope('unknown shipping option', 400);
     const shippingCost = quotes.reduce((sum, q) => sum + q.cost, 0);
     const subtotal = cartRows.reduce((sum, i) => sum + i.quantity * i.price, 0);
+    const free = freeShipping(
+      body.shipping_voucher_code,
+      subtotal,
+      shippingCost,
+    );
+    if (!free.ok) return errorEnvelope(free.message, 400);
+    if (free.voucher) free.voucher.used_count += 1;
     let discount = 0;
     let voucherId: number | null = null;
     let isShopVoucher = false;
@@ -721,11 +751,12 @@ export const orderHandlers = [
     });
     const checkout = {
       id: nextId('checkouts'),
-      total: Math.max(0, subtotal - discount) + shippingCost,
+      total: Math.max(0, subtotal - discount) + shippingCost - free.discount,
       order_ids: [] as number[],
     };
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
     let before = 0;
+    let costBefore = 0;
     const orders = [...new Set(items.map((i) => i.seller_id))].map(
       (sellerId) => {
         const id = nextId('orders');
@@ -739,6 +770,11 @@ export const orderHandlers = [
         const ownDiscount = share(before + ownSubtotal) - share(before);
         before += ownSubtotal;
         const quote = quotes.find((q) => q.seller_id === sellerId);
+        const cost = quote?.cost ?? 0;
+        const freeShare = (part: number) =>
+          shippingCost ? Math.floor((free.discount * part) / shippingCost) : 0;
+        const ownFree = freeShare(costBefore + cost) - freeShare(costBefore);
+        costBefore += cost;
         const courier = quote?.options.find((o) => o.code === quote.code);
         const order: StoredOrder = {
           id,
@@ -754,7 +790,9 @@ export const orderHandlers = [
           status: 'pending_payment',
           subtotal: ownSubtotal,
           discount_amount: ownDiscount,
-          total: ownSubtotal - ownDiscount + (quote?.cost ?? 0),
+          total: ownSubtotal - ownDiscount + cost - ownFree,
+          shipping_discount: ownFree,
+          shipping_voucher_code: free.voucher?.code ?? '',
           // The reason the shop loses only its own voucher is because the platform pays the platform vouchers.
           seller_amount: isShopVoucher
             ? ownSubtotal - ownDiscount
@@ -786,8 +824,10 @@ export const orderHandlers = [
       subtotal,
       discount_amount: discount,
       shipping_cost: shippingCost,
+      shipping_discount: free.discount,
       total: checkout.total,
       voucher_code: voucherCode,
+      shipping_voucher_code: free.voucher?.code ?? '',
       expires_at: expiresAt,
       orders: orders.map((o) => toOrder(o)),
     });

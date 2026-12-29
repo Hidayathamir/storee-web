@@ -76,25 +76,35 @@ export function useRemoveCartItem({
 
 export const previewCart = (body: {
   voucher_code: string;
+  shipping_voucher_code: string;
   address_id?: number;
   shipping: ShippingChoice[];
 }) => apiPost<CartPreview>('/api/cart/preview', body);
 export function useCartPreview({
   voucherCode = '',
+  shippingVoucherCode = '',
   addressId,
   shipping = [],
   queryConfig,
 }: {
   voucherCode?: string;
+  shippingVoucherCode?: string;
   addressId?: number;
   shipping?: ShippingChoice[];
   queryConfig?: Omit<UseQueryOptions<CartPreview>, 'queryKey' | 'queryFn'>;
 }) {
   return useQuery({
-    queryKey: ['cart-preview', voucherCode, addressId, shipping],
+    queryKey: [
+      'cart-preview',
+      voucherCode,
+      shippingVoucherCode,
+      addressId,
+      shipping,
+    ],
     queryFn: () =>
       previewCart({
         voucher_code: voucherCode,
+        shipping_voucher_code: shippingVoucherCode,
         address_id: addressId,
         shipping,
       }),
