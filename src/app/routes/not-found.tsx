@@ -16,7 +16,7 @@ const NotFoundRoute = () => {
       <Link
         to={paths.home.getHref()}
         replace
-        className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+        className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 hover:no-underline"
       >
         Go to Home
       </Link>

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
-import { Form, Input, Textarea } from '@/components/ui/form';
+import { Form, Input, Textarea, FormPanel } from '@/components/ui/form';
 import { QueryState } from '@/components/ui/query-state';
 import {
   useAddresses,
@@ -114,7 +114,7 @@ const AddressCard = ({ address }: { address: Address }) => {
         )}
         <Button
           size="sm"
-          variant="destructive"
+          variant="danger"
           isLoading={deleteAddress.isPending}
           onClick={() => deleteAddress.mutate(address.id)}
         >
@@ -122,7 +122,7 @@ const AddressCard = ({ address }: { address: Address }) => {
         </Button>
       </div>
       <details className="mt-3">
-        <summary className="flex min-h-11 cursor-pointer items-center text-primary">
+        <summary className="mb-3 inline-flex min-h-11 cursor-pointer items-center rounded-md border px-3 font-medium hover:bg-accent">
           Edit
         </summary>
         <Form
@@ -189,8 +189,7 @@ const AddressesRoute = () => {
               <p className="text-sm text-muted-foreground">No addresses yet.</p>
             )}
         </div>
-        <section className="h-fit rounded border bg-card p-4">
-          <h2 className="font-semibold">Add address</h2>
+        <FormPanel title="Add address" openLabel="New address">
           <Form
             schema={addressSchema}
             onSubmit={(v) => createAddress.mutate(v)}
@@ -208,7 +207,7 @@ const AddressesRoute = () => {
               </>
             )}
           </Form>
-        </section>
+        </FormPanel>
       </div>
     </ContentLayout>
   );

@@ -81,7 +81,7 @@ const Thread = ({ peerId }: { peerId: number }) => {
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <Link
           to={paths.app.chats.getHref()}
-          className="mr-auto inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+          className="mr-auto inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
         >
           ← All chats
         </Link>

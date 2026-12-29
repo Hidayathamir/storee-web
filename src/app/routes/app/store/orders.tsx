@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useOrders } from '@/features/orders/api/orders';
-import { formatPrice } from '@/utils/format';
+import { formatPrice, formatDate } from '@/utils/format';
 
 export const orderStatusLabel = (status: string) =>
   ({
@@ -68,7 +68,7 @@ const OrdersRoute = () => {
             <p className="font-medium">No orders yet</p>
             <Link
               to={paths.products.getHref()}
-              className="mt-2 inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+              className="mt-2 inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
             >
               Start shopping
             </Link>
@@ -102,7 +102,7 @@ const OrdersRoute = () => {
           <Link
             key={o.id}
             to={paths.app.order.getHref(o.id)}
-            className="flex items-center justify-between rounded border bg-card p-4 hover:shadow-sm"
+            className="flex items-center justify-between gap-3 rounded border bg-card p-4 hover:shadow-sm"
           >
             <div className="flex min-w-0 flex-1 items-center gap-3">
               {o.items[0]?.image_url ? (
@@ -122,13 +122,15 @@ const OrdersRoute = () => {
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">
-                  Order #{o.id} · {orderStatusLabel(o.status)}
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
+                  Order #{o.id}
+                  <span className="rounded-full bg-accent px-2 py-0.5 text-xs">
+                    {orderStatusLabel(o.status)}
+                  </span>
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
                   {o.seller ? `${o.seller.name || o.seller.username} · ` : ''}
-                  {o.items.length} item(s) ·{' '}
-                  {new Date(o.created_at).toLocaleString()}
+                  {o.items.length} item(s) · {formatDate(o.created_at)}
                   {o.voucher_code ? ` · voucher ${o.voucher_code}` : ''}
                 </p>
               </div>

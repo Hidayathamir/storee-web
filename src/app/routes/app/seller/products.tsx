@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
-import { Form, Input, Select, Textarea } from '@/components/ui/form';
+import { Form, Input, Select, Textarea, FormPanel } from '@/components/ui/form';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
@@ -28,19 +28,15 @@ import { useUser } from '@/lib/auth';
 import type { Product, ProductVariant } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
 import { formatPrice } from '@/utils/format';
+import { randomId } from '@/utils/random-id';
+import { slugify } from '@/utils/slugify';
 
-const slugify = (value: string) =>
-  value
-    .toLowerCase()
-    .trim()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+// The reason the address gets a random end is because two shops can sell a product with the same name, but an address must be unique.
+const newSlug = (name: string) =>
+  `${slugify(name).slice(0, 200) || 'product'}-${randomId().slice(0, 8)}`;
 
 const productSchema = z.object({
   name: z.string().min(1, 'Required').max(255),
-  slug: z.string().min(1, 'Required').max(255),
   category_id: z.coerce.number<number | string>(),
   description: z.string().max(5000).optional(),
   status: z.enum(['draft', 'active']),
@@ -181,7 +177,7 @@ const VariantRow = ({ variant }: { variant: ProductVariant }) => {
       </Button>
       <Button
         size="sm"
-        variant="destructive"
+        variant="danger"
         isLoading={deleteVariant.isPending}
         onClick={confirmDelete(() => deleteVariant.mutate(variant.id))}
       >
@@ -333,7 +329,6 @@ const ProductRow = ({ product }: { product: Product }) => {
           options={{
             defaultValues: {
               name: product.name,
-              slug: product.slug,
               category_id: product.category_id,
               description: product.description ?? '',
               // The reason a banned product counts as active is because it must come back when the ban of its seller ends.
@@ -347,7 +342,7 @@ const ProductRow = ({ product }: { product: Product }) => {
                 id: product.id,
                 body: {
                   name: v.name,
-                  slug: v.slug,
+                  slug: product.slug,
                   category_id: Number(v.category_id),
                   description: v.description,
                   status: v.status as 'draft' | 'active',
@@ -364,11 +359,6 @@ const ProductRow = ({ product }: { product: Product }) => {
                 label="Product name"
                 registration={register('name')}
                 error={formState.errors['name']}
-              />
-              <Input
-                label="Product slug"
-                registration={register('slug')}
-                error={formState.errors['slug']}
               />
               <Select
                 label="Category"
@@ -455,7 +445,7 @@ const ProductRow = ({ product }: { product: Product }) => {
           No image
         </span>
       )}
-      <span className="font-medium">{product.name}</span>
+      <span className="min-w-0 break-words font-medium">{product.name}</span>
       <span className="text-sm text-muted-foreground">
         {product.status}
         {product.removed_reason &&
@@ -463,7 +453,7 @@ const ProductRow = ({ product }: { product: Product }) => {
         {formatPrice(product.price)}
       </span>
       <label
-        className="flex min-h-11 items-center gap-2 text-sm"
+        className="flex min-h-11 min-w-0 flex-wrap items-center gap-2 text-sm"
         htmlFor={`upload-${product.id}`}
       >
         Upload image
@@ -507,7 +497,7 @@ const ProductRow = ({ product }: { product: Product }) => {
       </Button>
       <Button
         size="sm"
-        variant="destructive"
+        variant="danger"
         isLoading={deleteProduct.isPending}
         onClick={confirmDelete(() => deleteProduct.mutate(product.id))}
       >
@@ -530,25 +520,23 @@ const SellerProductsRoute = () => {
   const products = productsQuery.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
-    <ContentLayout title="Seller — Products">
+    <ContentLayout title="Seller products">
       <Head title="Seller products" />
       {userQuery.data && (
         <Link
           to={paths.shop.getHref(userQuery.data.id)}
-          className="mb-4 inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+          className="mb-4 inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
         >
           View my shop
         </Link>
       )}
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="h-fit rounded border bg-card p-4">
-          <h2 className="font-semibold">Create product</h2>
+        <FormPanel title="Create product" openLabel="New product">
           <Form
             schema={productSchema}
             options={{
               defaultValues: {
                 name: '',
-                slug: '',
                 description: '',
                 weight_grams: 1000,
               } as z.infer<typeof productSchema>,
@@ -556,7 +544,7 @@ const SellerProductsRoute = () => {
             onSubmit={(v) =>
               createProduct.mutate({
                 name: v.name,
-                slug: v.slug,
+                slug: newSlug(v.name),
                 category_id: Number(v.category_id),
                 description: v.description,
                 status: v.status,
@@ -565,30 +553,14 @@ const SellerProductsRoute = () => {
               })
             }
           >
-            {({ register, formState, watch, setValue }) => {
-              const name = watch('name');
+            {({ register, formState }) => {
               return (
                 <>
                   <Input
                     label="Name"
-                    registration={register('name', {
-                      onChange: (e) =>
-                        setValue(
-                          'slug',
-                          slugify((e.target as HTMLInputElement).value),
-                          { shouldValidate: true },
-                        ),
-                    })}
+                    registration={register('name')}
                     error={formState.errors['name']}
                   />
-                  <Input
-                    label="Slug (auto-generated)"
-                    registration={register('slug')}
-                    error={formState.errors['slug']}
-                  />
-                  <p className="text-sm text-muted-foreground">
-                    Preview: {slugify(name ?? '') || 'your-product-name'}
-                  </p>
                   <Select
                     label="Category"
                     registration={register('category_id')}
@@ -629,9 +601,9 @@ const SellerProductsRoute = () => {
               );
             }}
           </Form>
-        </section>
+        </FormPanel>
 
-        <section className="lg:col-span-2">
+        <section className="min-w-0 lg:col-span-2">
           <h2 className="mb-3 font-semibold">Your catalog</h2>
           <QueryState
             isLoading={productsQuery.isLoading}

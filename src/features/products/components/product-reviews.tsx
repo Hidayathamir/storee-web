@@ -50,7 +50,7 @@ export const ProductReviews = ({
   return (
     <section ref={section} id="reviews" className="mt-10 space-y-4">
       <h2 className="text-lg font-semibold">Reviews</h2>
-      {summary && (
+      {!!summary?.review_count && (
         <p className="text-sm text-muted-foreground">
           Average rating: {summary.average_rating.toFixed(1)} ·{' '}
           {summary.review_count} review(s)
@@ -61,7 +61,7 @@ export const ProductReviews = ({
         <p className="text-sm text-muted-foreground">
           <Link
             to={paths.auth.login.getHref(location.pathname)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center text-primary hover:underline"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center text-primary underline underline-offset-4 hover:no-underline"
           >
             Log in
           </Link>{' '}

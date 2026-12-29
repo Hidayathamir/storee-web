@@ -24,6 +24,7 @@ type ActionDialogProps<
   description: string;
   submitLabel: string;
   variant?: ButtonProps['variant'];
+  triggerVariant?: ButtonProps['variant'];
   schema: z.ZodType<Output, Input>;
   success: { title: string; message?: string };
   onSubmit: (values: Output) => Promise<unknown>;
@@ -39,6 +40,7 @@ export const ActionDialog = <
   description,
   submitLabel,
   variant = 'default',
+  triggerVariant = variant === 'destructive' ? variant : 'outline',
   schema,
   success,
   onSubmit,
@@ -71,10 +73,7 @@ export const ActionDialog = <
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button
-          size="sm"
-          variant={variant === 'destructive' ? variant : 'outline'}
-        >
+        <Button size="sm" variant={triggerVariant}>
           {label}
         </Button>
       </DialogTrigger>

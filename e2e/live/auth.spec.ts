@@ -116,7 +116,7 @@ test('a forgotten password can be changed with the emailed link', async ({
   const link = await resetLink(user.email);
   const save = async () => {
     await openEmailLink(page, link);
-    await page.getByLabel('New password', { exact: true }).fill(newPassword);
+    await page.getByLabel(/^New password/).fill(newPassword);
     await page.getByLabel('Repeat the new password').fill(newPassword);
     await page.getByRole('button', { name: 'Save password' }).click();
   };

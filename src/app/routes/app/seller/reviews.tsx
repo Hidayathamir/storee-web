@@ -12,7 +12,7 @@ const SellerReviewsRoute = () => {
   const reviews = query.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <ContentLayout title="Seller — Reviews">
+    <ContentLayout title="Seller reviews">
       <label className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm">
         <input
           type="checkbox"

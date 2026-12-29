@@ -23,6 +23,7 @@ export const ReportProductButton = ({
   return (
     <ActionDialog
       label="Report product"
+      triggerVariant="link"
       title={`Report ${name}`}
       description="An admin checks the product. The seller does not see who reported it."
       submitLabel="Send report"

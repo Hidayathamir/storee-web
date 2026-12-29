@@ -1,7 +1,10 @@
 import { default as dayjs } from 'dayjs';
 
 export const formatDate = (date: number | string) =>
-  dayjs(date).format('MMMM D, YYYY h:mm A');
+  dayjs(date).format('D MMM YYYY, HH:mm');
+
+export const formatDay = (date: number | string) =>
+  dayjs(date).format('D MMM YYYY');
 
 export const formatPrice = (value: number | null | undefined): string => {
   if (value === null || value === undefined) return '-';

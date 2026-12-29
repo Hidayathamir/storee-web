@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
-import { Form, Input } from '@/components/ui/form';
+import { Form, Input, FormPanel } from '@/components/ui/form';
 import { QueryState } from '@/components/ui/query-state';
 import {
   useCreateFlashSale,
@@ -18,7 +18,7 @@ import { getProductVariants } from '@/features/seller/api/products';
 import { useUser } from '@/lib/auth';
 import type { FlashSale } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
-import { formatPrice } from '@/utils/format';
+import { formatPrice, formatDate } from '@/utils/format';
 
 const toLocalInput = (iso: string) => {
   const d = new Date(iso);
@@ -147,10 +147,8 @@ const FlashSaleRow = ({
     <div className="rounded border bg-card p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p>
-          <strong>{sale.name}</strong> ·{' '}
-          {new Date(sale.starts_at).toLocaleString()} →{' '}
-          {new Date(sale.ends_at).toLocaleString()} · {sale.variants.length}{' '}
-          variant(s)
+          <strong>{sale.name}</strong> · {formatDate(sale.starts_at)} →{' '}
+          {formatDate(sale.ends_at)} · {sale.variants.length} variant(s)
         </p>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
@@ -158,7 +156,7 @@ const FlashSaleRow = ({
           </Button>
           <Button
             size="sm"
-            variant="destructive"
+            variant="danger"
             isLoading={deleteSale.isPending}
             onClick={confirmDelete(() => deleteSale.mutate(sale.id))}
           >
@@ -243,11 +241,10 @@ const SellerFlashSalesRoute = () => {
   });
 
   return (
-    <ContentLayout title="Seller — Flash sales">
+    <ContentLayout title="Seller flash sales">
       <Head title="Seller flash sales" />
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="h-fit rounded border bg-card p-4">
-          <h2 className="font-semibold">Create flash sale</h2>
+        <FormPanel title="Create flash sale" openLabel="New flash sale">
           <Form
             schema={flashSaleSchema}
             onSubmit={(v) =>
@@ -323,9 +320,9 @@ const SellerFlashSalesRoute = () => {
               </>
             )}
           </Form>
-        </section>
+        </FormPanel>
 
-        <section className="space-y-2 lg:col-span-2">
+        <section className="min-w-0 space-y-2 lg:col-span-2">
           {sales.map((s) => (
             <FlashSaleRow key={s.id} sale={s} variantMap={variantMap} />
           ))}

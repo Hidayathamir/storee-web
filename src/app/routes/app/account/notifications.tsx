@@ -11,6 +11,7 @@ import {
   useNotificationsList,
 } from '@/features/notifications/api/notifications';
 import { cn } from '@/utils/cn';
+import { formatDate } from '@/utils/format';
 
 const NotificationsRoute = () => {
   const listQuery = useNotificationsList();
@@ -58,12 +59,12 @@ const NotificationsRoute = () => {
               !n.read_at && 'border-primary bg-accent',
             )}
           >
-            <div className="flex items-start justify-between gap-3">
-              <div>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1 basis-48">
                 <p className="font-medium">{n.title}</p>
                 <p className="text-foreground">{n.message}</p>
                 <p className="text-xs text-muted-foreground">
-                  {new Date(n.created_at).toLocaleString()}
+                  {formatDate(n.created_at)}
                 </p>
               </div>
               {!n.read_at && (
@@ -79,7 +80,7 @@ const NotificationsRoute = () => {
               {!!n.order_id && (
                 <Link
                   to={paths.app.order.getHref(n.order_id)}
-                  className="inline-flex min-h-11 shrink-0 items-center text-primary hover:underline"
+                  className="inline-flex min-h-11 shrink-0 items-center rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent"
                 >
                   View order
                 </Link>
@@ -87,7 +88,7 @@ const NotificationsRoute = () => {
               {!!n.product_id && (
                 <Link
                   to={`${paths.product.getHref(n.product_id)}${n.type === 'review_replied' ? '#reviews' : ''}`}
-                  className="inline-flex min-h-11 shrink-0 items-center text-primary hover:underline"
+                  className="inline-flex min-h-11 shrink-0 items-center rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent"
                 >
                   {n.type === 'review_replied' ? 'View reply' : 'View product'}
                 </Link>

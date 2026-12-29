@@ -2,6 +2,7 @@ import { Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router';
 
+import { StoreLayout } from '@/components/layouts/store-layout';
 import { Button } from '@/components/ui/button';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
@@ -26,6 +27,7 @@ import {
   useWishlistStatus,
 } from '@/features/wishlist/api/wishlist';
 import { useUser } from '@/lib/auth';
+import type { ProductVariant } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { formatPrice, formatSold } from '@/utils/format';
 
@@ -35,6 +37,41 @@ const SimilarProducts = ({ productId }: { productId: number }) => (
     query={useRecommendedProducts(productId)}
   />
 );
+
+// The reason the SKU is only the last choice is because it is a code for the seller, but without options it is the only difference that the buyer can see.
+const variantName = (variant: ProductVariant, isOnly: boolean) =>
+  variant.options?.map((o) => o.value).join(', ') ||
+  (isOnly ? 'Standard' : variant.sku);
+
+const PriceBlock = ({
+  variants,
+  selected,
+}: {
+  variants: ProductVariant[];
+  selected?: ProductVariant;
+}) => {
+  const shown = selected ? [selected] : variants;
+  if (shown.length === 0) return null;
+  const prices = shown.map((v) => v.flash_sale_price ?? v.price);
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
+  const before =
+    selected?.flash_sale_price != null &&
+    selected.flash_sale_price < selected.price
+      ? selected.price
+      : undefined;
+  return (
+    <p className="text-3xl font-bold text-primary">
+      {formatPrice(low)}
+      {high > low && ` – ${formatPrice(high)}`}
+      {before != null && (
+        <span className="ml-2 text-base font-normal text-muted-foreground line-through">
+          {formatPrice(before)}
+        </span>
+      )}
+    </p>
+  );
+};
 
 const ProductDetail = () => {
   const navigate = useNavigate();
@@ -72,7 +109,7 @@ const ProductDetail = () => {
 
   if (productQuery.isLoading || productQuery.isError) {
     return (
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      <StoreLayout>
         <QueryState
           isLoading={productQuery.isLoading}
           isError={productQuery.isError}
@@ -82,14 +119,14 @@ const ProductDetail = () => {
           skeletonClassName="aspect-square w-full"
           skeletonCount={1}
         />
-      </main>
+      </StoreLayout>
     );
   }
   if (!product)
     return (
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      <StoreLayout>
         <p>Product not found.</p>
-      </main>
+      </StoreLayout>
     );
 
   const handleAddToCart = () => {
@@ -105,10 +142,10 @@ const ProductDetail = () => {
   };
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6">
+    <StoreLayout>
       <Link
         to={paths.products.getHref()}
-        className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+        className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
       >
         ← All products
       </Link>
@@ -171,11 +208,13 @@ const ProductDetail = () => {
               {product.sold_count > 0 && ` · ${formatSold(product.sold_count)}`}
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              No reviews yet
-              {product.sold_count > 0 && ` · ${formatSold(product.sold_count)}`}
-            </p>
+            product.sold_count > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {formatSold(product.sold_count)}
+              </p>
+            )
           )}
+          <PriceBlock variants={variants} selected={selectedVariant} />
           {product.status === 'removed' && (
             <p className="rounded border border-destructive p-3 text-sm">
               An admin removed this product. Reason: {product.removed_reason}
@@ -207,7 +246,7 @@ const ProductDetail = () => {
                 Sold by{' '}
                 <Link
                   to={paths.shop.getHref(product.seller.id)}
-                  className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 hover:no-underline"
                 >
                   {product.seller.name}
                 </Link>
@@ -220,12 +259,17 @@ const ProductDetail = () => {
 
           <div>
             <p className="text-sm font-medium">Variant</p>
-            <div className="mt-1 flex flex-wrap gap-2">
+            <div
+              role="group"
+              aria-label="Variant"
+              className="mt-1 flex flex-wrap gap-2"
+            >
               {variants.map((v) => (
                 <button
                   key={v.id}
                   type="button"
                   disabled={v.stock === 0}
+                  aria-pressed={selectedVariant?.id === v.id}
                   onClick={() => setVariantId(v.id)}
                   className={cn(
                     'inline-flex min-h-11 items-center rounded border px-3 py-1 text-sm',
@@ -235,12 +279,8 @@ const ProductDetail = () => {
                     v.stock === 0 && 'opacity-40 line-through',
                   )}
                 >
-                  {v.sku}
-                  {v.options?.length
-                    ? ` (${v.options.map((o) => `${o.name}: ${o.value}`).join(', ')})`
-                    : ''}{' '}
-                  · {formatPrice(v.flash_sale_price ?? v.price)} · stock{' '}
-                  {v.stock}
+                  {variantName(v, variants.length === 1)}
+                  {v.stock === 0 && ' · sold out'}
                 </button>
               ))}
               {variants.length === 0 && (
@@ -250,26 +290,11 @@ const ProductDetail = () => {
               )}
               {variants.length > 1 && !selectedVariant && (
                 <p className="w-full text-sm text-muted-foreground">
-                  Select a variant to see the price.
+                  Choose a variant to buy this product.
                 </p>
               )}
             </div>
           </div>
-
-          {selectedVariant && (
-            <p className="text-xl font-semibold">
-              {formatPrice(
-                (selectedVariant.flash_sale_price ?? selectedVariant.price) *
-                  quantity,
-              )}
-              {selectedVariant.flash_sale_price != null &&
-                selectedVariant.flash_sale_price < selectedVariant.price && (
-                  <span className="ml-2 text-base font-normal text-muted-foreground line-through">
-                    {formatPrice(selectedVariant.price * quantity)}
-                  </span>
-                )}
-            </p>
-          )}
 
           <div className="flex items-center gap-2">
             <label className="text-sm font-medium" htmlFor="qty">
@@ -291,6 +316,11 @@ const ProductDetail = () => {
               }}
               className="min-h-11 w-20 rounded border px-2 py-1 text-sm"
             />
+            {selectedVariant && (
+              <span className="text-sm text-muted-foreground">
+                {selectedVariant.stock} in stock
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -299,7 +329,7 @@ const ProductDetail = () => {
                 This is your product, so you cannot buy it.
                 <Link
                   to={paths.app.sellerProducts.getHref()}
-                  className="text-primary hover:underline"
+                  className="text-primary underline underline-offset-4 hover:no-underline"
                 >
                   Manage products
                 </Link>
@@ -344,15 +374,6 @@ const ProductDetail = () => {
                   status={product.status}
                 />
               )}
-            {loggedIn &&
-              !isOwn &&
-              !user?.is_admin &&
-              product.status === 'active' && (
-                <ReportProductButton
-                  productId={product.id}
-                  name={product.name}
-                />
-              )}
             {loggedIn && (
               <Button
                 variant="outline"
@@ -371,6 +392,12 @@ const ProductDetail = () => {
               </Link>
             )}
           </div>
+          {loggedIn &&
+            !isOwn &&
+            !user?.is_admin &&
+            product.status === 'active' && (
+              <ReportProductButton productId={product.id} name={product.name} />
+            )}
         </div>
       </div>
 
@@ -383,7 +410,7 @@ const ProductDetail = () => {
         <DealProducts productId={product.id} />
         <SimilarProducts productId={product.id} />
       </div>
-    </main>
+    </StoreLayout>
   );
 };
 

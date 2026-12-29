@@ -1,4 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query';
+import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
@@ -149,6 +150,9 @@ const CheckoutRoute = () => {
     }
   };
 
+  // The reason the last step waits for the price is because the buyer can pay only when the courier of each shop has a price.
+  const step = effectiveAddressId == null ? 1 : priceIsKnown ? 3 : 2;
+
   return (
     <ContentLayout title="Checkout">
       <Head title="Checkout" />
@@ -156,18 +160,28 @@ const CheckoutRoute = () => {
         aria-label="Checkout steps"
         className="mb-6 flex flex-wrap gap-2 text-sm font-medium"
       >
-        <li className="rounded-full bg-primary px-4 py-2 text-primary-foreground">
-          1. Address
-        </li>
-        <li className="rounded-full bg-muted px-4 py-2 text-muted-foreground">
-          2. Shipping
-        </li>
-        <li className="rounded-full bg-muted px-4 py-2 text-muted-foreground">
-          3. Voucher
-        </li>
-        <li className="rounded-full bg-muted px-4 py-2 text-muted-foreground">
-          4. Review &amp; pay
-        </li>
+        {['Address', 'Shipping', 'Payment'].map((name, i) => (
+          <li
+            key={name}
+            aria-current={i + 1 === step ? 'step' : undefined}
+            className={cn(
+              'inline-flex items-center rounded-full px-4 py-2',
+              i + 1 === step
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            {i + 1 < step ? (
+              <>
+                <Check className="mr-1 size-4" aria-hidden="true" />
+                <span className="sr-only">Done: </span>
+              </>
+            ) : (
+              `${i + 1}. `
+            )}
+            {name}
+          </li>
+        ))}
       </ol>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
@@ -449,12 +463,12 @@ const CheckoutRoute = () => {
                 <span>-{formatPrice(previewQuery.data.bundle_discount)}</span>
               </p>
             )}
-            <p className="flex justify-between">
-              <span>Discount</span>
-              <span>
-                -{formatPrice(previewQuery.data?.discount_amount ?? 0)}
-              </span>
-            </p>
+            {!!previewQuery.data?.discount_amount && (
+              <p className="flex justify-between">
+                <span>Discount</span>
+                <span>-{formatPrice(previewQuery.data.discount_amount)}</span>
+              </p>
+            )}
             <p className="flex justify-between">
               <span>Shipping</span>
               <span>
@@ -493,7 +507,7 @@ const CheckoutRoute = () => {
             <p role="alert" className="mt-2 text-center text-sm">
               <Link
                 to={paths.app.cart.getHref()}
-                className="inline-flex min-h-11 items-center text-destructive hover:underline"
+                className="inline-flex min-h-11 items-center text-destructive underline underline-offset-4 hover:no-underline"
               >
                 Remove unavailable items from your cart to continue.
               </Link>
@@ -508,7 +522,7 @@ const CheckoutRoute = () => {
             <p className="mt-2 text-center text-sm">
               <Link
                 to={paths.products.getHref()}
-                className="inline-flex min-h-11 items-center text-primary hover:underline"
+                className="inline-flex min-h-11 items-center text-primary underline underline-offset-4 hover:no-underline"
               >
                 Cart is empty — browse products
               </Link>

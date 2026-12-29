@@ -38,7 +38,7 @@ test('landing and listing render seeded products', async ({ page }) => {
   await page.goto('/');
   // The reason this searches by name instead of expecting first-page placement is because the landing sorts newest first, so older seeds scroll off page 1 as the catalog grows.
   await expect(
-    page.getByRole('heading', { name: /latest products/i }),
+    page.getByRole('heading', { name: /all products/i }),
   ).toBeVisible({ timeout: 15_000 });
   await page.getByPlaceholder(/search products/i).fill(cheapName);
   await page.getByRole('button', { name: /^search$/i }).click();
@@ -121,7 +121,7 @@ test('search with no matches shows empty state', async ({ page }) => {
     page.getByText(new RegExp(`Results for “${gibberish}”`)),
   ).toBeVisible({ timeout: 15_000 });
   // The reason this asserts the empty state is because _search now filters by q, so a nonsense query returns no products.
-  await expect(page.getByText(/no products yet/i)).toBeVisible({
+  await expect(page.getByText(/no products found/i)).toBeVisible({
     timeout: 15_000,
   });
 });

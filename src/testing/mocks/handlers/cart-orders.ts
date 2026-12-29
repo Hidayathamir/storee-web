@@ -1047,8 +1047,20 @@ export const orderHandlers = [
     const shipment = [...db.shipments.values()].find(
       (s) => s.order_id === order.id,
     );
-    if (!shipment) return errorEnvelope('shipment not found', 404);
-    return envelope(shipment);
+    // The reason a missing shipment is not an error is because the real server also returns an empty shipment for a paid order.
+    return envelope(
+      shipment ?? {
+        id: 0,
+        order_id: order.id,
+        courier: '',
+        service: '',
+        tracking_number: '',
+        status: '',
+        shipped_at: null,
+        delivered_at: null,
+        events: null,
+      },
+    );
   }),
 ];
 function userNotifications(userId: number) {

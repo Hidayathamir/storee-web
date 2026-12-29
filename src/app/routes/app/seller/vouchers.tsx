@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
-import { Form, Input, Select } from '@/components/ui/form';
+import { Form, Input, Select, FormPanel } from '@/components/ui/form';
 import { QueryState } from '@/components/ui/query-state';
 import {
   useCreateVoucher,
@@ -15,7 +15,7 @@ import {
 import { useUser } from '@/lib/auth';
 import type { Voucher } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
-import { formatPrice } from '@/utils/format';
+import { formatPrice, formatDay } from '@/utils/format';
 
 const toLocalInput = (iso: string) => {
   const d = new Date(iso);
@@ -150,7 +150,7 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
           : ` (${formatPrice(voucher.discount_value)})`}{' '}
         · used {voucher.used_count}/{voucher.usage_limit || '∞'} ·{' '}
         {voucher.per_user_limit || '∞'} per buyer · expires{' '}
-        {new Date(voucher.expires_at).toLocaleDateString()}
+        {formatDay(voucher.expires_at)}
       </p>
       <div className="flex gap-2">
         <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
@@ -158,7 +158,7 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
         </Button>
         <Button
           size="sm"
-          variant="destructive"
+          variant="danger"
           isLoading={deleteVoucher.isPending}
           onClick={confirmDelete(() => deleteVoucher.mutate(voucher.id))}
         >
@@ -201,11 +201,10 @@ const SellerVouchersRoute = () => {
   const vouchers = vouchersQuery.data?.items ?? [];
 
   return (
-    <ContentLayout title="Seller — Vouchers">
+    <ContentLayout title="Seller vouchers">
       <Head title="Seller vouchers" />
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="h-fit rounded border bg-card p-4">
-          <h2 className="font-semibold">Create voucher</h2>
+        <FormPanel title="Create voucher" openLabel="New voucher">
           <Form
             schema={voucherSchema}
             onSubmit={(v) =>
@@ -273,9 +272,9 @@ const SellerVouchersRoute = () => {
               </>
             )}
           </Form>
-        </section>
+        </FormPanel>
 
-        <section className="space-y-2 lg:col-span-2">
+        <section className="min-w-0 space-y-2 lg:col-span-2">
           {vouchers.map((v) => (
             <VoucherRow key={v.id} voucher={v} />
           ))}

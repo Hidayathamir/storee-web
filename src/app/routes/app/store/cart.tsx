@@ -35,7 +35,7 @@ const CartRoute = () => {
           <p className="font-medium">Your cart is empty</p>
           <Link
             to={paths.products.getHref()}
-            className="mt-2 inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+            className="mt-2 inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
           >
             Browse products
           </Link>
@@ -107,7 +107,7 @@ const CartRoute = () => {
               </span>
               <Button
                 size="sm"
-                variant="destructive"
+                variant="danger"
                 isLoading={removeItem.isPending}
                 onClick={() => removeItem.mutate(item.id)}
               >

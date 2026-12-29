@@ -11,7 +11,7 @@ import { OrdersParams, useOrders } from '@/features/orders/api/orders';
 import { Balance } from '@/features/payouts/components/balance';
 import { useUser } from '@/lib/auth';
 import type { Order } from '@/types/api';
-import { formatPrice } from '@/utils/format';
+import { formatPrice, formatDate } from '@/utils/format';
 
 const OrderRow = ({ order }: { order: Order }) => (
   <Link
@@ -36,12 +36,14 @@ const OrderRow = ({ order }: { order: Order }) => (
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">
-          Order #{order.id} · {orderStatusLabel(order.status)}
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
+          Order #{order.id}
+          <span className="rounded-full bg-accent px-2 py-0.5 text-xs">
+            {orderStatusLabel(order.status)}
+          </span>
         </p>
         <p className="truncate text-xs text-muted-foreground">
-          {order.items.length} item(s) ·{' '}
-          {new Date(order.created_at).toLocaleString()}
+          {order.items.length} item(s) · {formatDate(order.created_at)}
         </p>
         <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
           {order.items.map((i) => (
@@ -175,7 +177,7 @@ const SellerOrdersRoute = () => {
       <Balance>
         <Link
           to={paths.app.sellerPayouts.getHref()}
-          className="inline-flex min-h-11 items-center text-primary hover:underline"
+          className="mt-2 inline-flex min-h-11 shrink-0 items-center rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent"
         >
           Pay out
         </Link>

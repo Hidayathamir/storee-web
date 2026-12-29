@@ -73,7 +73,7 @@ test('wishlist toggle from product detail', async ({ page }) => {
   await page.getByRole('link', { name: /all products/i }).click();
   await page
     .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: /^dashboard$/i })
+    .getByRole('link', { name: /^my account$/i })
     .click();
   await page
     .getByRole('link', { name: /wishlist/i })
@@ -85,7 +85,9 @@ test('wishlist toggle from product detail', async ({ page }) => {
 test('reviews summary visible on product detail', async ({ page }) => {
   await page.goto('/');
   await searchAndOpen(page, productName);
-  await expect(page.getByText(/average rating:/i)).toBeVisible({
+  await expect(
+    page.locator('#reviews').getByText(/no reviews yet/i),
+  ).toBeVisible({
     timeout: 15_000,
   });
   await expect(page.getByText(/reviews/i).first()).toBeVisible();

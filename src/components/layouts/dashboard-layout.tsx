@@ -44,6 +44,8 @@ import {
 } from '../ui/dropdown';
 import { Link } from '../ui/link';
 
+import { CartLink } from './cart-link';
+
 type SideNavigationItem = {
   name: string;
   to: string;
@@ -259,14 +261,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  'group flex min-h-11 w-full items-center rounded-md p-2 text-base font-medium text-primary-foreground/70 hover:bg-accent hover:text-accent-foreground',
-                  compact && 'text-lg',
+                  'group flex w-full items-center rounded-md px-2 py-1 font-medium text-primary-foreground/70 hover:bg-accent hover:text-accent-foreground',
+                  compact ? 'min-h-11 text-base' : 'min-h-9 text-sm',
                   isActive && 'bg-primary text-primary-foreground',
                 )
               }
             >
               <item.icon
-                className="mr-3 size-6 shrink-0 text-muted-foreground group-hover:text-accent-foreground"
+                className="mr-3 size-5 shrink-0 text-muted-foreground group-hover:text-accent-foreground"
                 aria-hidden="true"
               />
               {item.name}
@@ -291,7 +293,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       <aside className="fixed inset-y-0 left-0 z-10 hidden w-60 flex-col border-r bg-primary sm:flex">
         <nav
           aria-label="Main"
-          className="flex max-h-[calc(100vh-4rem)] flex-col gap-4 overflow-y-auto px-2 py-4"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2"
         >
           <div className="flex h-16 shrink-0 items-center px-4">
             <Logo />
@@ -316,7 +318,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </DrawerTrigger>
             <DrawerContent
               side="left"
-              className="bg-primary pt-10 text-primary-foreground sm:max-w-60"
+              className="overflow-y-auto bg-primary pt-10 text-primary-foreground sm:max-w-60"
             >
               <nav aria-label="Main" className="grid gap-6 text-lg font-medium">
                 <div className="flex h-16 shrink-0 items-center px-4">
@@ -326,6 +328,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </nav>
             </DrawerContent>
           </Drawer>
+          <CartLink className="ml-auto sm:hidden" />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

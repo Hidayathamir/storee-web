@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Form, Select, Textarea } from '@/components/ui/form';
 import { Order } from '@/types/api';
+import { formatDate } from '@/utils/format';
 
 import { useChangeReturn } from '../api/orders';
 
@@ -109,9 +110,8 @@ export const OrderReturn = ({
       )}
       {isRequested && (
         <p className="mt-1 text-muted-foreground">
-          The seller must answer before{' '}
-          {new Date(order.expires_at).toLocaleString()}, or the buyer gets a
-          refund.
+          The seller must answer before {formatDate(order.expires_at)}, or the
+          buyer gets a refund.
         </p>
       )}
       {isDisputed && (

@@ -1,5 +1,6 @@
 import { Shipment } from '@/types/api';
 import { cn } from '@/utils/cn';
+import { formatDate } from '@/utils/format';
 
 const STEPS = [
   { status: 'picked_up', label: 'Picked up by the courier' },
@@ -55,7 +56,7 @@ export const ShipmentTracking = ({ shipment }: { shipment: Shipment }) => {
                     dateTime={event.created_at}
                     className="block font-normal text-muted-foreground"
                   >
-                    {new Date(event.created_at).toLocaleString()}
+                    {formatDate(event.created_at)}
                   </time>
                 ) : (
                   <span className="sr-only"> (not yet)</span>

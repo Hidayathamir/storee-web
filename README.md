@@ -50,6 +50,14 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - A public shop page (`/shops/:sellerId`): description, rating, followers, products with search and sort, follow and chat. A banned shop shows only that it is closed.
 - An admin bans a user from a chat report or a product page, and removes a ban on the "Banned users" page. The login shows the reason of the ban.
 
+### Page rules
+
+- The home, product and shop pages share one top bar: search, cart with a count, orders, account.
+- A product page shows the price under the name (a range until the buyer chooses a variant). Variant buttons show the options; the SKU shows only when several variants have no options.
+- On a phone, filters and seller forms are closed until the user opens them, and the cart is always in the top bar.
+- Dates look like `30 Dec 2026, 14:05`. The delete buttons are quiet; only the last step of a ban or a removal is full red.
+- The web makes the slug of a product or a category from its name. Users do not see it.
+
 ### Seller (`/app/seller/*`, login required)
 
 - Products: create/delete, image upload, search reindex, variant manager (add/edit/delete).

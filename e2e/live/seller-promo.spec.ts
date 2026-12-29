@@ -45,7 +45,7 @@ async function openSellerPage(
   await enterApp(page, token);
   await page.getByRole('link', { name }).first().click();
   await expect(
-    page.getByRole('heading', { name: /seller/i }).first(),
+    page.getByRole('heading', { name: /seller|categories/i }).first(),
   ).toBeVisible({
     timeout: 15_000,
   });
