@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api-client';
-import { Cart, CartItem, CartPreview } from '@/types/api';
+import { Cart, CartItem, CartPreview, ShippingChoice } from '@/types/api';
 
 export const getCart = (): Promise<Cart> => apiGet('/api/cart');
 export function useCart({
@@ -74,20 +74,32 @@ export function useRemoveCartItem({
   });
 }
 
-export const previewCart = (voucher_code?: string) =>
-  apiPost<CartPreview>('/api/cart/preview', {
-    voucher_code: voucher_code ?? '',
-  });
+export const previewCart = (body: {
+  voucher_code: string;
+  address_id?: number;
+  shipping: ShippingChoice[];
+}) => apiPost<CartPreview>('/api/cart/preview', body);
 export function useCartPreview({
-  voucherCode,
+  voucherCode = '',
+  addressId,
+  shipping = [],
   queryConfig,
 }: {
   voucherCode?: string;
+  addressId?: number;
+  shipping?: ShippingChoice[];
   queryConfig?: Omit<UseQueryOptions<CartPreview>, 'queryKey' | 'queryFn'>;
 }) {
   return useQuery({
-    queryKey: ['cart-preview', voucherCode ?? ''],
-    queryFn: () => previewCart(voucherCode),
+    queryKey: ['cart-preview', voucherCode, addressId, shipping],
+    queryFn: () =>
+      previewCart({
+        voucher_code: voucherCode,
+        address_id: addressId,
+        shipping,
+      }),
+    // The reason the preview is never fresh is because a change in the cart changes the price without a change of this key.
+    staleTime: 0,
     ...queryConfig,
   });
 }

@@ -17,6 +17,7 @@ import {
   Payment,
   SellerBalance,
   Shipment,
+  ShippingChoice,
 } from '@/types/api';
 
 export type OrdersParams = {
@@ -76,16 +77,13 @@ export function useOrder({
 export const createOrder = (body: {
   address_id: number;
   voucher_code?: string;
+  shipping?: ShippingChoice[];
 }) => apiPost<Checkout>('/api/orders', body);
 export function useCreateOrder({
   mutationConfig,
 }: {
   mutationConfig?: Omit<
-    UseMutationOptions<
-      Checkout,
-      Error,
-      { address_id: number; voucher_code?: string }
-    >,
+    UseMutationOptions<Checkout, Error, Parameters<typeof createOrder>[0]>,
     'mutationFn'
   >;
 } = {}) {

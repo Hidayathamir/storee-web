@@ -12,6 +12,10 @@ import {
   useSetDefaultAddress,
   useUpdateAddress,
 } from '@/features/addresses/api/addresses';
+import {
+  PROVINCE_LIST_ID,
+  ProvinceOptions,
+} from '@/features/addresses/components/province-options';
 import { Address } from '@/types/api';
 
 const addressSchema = z.object({
@@ -52,9 +56,11 @@ const AddressFields = ({
     />
     <Input
       label="Province"
+      list={PROVINCE_LIST_ID}
       registration={(register as any)('province')}
       error={formState.errors['province']}
     />
+    <ProvinceOptions />
     <Input
       label="City"
       registration={(register as any)('city')}

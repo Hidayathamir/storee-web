@@ -113,7 +113,7 @@ test('a seller sees and ships only their own order', async ({ page }) => {
   await expect(page.getByText(/paid together/i)).toHaveCount(0);
   await expect(page.getByRole('button', { name: /pay now/i })).toHaveCount(0);
   await page.getByRole('button', { name: /ship order/i }).click();
-  await page.getByLabel(/courier/i).fill('JNE');
+  await expect(page.getByText(/buyer chose/i)).toContainText('JNE REG');
   await page.getByLabel(/tracking number/i).fill('TRK-1');
   await page.getByRole('button', { name: /^ship$/i }).click();
   await expect(page.getByText(/status:\s*shipped/i).first()).toBeVisible();

@@ -262,6 +262,14 @@ const OrderDetailRoute = () => {
               <span>Discount</span>
               <span>-{formatPrice(order.discount_amount)}</span>
             </p>
+            <p className="flex justify-between">
+              <span>
+                Shipping
+                {order.shipping_courier &&
+                  ` (${order.shipping_courier} ${order.shipping_service})`}
+              </span>
+              <span>{formatPrice(order.shipping_cost)}</span>
+            </p>
             <p className="flex justify-between font-semibold">
               <span>Total</span>
               <span>{formatPrice(order.total)}</span>
@@ -317,7 +325,10 @@ const OrderDetailRoute = () => {
             <p className="text-sm text-muted-foreground">
               Ship before {deadline}, or the order is cancelled and refunded.
             </p>
-            <ShipOrderForm orderId={order.id} />
+            <ShipOrderForm
+              orderId={order.id}
+              courier={`${order.shipping_courier} ${order.shipping_service}`.trim()}
+            />
           </>
         )}
         {order.status === 'paid' && isBuyer && (

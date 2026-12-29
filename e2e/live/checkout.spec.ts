@@ -103,7 +103,7 @@ test('invalid voucher rejected at checkout', async ({ page }) => {
   const buyerToken = await seedBuyer(true);
   await openCheckout(page, buyerToken);
   await page.getByLabel(/voucher code/i).fill(`NOPE${suffix}`);
-  await expect(page.getByText(/voucher invalid or cart empty/i)).toBeVisible({
+  await expect(page.getByText(/this voucher cannot be used/i)).toBeVisible({
     timeout: 15_000,
   });
   await expect(page.getByText(/voucher applied/i)).toHaveCount(0);
@@ -117,7 +117,7 @@ test('expired voucher rejected', async ({ page }) => {
   const buyerToken = await seedBuyer(true);
   await openCheckout(page, buyerToken);
   await page.getByLabel(/voucher code/i).fill(voucher.code);
-  await expect(page.getByText(/voucher invalid or cart empty/i)).toBeVisible({
+  await expect(page.getByText(/this voucher cannot be used/i)).toBeVisible({
     timeout: 15_000,
   });
   await expect(page.getByText(/voucher applied/i)).toHaveCount(0);
@@ -130,7 +130,7 @@ test('voucher below min spend rejected', async ({ page }) => {
   const buyerToken = await seedBuyer(true);
   await openCheckout(page, buyerToken);
   await page.getByLabel(/voucher code/i).fill(voucher.code);
-  await expect(page.getByText(/voucher invalid or cart empty/i)).toBeVisible({
+  await expect(page.getByText(/this voucher cannot be used/i)).toBeVisible({
     timeout: 15_000,
   });
   await expect(page.getByText(/voucher applied/i)).toHaveCount(0);
@@ -148,4 +148,18 @@ test('valid voucher applies discount (regression)', async ({ page }) => {
   await expect(page.getByText(/paid|pending/i).first()).toBeVisible({
     timeout: 15_000,
   });
+});
+
+test('buyer chooses a courier and pays its price', async ({ page }) => {
+  const buyerToken = await seedBuyer(true);
+  await openCheckout(page, buyerToken);
+  await expect(page.getByRole('radio', { name: /jne reg/i })).toBeChecked();
+  await expect(page.getByText(/rp\s?112\.000/i)).toBeVisible();
+  await page.getByRole('radio', { name: /sicepat halu/i }).check();
+  await expect(page.getByText(/rp\s?109\.000/i)).toBeVisible();
+  await placeOrder(page);
+  await expect(page.getByText(/shipping \(sicepat halu\)/i)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText(/rp\s?109\.000/i).first()).toBeVisible();
 });

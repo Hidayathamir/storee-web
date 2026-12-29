@@ -1,6 +1,6 @@
 import { http } from 'msw';
 
-import { Address, Cart, CartItem, Order } from '@/types/api';
+import { Address, Cart, CartItem, Order, ShippingChoice } from '@/types/api';
 
 import {
   db,
@@ -10,6 +10,7 @@ import {
   type StoredCartItem,
   type StoredOrder,
 } from '../db';
+import { quoteShipping } from '../shipping';
 
 import { validateVoucherCode } from './promo';
 import { apiUrl, envelope, errorEnvelope, listEnvelope } from './shared';
@@ -164,6 +165,8 @@ export const cartHandlers = [
     if (!user) return errorEnvelope('unauthorized', 401);
     const body = (await request.json().catch(() => ({}))) as {
       voucher_code?: string;
+      address_id?: number;
+      shipping?: ShippingChoice[];
     };
     const subtotal = cartSubtotal(user.id);
     const code = (body.voucher_code ?? '').trim();
@@ -173,12 +176,20 @@ export const cartHandlers = [
       if (!result.ok) return errorEnvelope(result.message, 400);
       discount = result.discount_amount;
     }
+    const address = db.addresses.get(Number(body.address_id));
+    if (body.address_id && address?.user_id !== user.id)
+      return errorEnvelope('address not found', 404);
+    const shipping = address
+      ? quoteShipping(userCartItems(user.id), address.province, body.shipping)
+      : [];
+    if (!shipping) return errorEnvelope('unknown shipping option', 400);
+    const shippingCost = shipping.reduce((sum, q) => sum + q.cost, 0);
     return envelope({
       subtotal,
       discount_amount: discount,
-      shipping_cost: 0,
-      shipping_method: 'manual',
-      total: Math.max(0, subtotal - discount),
+      shipping_cost: shippingCost,
+      shipping,
+      total: Math.max(0, subtotal - discount) + shippingCost,
     });
   }),
 ];
@@ -277,6 +288,9 @@ export const mockOrder: StoredOrder = {
   voucher_code: '',
   discount_amount: 0,
   seller_amount: 1498000,
+  shipping_cost: 0,
+  shipping_courier: '',
+  shipping_service: '',
   refund: null,
   return_request: null,
   expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
@@ -511,6 +525,7 @@ export const orderHandlers = [
     const body = (await request.json()) as {
       address_id: number;
       voucher_code?: string;
+      shipping?: ShippingChoice[];
     };
     const address = db.addresses.get(Number(body.address_id));
     if (!address || address.user_id !== user.id) {
@@ -528,6 +543,9 @@ export const orderHandlers = [
         `you cannot buy your own product: ${own.product_name}`,
         409,
       );
+    const quotes = quoteShipping(cartRows, address.province, body.shipping);
+    if (!quotes) return errorEnvelope('unknown shipping option', 400);
+    const shippingCost = quotes.reduce((sum, q) => sum + q.cost, 0);
     const subtotal = cartRows.reduce((sum, i) => sum + i.quantity * i.price, 0);
     let discount = 0;
     let voucherId: number | null = null;
@@ -569,7 +587,7 @@ export const orderHandlers = [
     });
     const checkout = {
       id: nextId('checkouts'),
-      total: Math.max(0, subtotal - discount),
+      total: Math.max(0, subtotal - discount) + shippingCost,
       order_ids: [] as number[],
     };
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
@@ -586,8 +604,13 @@ export const orderHandlers = [
           subtotal ? Math.floor((discount * part) / subtotal) : 0;
         const ownDiscount = share(before + ownSubtotal) - share(before);
         before += ownSubtotal;
+        const quote = quotes.find((q) => q.seller_id === sellerId);
+        const courier = quote?.options.find((o) => o.code === quote.code);
         const order: StoredOrder = {
           id,
+          shipping_cost: quote?.cost ?? 0,
+          shipping_courier: courier?.courier ?? '',
+          shipping_service: courier?.service ?? '',
           seller_id: sellerId,
           seller: null,
           checkout,
@@ -597,7 +620,7 @@ export const orderHandlers = [
           status: 'pending_payment',
           subtotal: ownSubtotal,
           discount_amount: ownDiscount,
-          total: ownSubtotal - ownDiscount,
+          total: ownSubtotal - ownDiscount + (quote?.cost ?? 0),
           // The reason the shop loses only its own voucher is because the platform pays the platform vouchers.
           seller_amount: isShopVoucher
             ? ownSubtotal - ownDiscount
@@ -628,6 +651,7 @@ export const orderHandlers = [
       id: checkout.id,
       subtotal,
       discount_amount: discount,
+      shipping_cost: shippingCost,
       total: checkout.total,
       voucher_code: voucherCode,
       expires_at: expiresAt,
@@ -781,12 +805,26 @@ export const orderHandlers = [
         service?: string;
         tracking_number?: string;
       };
+      const chosen = order.shipping_courier;
+      const differs = (sent = '', wanted: string) =>
+        sent !== '' && sent.toLowerCase() !== wanted.toLowerCase();
+      if (!chosen && !body.courier)
+        return errorEnvelope('courier is required', 400);
+      if (
+        chosen &&
+        (differs(body.courier, chosen) ||
+          differs(body.service, order.shipping_service))
+      )
+        return errorEnvelope(
+          `the buyer chose ${chosen} ${order.shipping_service}`,
+          400,
+        );
       const now = new Date().toISOString();
       const shipment = {
         id: nextId('shipments'),
         order_id: order.id,
-        courier: String(body.courier ?? 'JNE'),
-        service: String(body.service ?? 'REG'),
+        courier: chosen || String(body.courier),
+        service: order.shipping_service || String(body.service ?? ''),
         tracking_number: String(body.tracking_number ?? `TRK-${order.id}`),
         status: 'shipped',
         shipped_at: now,
