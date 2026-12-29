@@ -78,7 +78,10 @@ const SellerBundleDealsRoute = () => {
   const deals = dealsQuery.data?.items ?? [];
   const products = productsQuery.data?.pages.flatMap((p) => p.items) ?? [];
   // The reason the other pages load by themselves is because the seller must be able to choose every product.
-  const { fetchNextPage, hasNextPage, isFetchingNextPage } = productsQuery;
+  const { fetchNextPage, isFetchingNextPage, isFetchNextPageError } =
+    productsQuery;
+  // The reason a failed page stops the loading is because the effect would ask again at once, without an end.
+  const hasNextPage = productsQuery.hasNextPage && !isFetchNextPageError;
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);

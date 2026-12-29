@@ -25,6 +25,7 @@ test('a seller makes a bundle deal and a buyer gets the discount', async ({
   await makeAddress(buyer.token);
   const category = await makeCategory(seller.token, sfx);
   const product = await makeProduct(seller.token, sfx, category.id);
+  const other = await makeProduct(seller.token, `${sfx}o`, category.id);
 
   const shop = await (await browser.newContext()).newPage();
   shop.on('dialog', (dialog) => void dialog.accept());
@@ -37,7 +38,8 @@ test('a seller makes a bundle deal and a buyer gets the discount', async ({
   await shop.getByLabel('Ends at').fill(localTime(24));
   await shop.getByRole('button', { name: 'Create' }).click();
   await expect(shop.getByText('Choose a product')).toBeVisible();
-  await shop.getByLabel(product.name).check();
+  await shop.getByLabel(product.name, { exact: true }).check();
+  await shop.getByLabel(other.name).check();
   await shop.getByRole('button', { name: 'Create' }).click();
   const deal = shop
     .getByRole('list', { name: 'Bundle deals' })
@@ -50,6 +52,14 @@ test('a seller makes a bundle deal and a buyer gets the discount', async ({
   await page.goto('/');
   await searchAndOpen(page, product.name);
   await expect(page.getByText('Buy 2 or more, get 10% off')).toBeVisible();
+  await page.getByLabel('Qty').fill('5');
+  await page
+    .getByRole('region', { name: /more from this deal/i })
+    .getByRole('link', { name: other.name })
+    .first()
+    .click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(other.name);
+  await expect(page.getByLabel('Qty')).toHaveValue('1');
   await page.getByRole('button', { name: /add to cart/i }).click();
   await page.getByRole('link', { name: /cart/i }).first().click();
   const saved = page.getByText(/^Bundle deal: -Rp\s20\.000/);

@@ -36,7 +36,7 @@ const SimilarProducts = ({ productId }: { productId: number }) => (
   />
 );
 
-const ProductDetailRoute = () => {
+const ProductDetail = () => {
   const navigate = useNavigate();
   const { productId: pid } = useParams();
   const location = useLocation();
@@ -385,6 +385,12 @@ const ProductDetailRoute = () => {
       </div>
     </main>
   );
+};
+
+const ProductDetailRoute = () => {
+  const { productId } = useParams();
+  // The reason the page has a key is because the quantity and the variant of one product must not stay when the buyer opens the next one.
+  return <ProductDetail key={productId} />;
 };
 
 export default ProductDetailRoute;
