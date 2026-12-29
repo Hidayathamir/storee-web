@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import {
   API,
+  E2E_MODE,
   api,
   enterApp,
   searchAndOpen,
@@ -130,22 +131,25 @@ test('a buyer sends a review with a photo, and the seller replies', async ({
   await expect(waiting).toContainText(productName);
   await waiting.getByRole('button', { name: 'Reply' }).click();
   await sellerPage.getByLabel(/your reply/i).fill('Thank you!');
-  await sellerPage.getByRole('button', { name: 'Send reply' }).click();
-  await expect(waiting).toHaveCount(0);
-
-  await page.reload();
-  await expect(review).toContainText('Reply from the seller');
-  await expect(review).toContainText('Thank you!');
-
   await enterApp(page, buyer.token);
   await page
     .getByRole('link', { name: /notifications/i })
     .first()
     .click();
-  await expect(
-    page.getByText(`The seller of ${productName} answered your review.`),
-  ).toBeVisible();
+  const news = page.getByText(
+    `The seller of ${productName} answered your review.`,
+  );
+  await expect(page.getByText(/unread$/)).toBeVisible();
+  await expect(news).toHaveCount(0);
+  await sellerPage.getByRole('button', { name: 'Send reply' }).click();
+  await expect(waiting).toHaveCount(0);
+
+  // The reason the mock waits longer is because it has no WebSocket, so the page asks every 30 seconds.
+  await expect(news).toBeVisible({
+    timeout: E2E_MODE === 'live' ? 5_000 : 45_000,
+  });
   await page.getByRole('link', { name: 'View reply' }).click();
+  await expect(review).toContainText('Reply from the seller');
   await expect(review).toContainText('Thank you!');
 
   // The reason a guest looks here is because the own review is always on top for the buyer.

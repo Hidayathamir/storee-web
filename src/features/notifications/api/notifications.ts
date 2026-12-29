@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 
 import { apiGet, apiPut } from '@/lib/api-client';
+import { every } from '@/lib/live-signal';
 import { ListNotificationsResponse, Notification } from '@/types/api';
 
 export const getNotifications = (
@@ -22,6 +23,7 @@ export function useNotificationsList({
 } = {}) {
   return useQuery({
     queryKey: ['notifications'],
+    refetchInterval: every(30_000),
     queryFn: () => getNotifications({ limit: 50 }),
     ...queryConfig,
   });
@@ -39,6 +41,7 @@ export function useUnreadCount({
 } = {}) {
   return useQuery({
     queryKey: ['notifications-unread'],
+    refetchInterval: every(30_000),
     queryFn: getUnreadCount,
     ...queryConfig,
   });

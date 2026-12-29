@@ -7,13 +7,8 @@ import {
 
 import { env } from '@/config/env';
 import { api, apiDelete, apiGet, apiPost, apiPut } from '@/lib/api-client';
+import { every } from '@/lib/live-signal';
 import { Chat, ChatThread, ConversationPage } from '@/types/api';
-
-import { pollEvery } from './chat-signal';
-
-// The reason polling slows down after an error is because every failed request shows an error message to the user.
-const every = (ms: number) => (query: { state: { status: string } }) =>
-  query.state.status === 'error' ? 60_000 : pollEvery(ms);
 
 export const getConversations = (beforeId: number) =>
   apiGet<ConversationPage>('/api/chats', { before_id: beforeId || undefined });
