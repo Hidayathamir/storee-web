@@ -43,7 +43,7 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - Storefront: product search/filter, category filter, flash-sale products.
 - Product detail: variant picker, wishlist toggle, reviews.
 - Cart, checkout (address + voucher), mock pay/confirm, orders (pay/cancel/complete), addresses CRUD, wishlist, notifications.
-- Chat with a seller from the product or order page; a seller can also write to a buyer from the order page. The page asks for new messages every few seconds (no WebSocket).
+- Chat with a seller from the product or order page (the product page attaches a product card to the first message); a seller can also write to a buyer from the order page. The page asks for new messages every few seconds (no WebSocket).
 
 ### Seller (`/app/seller/*`, login required)
 

@@ -18,11 +18,30 @@ const toPeer = (id: number) => {
   };
 };
 
+const cardOf = (chat: StoredChat) => {
+  const product = db.products.get(chat.product_id ?? 0);
+  const isTheirs =
+    product?.seller_id === chat.sender_id ||
+    product?.seller_id === chat.recipient_id;
+  const prices = [...db.variants.values()]
+    .filter((v) => v.product_id === product?.id)
+    .map((v) => v.price);
+  if (!product || product.status !== 'active' || !isTheirs) return null;
+  return {
+    id: product.id,
+    name: product.name,
+    image_url: product.images?.[0] ?? '',
+    price: prices.length ? Math.min(...prices) : null,
+  };
+};
+
 const toChat = (chat: StoredChat) => ({
   id: chat.id,
   sender_id: chat.sender_id,
   recipient_id: chat.recipient_id,
   content: chat.content,
+  product_id: chat.product_id,
+  product: cardOf(chat),
   read_at: chat.read_at,
   created_at: chat.created_at,
 });
@@ -89,6 +108,7 @@ export const chatHandlers = [
       recipient_id: number;
       content?: string;
       client_message_id?: string;
+      product_id?: number;
     };
     const content = (body.content ?? '').trim();
     if (!content || content.length > 2000 || !body.client_message_id)
@@ -102,6 +122,19 @@ export const chatHandlers = [
         'you can write only to a shop or to your customers',
         403,
       );
+    const chat: StoredChat = {
+      id: 0,
+      sender_id: user.id,
+      recipient_id: body.recipient_id,
+      content,
+      client_message_id: body.client_message_id,
+      product_id: body.product_id ?? null,
+      product: null,
+      read_at: null,
+      created_at: new Date().toISOString(),
+    };
+    if (chat.product_id && !cardOf(chat))
+      return errorEnvelope('product not found', 404);
     const stored = newestFirst().find(
       (c) =>
         c.sender_id === user.id &&
@@ -109,18 +142,11 @@ export const chatHandlers = [
     );
     if (stored)
       return stored.content === content &&
-        stored.recipient_id === body.recipient_id
+        stored.recipient_id === body.recipient_id &&
+        stored.product_id === chat.product_id
         ? envelope(toChat(stored))
         : errorEnvelope('client_message_id was used for another message', 409);
-    const chat: StoredChat = {
-      id: nextId('chats'),
-      sender_id: user.id,
-      recipient_id: body.recipient_id,
-      content,
-      client_message_id: body.client_message_id,
-      read_at: null,
-      created_at: new Date().toISOString(),
-    };
+    chat.id = nextId('chats');
     db.chats.set(chat.id, chat);
     return envelope(toChat(chat));
   }),

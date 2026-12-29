@@ -65,7 +65,7 @@ api.interceptors.response.use(
     // The reason auth endpoints skip the hard redirect is because a failed login has no valid token to clear, and redirecting would loop back to the login page the user is already on.
     if (status === 401 && hasSession() && !isAuthEndpoint) {
       clearSession();
-      const redirectTo = window.location.pathname;
+      const redirectTo = window.location.pathname + window.location.search;
       if (!redirectTo.startsWith('/auth/login')) {
         window.location.href = paths.auth.login.getHref(redirectTo);
       }

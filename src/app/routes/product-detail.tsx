@@ -277,7 +277,7 @@ const ProductDetailRoute = () => {
             )}
             {product.seller && !isOwn && (
               <Link
-                to={paths.app.chat.getHref(product.seller.id)}
+                to={paths.app.chat.getHref(product.seller.id, product.id)}
                 className="inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
               >
                 Chat with seller

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
@@ -9,11 +9,15 @@ import { paths } from '@/config/paths';
 import { useMarkChatRead, useThread } from '@/features/chat/api/chats';
 import { MessageForm } from '@/features/chat/components/message-form';
 import { peerName } from '@/features/chat/components/peer-avatar';
+import { ProductCard } from '@/features/chat/components/product-card';
+import { useProduct } from '@/features/products/api/get-products';
 import { cn } from '@/utils/cn';
 
 const Thread = ({ peerId }: { peerId: number }) => {
   const query = useThread(peerId);
   const { mutate: markRead } = useMarkChatRead();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const asked = useProduct({ id: Number(searchParams.get('product')) }).data;
   const listRef = useRef<HTMLDivElement>(null);
   const peer = query.data?.pages[0]?.peer;
   const newestFirst = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -48,6 +52,16 @@ const Thread = ({ peerId }: { peerId: number }) => {
       fromBottom.current =
         list.scrollHeight - list.clientHeight - list.scrollTop;
   };
+
+  const product =
+    asked?.seller_id === peerId
+      ? {
+          id: asked.id,
+          name: asked.name,
+          image_url: asked.images?.[0] ?? '',
+          price: asked.price,
+        }
+      : undefined;
 
   const title = peer ? peerName(peer) : 'Chat';
   return (
@@ -98,12 +112,18 @@ const Thread = ({ peerId }: { peerId: number }) => {
                 <div
                   key={chat.id}
                   className={cn(
-                    'w-fit max-w-[80%] rounded-lg px-3 py-2 text-sm',
+                    'w-fit max-w-[80%] space-y-1 rounded-lg px-3 py-2 text-sm',
                     mine
                       ? 'ml-auto bg-primary text-primary-foreground'
                       : 'bg-muted text-foreground',
                   )}
                 >
+                  {chat.product && <ProductCard product={chat.product} />}
+                  {chat.product_id && !chat.product && (
+                    <p className="italic opacity-70">
+                      This product is not for sale any more.
+                    </p>
+                  )}
                   <p className="whitespace-pre-wrap break-words">
                     <span className="sr-only">{mine ? 'You' : title}: </span>
                     {chat.content}
@@ -116,7 +136,11 @@ const Thread = ({ peerId }: { peerId: number }) => {
               );
             })}
           </div>
-          <MessageForm peerId={peerId} />
+          <MessageForm
+            peerId={peerId}
+            product={product}
+            onProductDone={() => setSearchParams({}, { replace: true })}
+          />
         </div>
       )}
     </ContentLayout>

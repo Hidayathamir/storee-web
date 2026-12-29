@@ -96,3 +96,31 @@ test('older and new messages do not move the text you read', async ({
   await page.keyboard.press('Enter');
   await expect(log.getByText('my answer')).toBeInViewport();
 });
+
+test('a guest logs in and then asks about the product', async ({ page }) => {
+  const sfx = makeSuffix();
+  const seller = await makeUser(`s${sfx}`);
+  const buyer = await makeUser(`b${sfx}`);
+  const category = await makeCategory(seller.token, sfx);
+  const product = await makeProduct(seller.token, sfx, category.id);
+
+  await page.goto('/');
+  await searchAndOpen(page, product.name);
+  await page.getByRole('link', { name: 'Chat with seller' }).click();
+  await page.getByLabel('Username').fill(buyer.username);
+  await page.getByLabel('Password').fill(buyer.password);
+  await page.getByRole('button', { name: /log in/i }).click();
+
+  await expect(
+    page.getByRole('button', { name: 'Remove product' }),
+  ).toBeVisible();
+  await page.getByLabel('Message', { exact: true }).fill('Which size?');
+  await page.keyboard.press('Enter');
+  const card = page.getByRole('log').getByRole('link', { name: product.name });
+  await expect(card).toContainText('100.000');
+  await expect(
+    page.getByRole('button', { name: 'Remove product' }),
+  ).toBeHidden();
+  await card.click();
+  await expect(page.getByRole('heading', { name: product.name })).toBeVisible();
+});

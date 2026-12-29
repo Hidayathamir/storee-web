@@ -12,16 +12,30 @@ import { markSession } from '@/lib/session';
 import { db } from '@/testing/mocks/db';
 import { apiUrl, errorEnvelope } from '@/testing/mocks/handlers/shared';
 import { server } from '@/testing/mocks/server';
-import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
+import {
+  renderApp,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '@/testing/test-utils';
 
 const thread = { path: '/app/chats/:userId', url: '/app/chats/2' };
-const say = (id: number, from: number, to: number, content: string) =>
+const say = (
+  id: number,
+  from: number,
+  to: number,
+  content: string,
+  product_id: number | null = null,
+) =>
   db.chats.set(id, {
     id,
     sender_id: from,
     recipient_id: to,
     content,
     client_message_id: String(id),
+    product_id,
+    product: null,
     read_at: null,
     created_at: '2026-01-01T00:00:00Z',
   });
@@ -132,7 +146,7 @@ test('the product page links to the chat with its seller', async () => {
   await renderApp(<ProductDetailRoute />, page);
   expect(
     await screen.findByRole('link', { name: /chat with seller/i }),
-  ).toHaveAttribute('href', '/app/chats/2');
+  ).toHaveAttribute('href', '/app/chats/2?product=1');
 });
 
 test('your own product has no chat link', async () => {
@@ -206,4 +220,59 @@ test('the same error shows only once', () => {
   expect(
     useNotifications.getState().notifications.map((n) => n.message),
   ).toEqual(['offline', 'other']);
+});
+
+test('the first message carries the product, and the next one does not', async () => {
+  await renderApp(<ChatThreadRoute />, {
+    ...thread,
+    url: '/app/chats/2?product=1',
+  });
+  await screen.findByRole('button', { name: /remove product/i });
+  const box = screen.getByLabelText('Message');
+  await userEvent.type(box, 'Is it loud?{Enter}');
+  const log = screen.getByRole('log');
+  const card = await within(log).findByRole('link', { name: /keyboard/i });
+  expect(card).toHaveAttribute('href', '/products/1');
+  expect(card).toHaveTextContent(/749\.000/);
+  expect(
+    screen.queryByRole('button', { name: /remove product/i }),
+  ).not.toBeInTheDocument();
+  await userEvent.type(box, 'Hello?{Enter}');
+  await waitFor(() => expect(db.chats.size).toBe(2));
+  expect([...db.chats.values()].map((c) => c.product_id)).toEqual([1, null]);
+});
+
+test('the buyer can remove the product', async () => {
+  await renderApp(<ChatThreadRoute />, {
+    ...thread,
+    url: '/app/chats/2?product=1',
+  });
+  await userEvent.click(
+    await screen.findByRole('button', { name: /remove product/i }),
+  );
+  await userEvent.type(screen.getByLabelText('Message'), 'Hello{Enter}');
+  await waitFor(() => expect(db.chats.size).toBe(1));
+  expect([...db.chats.values()][0].product_id).toBeNull();
+});
+
+test('a product of another shop is not attached', async () => {
+  db.products.set(1, { ...db.products.get(1)!, seller_id: 3 });
+  db.products.set(5, { ...db.products.get(1)!, id: 5, seller_id: 2 });
+  await renderApp(<ChatThreadRoute />, {
+    ...thread,
+    url: '/app/chats/2?product=1',
+  });
+  await userEvent.type(await screen.findByLabelText('Message'), 'Hi{Enter}');
+  await waitFor(() => expect(db.chats.size).toBe(1));
+  expect([...db.chats.values()][0].product_id).toBeNull();
+});
+
+test('a product that is not for sale any more has no card', async () => {
+  say(1, 1, 2, 'Is it loud?', 1);
+  db.products.set(1, { ...db.products.get(1)!, status: 'draft' });
+  await renderApp(<ChatThreadRoute />, thread);
+  expect(await screen.findByText(/not for sale any more/i)).toBeInTheDocument();
+  expect(
+    screen.queryByRole('link', { name: /keyboard/i }),
+  ).not.toBeInTheDocument();
 });
