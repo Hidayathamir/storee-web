@@ -397,17 +397,19 @@ test('the list says that the last message is a photo', async () => {
 test('a blocked user gets no message form until you unblock', async () => {
   const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
   await renderApp(<ChatThreadRoute />, thread);
+  await userEvent.type(await screen.findByLabelText('Message'), 'My draft');
   await userEvent.click(await screen.findByRole('button', { name: 'Block' }));
   expect(db.chatBlocks.size).toBe(0);
 
   confirm.mockReturnValueOnce(true);
   await userEvent.click(screen.getByRole('button', { name: 'Block' }));
   expect(await screen.findByText(/you blocked toko dua/i)).toBeInTheDocument();
-  expect(screen.queryByLabelText('Message')).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Message')).not.toBeVisible();
   expect([...db.chatBlocks.keys()]).toEqual(['1:2']);
 
   await userEvent.click(screen.getByRole('button', { name: 'Unblock' }));
-  expect(await screen.findByLabelText('Message')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByLabelText('Message')).toBeVisible());
+  expect(screen.getByLabelText('Message')).toHaveValue('My draft');
   expect(db.chatBlocks.size).toBe(0);
   expect(confirm).toHaveBeenCalledTimes(2);
   confirm.mockRestore();
@@ -425,9 +427,18 @@ test('a user reports a chat once', async () => {
 
   await userEvent.selectOptions(screen.getByLabelText('Reason'), 'fraud');
   await userEvent.type(screen.getByLabelText(/what happened/i), 'Not a shop');
-  await send();
+  let requests = 0;
+  // The reason the answer is slow is because the second click must come before it.
+  server.use(
+    http.post(apiUrl('/api/chats/:userId/reports'), async () => {
+      requests += 1;
+      await delay(200);
+    }),
+  );
+  await userEvent.dblClick(screen.getByRole('button', { name: 'Send report' }));
   expect(await screen.findByText('Report sent')).toBeInTheDocument();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(requests).toBe(1);
   expect([...db.chatReports.values()]).toMatchObject([
     { reporter_id: 1, reported_id: 2, reason: 'fraud', note: 'Not a shop' },
   ]);
@@ -492,7 +503,7 @@ describe('admin', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Mark as resolved' }),
     );
-    expect(await screen.findByText(/resolved on/i)).toBeInTheDocument();
+    expect(await screen.findByText(/resolved on/i)).toHaveFocus();
     expect(db.chatReports.get(5)!.resolved_at).not.toBeNull();
   });
 });

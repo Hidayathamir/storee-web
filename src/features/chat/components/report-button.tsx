@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,8 @@ type ReportButtonProps = { peerId: number; name: string };
 export const ReportButton = ({ peerId, name }: ReportButtonProps) => {
   const report = useReportChat();
   const [open, setOpen] = useState(false);
+  // The reason this is a ref is because a fast second click comes before the next render, and its error would hide the success.
+  const isSending = useRef(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -42,10 +44,15 @@ export const ReportButton = ({ peerId, name }: ReportButtonProps) => {
         </DialogHeader>
         <Form
           schema={schema}
-          onSubmit={(values) =>
+          onSubmit={(values) => {
+            if (isSending.current) return;
+            isSending.current = true;
             report.mutate(
               { peerId, ...values },
               {
+                onSettled: () => {
+                  isSending.current = false;
+                },
                 onSuccess: () => {
                   setOpen(false);
                   useNotifications.getState().addNotification({
@@ -55,8 +62,8 @@ export const ReportButton = ({ peerId, name }: ReportButtonProps) => {
                   });
                 },
               },
-            )
-          }
+            );
+          }}
         >
           {({ register, formState }) => (
             <>

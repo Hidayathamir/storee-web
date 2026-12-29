@@ -150,18 +150,20 @@ const Thread = ({ peerId }: { peerId: number }) => {
               );
             })}
           </div>
-          {isBlocked ? (
+          {isBlocked && (
             <p className="border-t p-4 text-center text-sm text-muted-foreground">
               You blocked {title}. Unblock to send messages.
             </p>
-          ) : (
+          )}
+          {/* The reason the form is only hidden is because a block must not delete the text that the user typed. */}
+          <div hidden={isBlocked}>
             <MessageForm
               peerId={peerId}
               product={product}
               isProductLoading={askedQuery.isLoading}
               onProductDone={() => setSearchParams({}, { replace: true })}
             />
-          )}
+          </div>
         </div>
       )}
     </ContentLayout>

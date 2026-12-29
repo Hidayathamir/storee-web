@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
@@ -18,8 +19,14 @@ const AdminChatReportRoute = () => {
   const id = Number(useParams().reportId);
   const query = useChatReport(id);
   const resolve = useResolveChatReport();
+  const done = useRef<HTMLParagraphElement>(null);
   const report = query.data?.report;
   const chats = query.data?.chats ?? [];
+
+  // The reason the focus moves is because the button that had it is gone.
+  useEffect(() => {
+    if (resolve.isSuccess && report?.resolved_at) done.current?.focus();
+  }, [resolve.isSuccess, report?.resolved_at]);
 
   return (
     <ContentLayout title="Chat report">
@@ -51,7 +58,7 @@ const AdminChatReportRoute = () => {
               <p className="whitespace-pre-wrap break-words">{report.note}</p>
             )}
             {report.resolved_at ? (
-              <p className="font-medium">
+              <p ref={done} tabIndex={-1} className="font-medium">
                 Resolved on {new Date(report.resolved_at).toLocaleString()}
               </p>
             ) : (
