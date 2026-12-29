@@ -1,5 +1,5 @@
 import { ReactNode, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { orderStatusLabel } from '@/app/routes/app/store/orders';
 import { ContentLayout } from '@/components/layouts/content-layout';
@@ -185,12 +185,15 @@ const Balance = () => {
 
 const SellerOrdersRoute = () => {
   const sellerId = useUser().data?.id;
+  const status = useSearchParams()[0].get('status') ?? undefined;
   return (
     <OrderList
+      key={status}
       title="Seller orders"
       empty="No orders contain your products yet"
       params={{ seller_id: sellerId }}
       enabled={!!sellerId}
+      initialStatus={status}
     >
       <Balance />
     </OrderList>

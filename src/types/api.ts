@@ -249,6 +249,26 @@ export type OrderReturn = {
   created_at: string;
 };
 
+export type SellerSales = { orders: number; units: number; sales: number };
+export type SellerDashboard = {
+  days: number;
+  to_do: {
+    to_ship: number;
+    returns: number;
+    unanswered_reviews: number;
+    sold_out: number;
+  };
+  current: SellerSales;
+  previous: SellerSales;
+  daily: (SellerSales & { date: string })[];
+  best_products: {
+    product_id: number;
+    product_name: string;
+    image_url: string;
+    units: number;
+    sales: number;
+  }[];
+};
 export type SellerBalance = { held: number; released: number };
 
 export type Order = {

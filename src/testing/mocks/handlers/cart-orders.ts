@@ -1,6 +1,13 @@
 import { http } from 'msw';
 
-import { Address, Cart, CartItem, Order, ShippingChoice } from '@/types/api';
+import {
+  Address,
+  Cart,
+  CartItem,
+  Order,
+  SellerDashboard,
+  ShippingChoice,
+} from '@/types/api';
 
 import {
   db,
@@ -439,6 +446,79 @@ export const orderHandlers = [
       held: sum(['paid', 'shipped', 'return_requested', 'return_disputed']),
       released: sum(['completed']),
     });
+  }),
+  http.get(apiUrl('/api/orders/_dashboard'), ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const length = Number(new URL(request.url).searchParams.get('days') ?? 7);
+    if (![7, 30, 90].includes(length))
+      return errorEnvelope('invalid days', 400);
+    const dayOf = (time: number) =>
+      new Date(time + 7 * 3_600_000).toISOString().slice(0, 10);
+    const dates = Array.from({ length: length * 2 }, (_, i) =>
+      dayOf(Date.now() - (length * 2 - 1 - i) * 86_400_000),
+    );
+    const mine = [...db.orders.values()].filter((o) => o.seller_id === user.id);
+    const sold = mine.flatMap((order) => {
+      const paidAt = [...db.payments.values()].find(
+        (p) => p.checkout_id === order.checkout?.id,
+      )?.paid_at;
+      return paidAt && !['cancelled', 'refunded'].includes(order.status)
+        ? [{ order, date: dayOf(Date.parse(paidAt)) }]
+        : [];
+    });
+    const add = (days: string[]) => {
+      const orders = sold
+        .filter(({ date }) => days.includes(date))
+        .map(({ order }) => order);
+      const items = orders.flatMap((order) => order.items);
+      return {
+        orders: orders.length,
+        units: items.reduce((sum, item) => sum + item.quantity, 0),
+        sales: orders.reduce((sum, order) => sum + order.seller_amount, 0),
+      };
+    };
+    const current = dates.slice(length);
+    const best = new Map<number, SellerDashboard['best_products'][number]>();
+    for (const { order, date } of sold)
+      if (current.includes(date))
+        for (const item of order.items) {
+          const old = best.get(item.product_id);
+          best.set(item.product_id, {
+            product_id: item.product_id,
+            product_name: item.product_name,
+            image_url: item.image_url,
+            units: (old?.units ?? 0) + item.quantity,
+            sales: (old?.sales ?? 0) + item.subtotal,
+          });
+        }
+    const products = [...db.products.values()].filter(
+      (p) => p.seller_id === user.id,
+    );
+    const dashboard: SellerDashboard = {
+      days: length,
+      to_do: {
+        to_ship: mine.filter((o) => o.status === 'paid').length,
+        returns: mine.filter((o) => o.status === 'return_requested').length,
+        unanswered_reviews: [...db.reviews.values()].filter(
+          (r) => !r.seller_reply && products.some((p) => p.id === r.product_id),
+        ).length,
+        sold_out: products.filter(
+          (p) =>
+            p.status === 'active' &&
+            ![...db.variants.values()].some(
+              (v) => v.product_id === p.id && v.stock > 0,
+            ),
+        ).length,
+      },
+      current: add(current),
+      previous: add(dates.slice(0, length)),
+      daily: current.map((date) => ({ date, ...add([date]) })),
+      best_products: [...best.values()]
+        .sort((a, b) => b.units - a.units || b.sales - a.sales)
+        .slice(0, 5),
+    };
+    return envelope(dashboard);
   }),
   http.post(apiUrl('/api/orders/:id/return'), async ({ request, params }) => {
     const user = findUserByRequest(request);

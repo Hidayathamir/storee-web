@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -16,6 +17,7 @@ import {
   OrderReturn,
   Payment,
   SellerBalance,
+  SellerDashboard,
   Shipment,
   ShippingChoice,
 } from '@/types/api';
@@ -223,5 +225,14 @@ export function useSellerBalance() {
   return useQuery({
     queryKey: ['orders', 'balance'],
     queryFn: () => apiGet<SellerBalance>('/api/orders/_balance'),
+  });
+}
+
+export function useSellerDashboard(days: number) {
+  return useQuery({
+    queryKey: ['orders', 'dashboard', days],
+    queryFn: () => apiGet<SellerDashboard>('/api/orders/_dashboard', { days }),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
   });
 }
