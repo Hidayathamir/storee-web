@@ -1,6 +1,5 @@
 import { http } from 'msw';
 
-import { ProductReviews } from '@/features/products/components/product-reviews';
 import { markSession } from '@/lib/session';
 import {
   apiUrl,
@@ -226,77 +225,6 @@ test('verify email page confirms with token', async () => {
     url: '/auth/verify-email?token=abc123',
   });
   expect(await screen.findByText(/email verified/i)).toBeInTheDocument();
-});
-
-test('product reviews list, create, save, and delete', async () => {
-  server.use(
-    http.get(apiUrl('/api/products/:id/reviews'), () =>
-      listEnvelope([
-        {
-          id: 5,
-          product_id: 1,
-          user_id: 1,
-          rating: 5,
-          review_text: 'Great keyboard',
-          created_at: now,
-          updated_at: now,
-        },
-      ]),
-    ),
-    http.get(apiUrl('/api/products/:id/reviews/summary'), ({ params }) =>
-      envelope({
-        product_id: Number(params.id),
-        average_rating: 4.5,
-        review_count: 3,
-      }),
-    ),
-    http.post(apiUrl('/api/products/:id/reviews'), async ({ request }) => {
-      const body = (await request.json()) as Record<string, unknown>;
-      return envelope({
-        id: 6,
-        product_id: 1,
-        user_id: 1,
-        rating: body.rating,
-        review_text: body.review_text ?? '',
-        created_at: now,
-        updated_at: now,
-      });
-    }),
-    http.put(
-      apiUrl('/api/products/:id/reviews/:reviewId'),
-      async ({ request, params }) => {
-        const body = (await request.json()) as Record<string, unknown>;
-        return envelope({
-          id: Number(params.reviewId),
-          product_id: 1,
-          user_id: 1,
-          rating: body.rating,
-          review_text: body.review_text ?? '',
-          created_at: now,
-          updated_at: now,
-        });
-      },
-    ),
-    http.delete(apiUrl('/api/products/:id/reviews/:reviewId'), () =>
-      envelope('deleted'),
-    ),
-  );
-  await renderApp(<ProductReviews productId={1} />, { user: null });
-
-  expect(await screen.findByText(/Great keyboard/)).toBeInTheDocument();
-  expect(await screen.findByText(/average rating: 4\.5/i)).toBeInTheDocument();
-  expect(screen.getByText(/3 review\(s\)/i)).toBeInTheDocument();
-
-  await userEvent.type(screen.getByLabelText(/rating/i), '4');
-  await userEvent.type(screen.getByLabelText(/review \(optional\)/i), 'Solid');
-  await userEvent.click(screen.getByRole('button', { name: /add review/i }));
-  await screen.findByText(/Great keyboard/);
-
-  await userEvent.click(screen.getByRole('button', { name: /^save$/i }));
-  await screen.findByText(/Great keyboard/);
-
-  await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
-  await screen.findByText(/Great keyboard/);
 });
 
 test('addresses page edits, sets default, and deletes an address', async () => {

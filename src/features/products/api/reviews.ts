@@ -1,146 +1,136 @@
 import {
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
-  UseMutationOptions,
-  UseQueryOptions,
 } from '@tanstack/react-query';
 
-import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api-client';
-import { ListResponse, ProductReview, ProductReviewSummary } from '@/types/api';
+import { api, apiDelete, apiGet, apiPost, apiPut } from '@/lib/api-client';
+import {
+  ListResponse,
+  MyReview,
+  ProductReview,
+  ProductReviewSummary,
+} from '@/types/api';
 
-export const getReviewSummary = (productId: number | string) =>
+export const MAX_REVIEW_PHOTOS = 5;
+
+const reviewPath = (productId: number, reviewId: number) =>
+  `/api/products/${productId}/reviews/${reviewId}`;
+
+export const getReviewSummary = (productId: number) =>
   apiGet<ProductReviewSummary>(`/api/products/${productId}/reviews/summary`);
-
-export function useReviewSummary({
-  productId,
-  queryConfig,
-}: {
-  productId: number | string;
-  queryConfig?: Omit<
-    UseQueryOptions<ProductReviewSummary>,
-    'queryKey' | 'queryFn'
-  >;
-}) {
+export function useReviewSummary(productId: number) {
   return useQuery({
     queryKey: ['review-summary', productId],
     queryFn: () => getReviewSummary(productId),
-    enabled: !!productId,
-    ...queryConfig,
   });
 }
 
-export const getReviews = (
-  productId: number | string,
-  params: { cursor?: string; limit?: number } = {},
-): Promise<ListResponse<ProductReview>> =>
-  apiGet(`/api/products/${productId}/reviews`, params);
+type ReviewPage = ListResponse<ProductReview>;
+const nextCursor = (last: ReviewPage) =>
+  last.has_more ? last.next_cursor : undefined;
 
-export function useReviews({
-  productId,
-  queryConfig,
-}: {
-  productId: number | string;
-  queryConfig?: Omit<
-    UseQueryOptions<ListResponse<ProductReview>>,
-    'queryKey' | 'queryFn'
-  >;
-}) {
-  return useQuery({
+export const getReviews = (productId: number, cursor: string) =>
+  apiGet<ReviewPage>(`/api/products/${productId}/reviews`, {
+    cursor: cursor || undefined,
+  });
+export function useReviews(productId: number) {
+  return useInfiniteQuery({
     queryKey: ['reviews', productId],
-    queryFn: () => getReviews(productId, { limit: 20 }),
-    enabled: !!productId,
-    ...queryConfig,
+    queryFn: ({ pageParam }) => getReviews(productId, pageParam),
+    initialPageParam: '',
+    getNextPageParam: nextCursor,
   });
 }
 
-type CreateReviewInput = {
+export const getShopReviews = (unanswered: boolean, cursor: string) =>
+  apiGet<ReviewPage>('/api/products/_reviews', {
+    unanswered: unanswered || undefined,
+    cursor: cursor || undefined,
+  });
+export function useShopReviews(unanswered: boolean) {
+  return useInfiniteQuery({
+    queryKey: ['reviews', 'my-shop', unanswered],
+    queryFn: ({ pageParam }) => getShopReviews(unanswered, pageParam),
+    initialPageParam: '',
+    getNextPageParam: nextCursor,
+    staleTime: 0,
+  });
+}
+
+export const getMyReview = (productId: number) =>
+  apiGet<MyReview>(`/api/products/${productId}/reviews/_mine`);
+export function useMyReview(productId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ['reviews', productId, 'mine'],
+    queryFn: () => getMyReview(productId),
+    enabled,
+    staleTime: 0,
+  });
+}
+
+export type NewPhoto = { id: string; blob: Blob; url: string };
+export type SaveReviewInput = {
   productId: number;
+  reviewId?: number;
   rating: number;
-  review_text?: string;
+  review_text: string;
+  removedPhotoIds: number[];
+  newPhotos: NewPhoto[];
+  onSaved: (reviewId: number) => void;
+  onPhotoRemoved: (photoId: number) => void;
+  onPhotoSent: (photo: NewPhoto) => void;
 };
-export const createReview = ({ productId, ...body }: CreateReviewInput) =>
-  apiPost<ProductReview>(`/api/products/${productId}/reviews`, body);
-export function useCreateReview({
-  mutationConfig,
-}: {
-  mutationConfig?: Omit<
-    UseMutationOptions<ProductReview, Error, CreateReviewInput>,
-    'mutationFn'
-  >;
-} = {}) {
+// The reason each step is reported is because a later step can fail, and then the next try must do only the steps that are left.
+export const saveReview = async (input: SaveReviewInput) => {
+  const { productId, reviewId, rating, review_text } = input;
+  const body = { rating, review_text };
+  const { id } = reviewId
+    ? await apiPut<ProductReview>(reviewPath(productId, reviewId), body)
+    : await apiPost<ProductReview>(`/api/products/${productId}/reviews`, body);
+  input.onSaved(id);
+  const photos = `${reviewPath(productId, id)}/photos`;
+  for (const photoId of input.removedPhotoIds) {
+    await apiDelete<ProductReview>(`${photos}/${photoId}`);
+    input.onPhotoRemoved(photoId);
+  }
+  for (const photo of input.newPhotos) {
+    const form = new FormData();
+    form.append('file', photo.blob, 'photo.jpg');
+    await api.post<unknown, ProductReview>(photos, form, { timeout: 60_000 });
+    input.onPhotoSent(photo);
+  }
+};
+
+const useRefresh = () => {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: createReview,
-    ...mutationConfig,
-    onSuccess: (data, vars, ctx, mutation) => {
-      queryClient.invalidateQueries({ queryKey: ['reviews', vars.productId] });
-      queryClient.invalidateQueries({
-        queryKey: ['review-summary', vars.productId],
-      });
-      queryClient.invalidateQueries({ queryKey: ['product', vars.productId] });
-      mutationConfig?.onSuccess?.(data, vars, ctx, mutation);
-    },
-  });
+  return () =>
+    Promise.all(
+      ['reviews', 'review-summary', 'product', 'shop'].map((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] }),
+      ),
+    );
+};
+
+export function useSaveReview() {
+  // The reason the lists are loaded again also after an error is because the review can be saved while one of its photos failed.
+  return useMutation({ mutationFn: saveReview, onSettled: useRefresh() });
 }
 
-type UpdateReviewInput = {
-  productId: number;
-  reviewId: number;
-  rating: number;
-  review_text?: string;
-};
-export const updateReview = ({
+type ReviewRef = { productId: number; reviewId: number };
+export const deleteReview = ({ productId, reviewId }: ReviewRef) =>
+  apiDelete<unknown>(reviewPath(productId, reviewId));
+export function useDeleteReview() {
+  return useMutation({ mutationFn: deleteReview, onSuccess: useRefresh() });
+}
+
+export const replyToReview = ({
   productId,
   reviewId,
-  ...body
-}: UpdateReviewInput) =>
-  apiPut<ProductReview>(`/api/products/${productId}/reviews/${reviewId}`, body);
-export function useUpdateReview({
-  mutationConfig,
-}: {
-  mutationConfig?: Omit<
-    UseMutationOptions<ProductReview, Error, UpdateReviewInput>,
-    'mutationFn'
-  >;
-} = {}) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: updateReview,
-    ...mutationConfig,
-    onSuccess: (data, vars, ctx, mutation) => {
-      queryClient.invalidateQueries({ queryKey: ['reviews', vars.productId] });
-      queryClient.invalidateQueries({
-        queryKey: ['review-summary', vars.productId],
-      });
-      queryClient.invalidateQueries({ queryKey: ['product', vars.productId] });
-      mutationConfig?.onSuccess?.(data, vars, ctx, mutation);
-    },
-  });
-}
-
-type DeleteReviewInput = { productId: number; reviewId: number };
-export const deleteReview = ({ productId, reviewId }: DeleteReviewInput) =>
-  apiDelete<unknown>(`/api/products/${productId}/reviews/${reviewId}`);
-export function useDeleteReview({
-  mutationConfig,
-}: {
-  mutationConfig?: Omit<
-    UseMutationOptions<unknown, Error, DeleteReviewInput>,
-    'mutationFn'
-  >;
-} = {}) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: deleteReview,
-    ...mutationConfig,
-    onSuccess: (data, vars, ctx, mutation) => {
-      queryClient.invalidateQueries({ queryKey: ['reviews', vars.productId] });
-      queryClient.invalidateQueries({
-        queryKey: ['review-summary', vars.productId],
-      });
-      queryClient.invalidateQueries({ queryKey: ['product', vars.productId] });
-      mutationConfig?.onSuccess?.(data, vars, ctx, mutation);
-    },
-  });
+  text,
+}: ReviewRef & { text: string }) =>
+  apiPut<ProductReview>(`${reviewPath(productId, reviewId)}/reply`, { text });
+export function useReplyToReview() {
+  return useMutation({ mutationFn: replyToReview, onSuccess: useRefresh() });
 }

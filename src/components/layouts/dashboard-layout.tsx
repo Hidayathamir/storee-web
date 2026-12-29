@@ -12,6 +12,7 @@ import {
   PanelLeft,
   ShoppingCart,
   User2,
+  Star,
   Store,
   Tags,
   Zap,
@@ -167,6 +168,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           name: 'Seller products',
           to: paths.app.sellerProducts.getHref(),
           icon: Store,
+        },
+        {
+          name: 'Reviews',
+          to: paths.app.sellerReviews.getHref(),
+          icon: Star,
         },
         {
           name: 'Flash sales',

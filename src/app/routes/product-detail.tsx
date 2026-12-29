@@ -323,7 +323,7 @@ const ProductDetailRoute = () => {
         </div>
       </div>
 
-      <ProductReviews productId={product.id} />
+      <ProductReviews productId={product.id} sellerId={product.seller_id} />
     </main>
   );
 };

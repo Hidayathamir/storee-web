@@ -39,6 +39,9 @@ export type StoredChatReport = Omit<
   reported_id: number;
   last_chat_id: number;
 };
+type ReviewExtras = 'photos' | 'seller_reply' | 'seller_replied_at';
+export type StoredReview = Omit<ProductReview, 'author' | ReviewExtras> &
+  Partial<Pick<ProductReview, ReviewExtras>>;
 export type StoredOrder = Order & { user_id: number };
 
 // The reason these maps use numeric ids is because the real API returns numeric ids, so fixtures and created entities stay type-compatible.
@@ -54,7 +57,7 @@ export const db = {
   shipments: new Map<number, Shipment>(),
   vouchers: new Map<number, Voucher>(),
   flashSales: new Map<number, FlashSale>(),
-  reviews: new Map<number, ProductReview>(),
+  reviews: new Map<number, StoredReview>(),
   wishlist: new Map<number, WishlistItem>(),
   notifications: new Map<number, Notification>(),
   // The reason the key is "follower-shop" is because a user follows a shop only once.
