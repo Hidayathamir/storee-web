@@ -28,7 +28,7 @@ const createEnv = () => {
     throw new Error(
       `Invalid env provided.
 The following variables are missing or invalid:
-${Object.entries(parsedEnv.error.flatten().fieldErrors)
+${Object.entries(z.flattenError(parsedEnv.error).fieldErrors)
   .map(([k, v]) => `- ${k}: ${v}`)
   .join('\n')}
 `,

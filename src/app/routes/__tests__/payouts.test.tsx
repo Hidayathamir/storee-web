@@ -70,9 +70,7 @@ test('a second try after a lost answer does not pay out twice', async () => {
   await renderApp(<SellerPayoutsRoute />);
   await fill(valid);
   await waitFor(() => expect(ids).toHaveLength(1));
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Pay out' })).toBeEnabled(),
-  );
+  expect(await screen.findByText('the answer is lost')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Pay out' }));
   await waitFor(() => expect(db.payouts.size).toBe(1));
   expect([...db.payouts.values()][0].request_id).toBe(ids[0]);

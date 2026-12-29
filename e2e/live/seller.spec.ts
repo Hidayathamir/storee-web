@@ -198,9 +198,7 @@ test('negative variant price rejected', async ({ page }) => {
   await card.getByLabel(/^variant price$/i).fill('-5');
   await card.getByLabel(/^variant stock$/i).fill('1');
   await card.getByRole('button', { name: /save variant/i }).click();
-  await expect(
-    card.getByText(/must be greater|at least|positive|required/i).first(),
-  ).toBeVisible({
+  await expect(card.getByText(/or more|required/i).first()).toBeVisible({
     timeout: 15_000,
   });
   await expect(card.getByText(`SKU-NEG-${suffix}`)).toHaveCount(0);

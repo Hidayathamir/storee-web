@@ -29,7 +29,7 @@ const slugify = (value: string) =>
 const categorySchema = z.object({
   name: z.string().min(1, 'Required').max(100),
   slug: z.string().min(1, 'Required').max(100),
-  parent_id: z.coerce.number().optional(),
+  parent_id: z.coerce.number<number | string>().optional(),
 });
 
 const SellerCategoriesRoute = () => {
