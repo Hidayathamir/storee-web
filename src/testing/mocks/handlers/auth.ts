@@ -13,7 +13,7 @@ function publicUser(user: StoredUser): User {
   return rest;
 }
 
-const adminError = (request: Request) => {
+export const adminError = (request: Request) => {
   const user = findUserByRequest(request);
   if (!user) return errorEnvelope('unauthorized', 401);
   return user.is_admin ? null : errorEnvelope('admin access required', 403);

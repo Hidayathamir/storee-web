@@ -211,6 +211,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           icon: ClipboardList,
         },
         {
+          name: 'Product reports',
+          to: paths.app.adminProductReports.getHref(),
+          icon: Flag,
+        },
+        {
           name: 'Chat reports',
           to: paths.app.adminChatReports.getHref(),
           icon: Flag,

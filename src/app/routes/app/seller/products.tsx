@@ -457,7 +457,10 @@ const ProductRow = ({ product }: { product: Product }) => {
       )}
       <span className="font-medium">{product.name}</span>
       <span className="text-sm text-muted-foreground">
-        {product.status} · {formatPrice(product.price)}
+        {product.status}
+        {product.removed_reason &&
+          ` by an admin: ${product.removed_reason}`} ·{' '}
+        {formatPrice(product.price)}
       </span>
       <label
         className="flex min-h-11 items-center gap-2 text-sm"

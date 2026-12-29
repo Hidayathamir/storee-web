@@ -14,12 +14,14 @@ import {
   wishlistHandlers,
 } from './cart-orders';
 import { chatHandlers } from './chat';
+import { productReportHandlers } from './product-reports';
 import { productHandlers, resetProducts } from './products';
 import { promoHandlers, resetPromo } from './promo';
 import { resetSellerCategories, sellerHandlers } from './seller';
 
 export const handlers = [
   ...authHandlers,
+  ...productReportHandlers,
   ...productHandlers,
   ...cartHandlers,
   ...addressHandlers,

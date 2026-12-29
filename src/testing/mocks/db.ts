@@ -47,6 +47,16 @@ export type StoredPayout = Payout & { seller_id: number; request_id: string };
 export type StoredOrder = Order & { user_id: number };
 
 // The reason these maps use numeric ids is because the real API returns numeric ids, so fixtures and created entities stay type-compatible.
+export type StoredProductReport = {
+  id: number;
+  product_id: number;
+  reporter_id: number;
+  reason: string;
+  note: string;
+  resolved_at: string | null;
+  created_at: string;
+};
+
 export const db = {
   users: new Map<number, StoredUser>(),
   addresses: new Map<number, StoredAddress>(),
@@ -63,6 +73,7 @@ export const db = {
   wishlist: new Map<number, WishlistItem>(),
   notifications: new Map<number, Notification>(),
   payouts: new Map<number, StoredPayout>(),
+  productReports: new Map<number, StoredProductReport>(),
   // The reason the key is the user is because each user has one list of viewed products, newest first.
   views: new Map<number, number[]>(),
   // The reason the key is "follower-shop" is because a user follows a shop only once.

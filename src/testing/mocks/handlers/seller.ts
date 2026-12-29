@@ -94,6 +94,11 @@ export const sellerHandlers = [
       ...existing,
       ...body,
       id: existing.id,
+      // The reason a removed product keeps its status is because only an admin may put it back for sale.
+      status:
+        existing.status === 'removed'
+          ? 'removed'
+          : String(body.status ?? existing.status),
       variants: existing.variants,
       updated_at: new Date().toISOString(),
     };
