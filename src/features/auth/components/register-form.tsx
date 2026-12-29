@@ -63,16 +63,15 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
           </>
         )}
       </Form>
-      <div className="mt-2 flex items-center justify-end">
-        <div className="text-sm">
-          <Link
-            to={paths.auth.login.getHref(redirectTo)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-primary hover:text-primary"
-          >
-            Log in
-          </Link>
-        </div>
-      </div>
+      <p className="mt-4 flex items-center gap-1 border-t pt-3 text-sm">
+        You have an account?
+        <Link
+          to={paths.auth.login.getHref(redirectTo)}
+          className="inline-flex min-h-11 min-w-11 items-center font-medium text-primary underline underline-offset-4 hover:no-underline"
+        >
+          Log in
+        </Link>
+      </p>
     </div>
   );
 };

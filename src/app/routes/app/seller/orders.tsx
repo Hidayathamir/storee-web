@@ -1,9 +1,11 @@
-import { ReactNode, useState } from 'react';
+import { Package } from 'lucide-react';
+import { useEffect, useRef, ReactNode, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { OrdersParams, useOrders } from '@/features/orders/api/orders';
@@ -54,6 +56,12 @@ export const OrderList = ({
   children,
 }: OrderListProps) => {
   const [statusFilter, setStatusFilter] = useState(initialStatus);
+  const chosen = useRef<HTMLButtonElement>(null);
+  // The reason the page scrolls the filters is because the first filter of an admin is outside the screen of a phone.
+  useEffect(() => {
+    const row = chosen.current?.parentElement;
+    if (row) row.scrollLeft = chosen.current!.offsetLeft - row.offsetLeft - 16;
+  }, []);
   // The reason status goes to the server here is because these lists can be long, unlike the buyer list.
   const ordersQuery = useOrders({
     params: {
@@ -84,6 +92,7 @@ export const OrderList = ({
           <button
             key={status}
             type="button"
+            ref={statusFilter === status ? chosen : undefined}
             onClick={() => setStatusFilter(status)}
             aria-pressed={statusFilter === status}
             className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-sm ${
@@ -99,9 +108,11 @@ export const OrderList = ({
       {!ordersQuery.isLoading &&
         !ordersQuery.isError &&
         orders.length === 0 && (
-          <div className="rounded border bg-card p-8 text-center">
-            <p className="font-medium">{empty}</p>
-          </div>
+          <EmptyState
+            icon={Package}
+            title={empty}
+            hint="New orders show here."
+          />
         )}
       <div className="flex flex-col gap-3">
         {orders.map((o) => (

@@ -9,7 +9,7 @@ const LoginRoute = () => {
   const [searchParams] = useSearchParams();
   const redirectTo = safeRedirect(searchParams.get('redirectTo'));
   return (
-    <AuthLayout title="Log in to your account">
+    <AuthLayout title="Log in">
       <LoginForm
         onSuccess={() => {
           navigate(redirectTo, {

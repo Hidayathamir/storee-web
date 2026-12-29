@@ -1,7 +1,12 @@
+import { Ban } from 'lucide-react';
+
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { List, ListRow } from '@/components/ui/list-row';
 import { QueryState } from '@/components/ui/query-state';
+import { StatusBadge } from '@/components/ui/status-badge';
 import {
   PeerAvatar,
   peerFullName,
@@ -25,42 +30,44 @@ const AdminBannedUsersRoute = () => {
         errorMessage="Could not load the banned users."
       />
       {query.data && users.length === 0 && (
-        <p className="rounded border bg-card p-8 text-center">
-          No banned users
-        </p>
+        <EmptyState
+          icon={Ban}
+          title="No banned users"
+          hint="You can ban a user from a report, a shop or a product."
+        />
       )}
-      <ul className="space-y-2">
+      <List>
         {users.map((user) => (
-          <li
+          <ListRow
             key={user.id}
-            className="flex flex-wrap items-center gap-3 rounded border bg-card p-3 text-sm"
-          >
-            <PeerAvatar peer={user} />
-            <div className="min-w-0 flex-1 basis-48">
-              <p className="break-words font-medium">{peerFullName(user)}</p>
-              <p className="text-muted-foreground">
-                Banned on {formatDate(user.banned_at)}
-              </p>
-              <p className="whitespace-pre-wrap break-words">{user.reason}</p>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              isLoading={unban.isPending && unban.variables === user.id}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    `Remove the ban of ${peerFullName(user)}? Their products come back, but cancelled orders stay cancelled.`,
+            media={<PeerAvatar peer={user} />}
+            title={peerFullName(user)}
+            badge={<StatusBadge tone="bad">Banned</StatusBadge>}
+            actions={
+              <Button
+                size="sm"
+                variant="outline"
+                isLoading={unban.isPending && unban.variables === user.id}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      `Remove the ban of ${peerFullName(user)}? Their products come back, but cancelled orders stay cancelled.`,
+                    )
                   )
-                )
-                  unban.mutate(user.id);
-              }}
-            >
-              Remove ban
-            </Button>
-          </li>
+                    unban.mutate(user.id);
+                }}
+              >
+                Remove ban
+              </Button>
+            }
+          >
+            <p className="whitespace-pre-wrap break-words">{user.reason}</p>
+            <p className="text-muted-foreground">
+              Banned on {formatDate(user.banned_at)}
+            </p>
+          </ListRow>
         ))}
-      </ul>
+      </List>
       {query.hasNextPage && (
         <Button
           className="mt-4"

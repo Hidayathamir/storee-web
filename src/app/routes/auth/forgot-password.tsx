@@ -1,9 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
+import { MailCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import { z } from 'zod';
 
 import { AuthLayout } from '@/components/layouts/auth-layout';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Form, Input } from '@/components/ui/form';
 import { paths } from '@/config/paths';
 import { apiPost } from '@/lib/api-client';
@@ -20,11 +22,14 @@ const ForgotPasswordRoute = () => {
   return (
     <AuthLayout title="Forgot password" guestsOnly={false}>
       {send.isSuccess ? (
-        <p className="text-sm" role="status">
-          If an account uses {send.variables.email}, you get an email with a
-          link in a moment. The link works for one hour. Look in the spam folder
-          too.
-        </p>
+        <EmptyState
+          role="status"
+          tone="good"
+          icon={MailCheck}
+          className="border-0 p-0"
+          title="Look in your mailbox"
+          hint={`If an account uses ${send.variables.email}, you get an email with a link in a moment. The link works for one hour. Look in the spam folder too.`}
+        />
       ) : (
         <Form schema={schema} onSubmit={(values) => send.mutate(values)}>
           {({ register, formState }) => (
@@ -49,7 +54,7 @@ const ForgotPasswordRoute = () => {
       )}
       <Link
         to={paths.auth.login.getHref()}
-        className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary"
+        className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 hover:no-underline"
       >
         Back to log in
       </Link>

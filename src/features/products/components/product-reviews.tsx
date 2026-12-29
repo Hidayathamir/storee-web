@@ -1,7 +1,9 @@
+import { Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useUser } from '@/lib/auth';
@@ -49,7 +51,11 @@ export const ProductReviews = ({
   }, [location.hash]);
 
   return (
-    <section ref={section} id="reviews" className="mt-10 space-y-4">
+    <section
+      ref={section}
+      id="reviews"
+      className="mt-10 scroll-mt-32 space-y-4 sm:scroll-mt-20"
+    >
       <h2 className="text-lg font-semibold">Reviews</h2>
       {!!summary?.review_count && <ReviewSummary summary={summary} />}
 
@@ -130,9 +136,10 @@ export const ProductReviews = ({
         skeletonCount={2}
       />
       {query.data && reviews.length === 0 && (isFiltered || !own) && (
-        <p className="text-sm text-muted-foreground">
-          {isFiltered ? 'No reviews match this filter.' : 'No reviews yet.'}
-        </p>
+        <EmptyState
+          icon={Star}
+          title={isFiltered ? 'No reviews match this filter' : 'No reviews yet'}
+        />
       )}
       <ul className="space-y-3">
         {reviews.map((review) => (

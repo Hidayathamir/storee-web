@@ -1,5 +1,8 @@
+import { Banknote } from 'lucide-react';
+
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import { usePayouts } from '@/features/payouts/api/payouts';
 import { Balance } from '@/features/payouts/components/balance';
@@ -23,9 +26,11 @@ const SellerPayoutsRoute = () => {
         errorMessage="Could not load the payouts."
       />
       {query.data && payouts.length === 0 && (
-        <p className="rounded border bg-card p-8 text-center">
-          No payouts yet.
-        </p>
+        <EmptyState
+          icon={Banknote}
+          title="No payouts yet"
+          hint="You get the money of an order after the buyer receives it."
+        />
       )}
       <ul className="space-y-2">
         {payouts.map((payout) => (

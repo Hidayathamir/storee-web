@@ -61,7 +61,7 @@ test('variant switch updates price and stock', async ({ page }) => {
     page.getByRole('button', { name: 'XL', exact: true }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'XL', exact: true }).click();
-  await expect(page.getByText(/^Rp\s?150\.000$/)).toBeVisible({
+  await expect(page.getByText(/^Rp\s?150\.000$/).first()).toBeVisible({
     timeout: 15_000,
   });
   await expect(
@@ -112,6 +112,7 @@ test('quantity greater than stock rejected', async ({ page }) => {
   await page.getByRole('button', { name: 'M', exact: true }).click();
   const qty = page.getByLabel(/qty/i);
   await qty.fill('99');
+  await qty.press('Tab');
   // The reason this asserts the clamped value instead of an error is because the quantity input caps at available stock (5), so over-stock input never reaches the cart.
   await expect(qty).toHaveValue('5');
 });
@@ -129,6 +130,7 @@ test('quantity 1 minimum boundary', async ({ page }) => {
   const qty = page.getByLabel(/qty/i);
   await expect(qty).toHaveValue('1');
   await qty.fill('0');
+  await qty.press('Tab');
   await expect(qty).toHaveValue('1');
   await page.getByRole('button', { name: /add to cart/i }).click();
   await expect(page).toHaveURL(/\/app\/cart/, { timeout: 15_000 });

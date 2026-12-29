@@ -24,7 +24,7 @@ export const Select = (props: SelectFieldProps) => {
     <FieldWrapper label={label} error={error}>
       <select
         className={cn(
-          'mt-1 block min-h-11 w-full rounded-md border-input py-2 pl-3 pr-10 text-base focus:border-primary focus:outline-none focus:ring-ring sm:text-sm',
+          'mt-1 block min-h-11 w-full rounded-md border border-input bg-card py-2 pl-3 pr-10 text-base focus:border-primary focus:outline-none focus:ring-ring sm:text-sm',
           className,
         )}
         defaultValue={defaultValue}

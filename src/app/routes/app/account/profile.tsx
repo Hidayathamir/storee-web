@@ -1,3 +1,4 @@
+import { Store } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
@@ -5,6 +6,7 @@ import { z } from 'zod';
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Form, Input, Textarea } from '@/components/ui/form';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
@@ -67,9 +69,11 @@ const FollowingSection = ({ userId }: { userId: number }) => {
         ))}
       </ul>
       {items.length === 0 && !following.isLoading && (
-        <p className="text-sm text-muted-foreground">
-          Not following anyone yet.
-        </p>
+        <EmptyState
+          icon={Store}
+          title="You follow no shops yet"
+          hint="Open a shop and choose “Follow” to see it here."
+        />
       )}
     </section>
   );

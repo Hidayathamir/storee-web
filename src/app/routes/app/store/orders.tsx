@@ -1,9 +1,11 @@
+import { Package } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
-import { Button } from '@/components/ui/button';
+import { buttonVariants, Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useOrders } from '@/features/orders/api/orders';
@@ -51,15 +53,15 @@ const OrdersRoute = () => {
       {!ordersQuery.isLoading &&
         !ordersQuery.isError &&
         orders.length === 0 && (
-          <div className="rounded border bg-card p-8 text-center">
-            <p className="font-medium">No orders yet</p>
-            <Link
-              to={paths.products.getHref()}
-              className="mt-2 inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
-            >
+          <EmptyState
+            icon={Package}
+            title="No orders yet"
+            hint="After you buy something, you can follow it here."
+          >
+            <Link to={paths.products.getHref()} className={buttonVariants()}>
               Start shopping
             </Link>
-          </div>
+          </EmptyState>
         )}
       {orders.length > 0 && (
         <div
@@ -89,7 +91,9 @@ const OrdersRoute = () => {
           <OrderCard
             key={o.id}
             order={o}
-            note={`${o.seller ? `${o.seller.name || o.seller.username} · ` : ''}${o.voucher_code ? `voucher ${o.voucher_code} · ` : ''}`}
+            note={
+              o.seller ? `${o.seller.name || o.seller.username} · ` : undefined
+            }
           >
             <p className="truncate text-sm">
               {o.items.map((i) => i.product_name).join(', ')}
@@ -98,9 +102,7 @@ const OrdersRoute = () => {
         ))}
       </div>
       {visibleOrders.length === 0 && orders.length > 0 && (
-        <p className="text-sm text-muted-foreground">
-          No orders with this status.
-        </p>
+        <EmptyState icon={Package} title="No orders with this status" />
       )}
       {ordersQuery.hasNextPage && (
         <div className="mt-6 text-center">

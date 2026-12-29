@@ -112,6 +112,36 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   const navigationGroups: { label: string; items: SideNavigationItem[] }[] = [
     {
+      label: 'Admin',
+      items: [
+        {
+          name: 'All orders',
+          to: paths.app.adminOrders.getHref(),
+          icon: ClipboardList,
+        },
+        {
+          name: 'Product reports',
+          to: paths.app.adminProductReports.getHref(),
+          icon: Flag,
+        },
+        {
+          name: 'Chat reports',
+          to: paths.app.adminChatReports.getHref(),
+          icon: Flag,
+        },
+        {
+          name: 'Banned users',
+          to: paths.app.adminBannedUsers.getHref(),
+          icon: Ban,
+        },
+        {
+          name: 'Categories',
+          to: paths.app.sellerCategories.getHref(),
+          icon: Tags,
+        },
+      ],
+    },
+    {
       label: 'Store',
       items: [
         { name: 'Store', to: paths.products.getHref(), icon: Home },
@@ -181,36 +211,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           name: 'Vouchers',
           to: paths.app.sellerVouchers.getHref(),
           icon: Ticket,
-        },
-      ],
-    },
-    {
-      label: 'Admin',
-      items: [
-        {
-          name: 'All orders',
-          to: paths.app.adminOrders.getHref(),
-          icon: ClipboardList,
-        },
-        {
-          name: 'Product reports',
-          to: paths.app.adminProductReports.getHref(),
-          icon: Flag,
-        },
-        {
-          name: 'Chat reports',
-          to: paths.app.adminChatReports.getHref(),
-          icon: Flag,
-        },
-        {
-          name: 'Banned users',
-          to: paths.app.adminBannedUsers.getHref(),
-          icon: Ban,
-        },
-        {
-          name: 'Categories',
-          to: paths.app.sellerCategories.getHref(),
-          icon: Tags,
         },
       ],
     },

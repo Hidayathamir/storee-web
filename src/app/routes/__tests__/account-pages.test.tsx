@@ -275,9 +275,9 @@ test('addresses page edits, sets default, and deletes an address', async () => {
   await userEvent.click(screen.getByRole('button', { name: /set default/i }));
   expect(await screen.findByText(/· default/)).toBeInTheDocument();
 
-  const editSummary = screen.getByText(/^edit$/i);
-  await userEvent.click(editSummary);
-  const card = editSummary.closest('details')?.parentElement as HTMLElement;
+  const edit = screen.getByRole('button', { name: /^edit$/i });
+  await userEvent.click(edit);
+  const card = edit.parentElement?.parentElement as HTMLElement;
   const detailInput = within(card).getByLabelText(/full address detail/i);
   await userEvent.clear(detailInput);
   await userEvent.type(detailInput, 'Jl. Edited 9');

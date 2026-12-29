@@ -54,7 +54,9 @@ api.interceptors.response.use(
       status === 401 &&
       !isLoginOrRegisterAttempt &&
       (url.includes('/_current') || !hasSession());
-    if (!isGuest401) {
+    // The reason a wrong email link has no message is because its page already shows the error.
+    const isShownOnPage = url.includes('/_verify_email');
+    if (!isGuest401 && !isShownOnPage) {
       useNotifications.getState().addNotification({
         type: 'error',
         title: 'Error',

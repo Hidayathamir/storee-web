@@ -1,7 +1,9 @@
+import { Star } from 'lucide-react';
 import { useState } from 'react';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import { useShopReviews } from '@/features/products/api/reviews';
 import { ReviewItem } from '@/features/products/components/review-item';
@@ -30,9 +32,11 @@ const SellerReviewsRoute = () => {
         errorMessage="Could not load the reviews."
       />
       {query.data && reviews.length === 0 && (
-        <p className="rounded border bg-card p-8 text-center">
-          {unanswered ? 'No reviews wait for a reply.' : 'No reviews yet.'}
-        </p>
+        <EmptyState
+          icon={Star}
+          title={unanswered ? 'No reviews wait for a reply' : 'No reviews yet'}
+          hint="Buyers can write a review after they receive an order."
+        />
       )}
       <ul className="space-y-3">
         {reviews.map((review) => (

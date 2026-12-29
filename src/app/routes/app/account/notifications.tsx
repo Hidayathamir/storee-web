@@ -1,6 +1,9 @@
+import { Bell } from 'lucide-react';
+
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import {
   useMarkAllRead,
@@ -17,18 +20,20 @@ const NotificationsRoute = () => {
   return (
     <ContentLayout title="Notifications">
       <Head title="Notifications" />
-      <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">{unread} unread</p>
-        <Button
-          size="sm"
-          variant="outline"
-          isLoading={markAll.isPending}
-          onClick={() => markAll.mutate()}
-          disabled={unread === 0}
-        >
-          Mark all read
-        </Button>
-      </div>
+      {items.length > 0 && (
+        <div className="mb-4 flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">{unread} unread</p>
+          <Button
+            size="sm"
+            variant="outline"
+            isLoading={markAll.isPending}
+            onClick={() => markAll.mutate()}
+            disabled={unread === 0}
+          >
+            Mark all read
+          </Button>
+        </div>
+      )}
 
       <QueryState
         isLoading={listQuery.isLoading}
@@ -39,9 +44,11 @@ const NotificationsRoute = () => {
         skeletonClassName="h-16 w-full"
       />
       {!listQuery.isLoading && !listQuery.isError && items.length === 0 && (
-        <div className="rounded border bg-card p-8 text-center">
-          <p className="font-medium">No notifications</p>
-        </div>
+        <EmptyState
+          icon={Bell}
+          title="No notifications yet"
+          hint="News about your orders, chats and shops shows here."
+        />
       )}
 
       <ul className="divide-y overflow-hidden rounded-lg border bg-card empty:hidden">

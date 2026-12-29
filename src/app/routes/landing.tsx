@@ -1,10 +1,11 @@
-import { SlidersHorizontal } from 'lucide-react';
+import { SearchX, Store, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { StoreLayout } from '@/components/layouts/store-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import {
   flattenCategories,
@@ -478,16 +479,21 @@ const Storefront = () => {
         )
       )}
       {!active.isLoading && !active.isError && items.length === 0 && (
-        <div className="rounded border bg-card p-8 text-center">
-          <p className="font-medium">
-            {hasFilters ? 'No products found' : 'No products yet'}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {q
-              ? `No results for “${q}”.`
-              : 'Sellers have not listed anything yet.'}
-          </p>
-        </div>
+        <EmptyState
+          icon={hasFilters ? SearchX : Store}
+          title={hasFilters ? 'No products found' : 'No products yet'}
+          hint={
+            hasFilters
+              ? 'Try another word, or use fewer filters.'
+              : 'Sellers have not listed anything yet.'
+          }
+        >
+          {hasFilters && (
+            <Button variant="outline" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          )}
+        </EmptyState>
       )}
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

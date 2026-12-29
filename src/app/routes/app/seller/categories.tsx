@@ -1,11 +1,15 @@
+import { Tags } from 'lucide-react';
 import { useState } from 'react';
 import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Form, Input, Select, FormPanel } from '@/components/ui/form';
+import { List, ListRow } from '@/components/ui/list-row';
 import { QueryState } from '@/components/ui/query-state';
+import { StatusBadge } from '@/components/ui/status-badge';
 import {
   flattenCategories,
   useCategories,
@@ -79,87 +83,101 @@ const SellerCategoriesRoute = () => {
         </FormPanel>
 
         <section className="min-w-0 space-y-2 lg:col-span-2">
-          {categories.map((c) => (
-            <div key={c.id} className="rounded border bg-card p-3">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium">{c.name}</p>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      setEditingId(editingId === c.id ? null : c.id)
-                    }
-                  >
-                    Edit
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    isLoading={deleteCategory.isPending}
-                    onClick={confirmDelete(() => deleteCategory.mutate(c.id))}
-                  >
-                    Delete
-                  </Button>
-                </div>
-              </div>
-              {editingId === c.id && (
-                <Form
-                  schema={categorySchema}
-                  options={{
-                    defaultValues: {
-                      name: c.name,
-                      parent_id: c.parent_id ?? undefined,
-                    },
-                  }}
-                  onSubmit={(v) =>
-                    updateCategory.mutate(
-                      {
-                        id: c.id,
-                        body: {
-                          name: v.name,
-                          slug: c.slug,
-                          parent_id: v.parent_id ? Number(v.parent_id) : null,
+          <List>
+            {categories.map((c) => (
+              <ListRow
+                key={c.id}
+                title={c.name}
+                badge={
+                  c.parent_id != null && (
+                    <StatusBadge tone="quiet">
+                      In {categories.find((p) => p.id === c.parent_id)?.name}
+                    </StatusBadge>
+                  )
+                }
+                actions={
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setEditingId(editingId === c.id ? null : c.id)
+                      }
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      isLoading={deleteCategory.isPending}
+                      onClick={confirmDelete(() => deleteCategory.mutate(c.id))}
+                    >
+                      Delete
+                    </Button>
+                  </>
+                }
+                details={
+                  editingId === c.id && (
+                    <Form
+                      schema={categorySchema}
+                      options={{
+                        defaultValues: {
+                          name: c.name,
+                          parent_id: c.parent_id ?? undefined,
                         },
-                      },
-                      { onSuccess: () => setEditingId(null) },
-                    )
-                  }
-                >
-                  {({ register, formState }) => (
-                    <>
-                      <Input
-                        label="Name"
-                        registration={register('name')}
-                        error={formState.errors['name']}
-                      />
-                      <Select
-                        label="Parent category (optional)"
-                        registration={register('parent_id')}
-                        error={formState.errors['parent_id']}
-                        options={[
-                          { label: 'None (top level)', value: '' },
-                          ...categories
-                            .filter((p) => p.id !== c.id)
-                            .map((p) => ({
-                              label: p.name,
-                              value: p.id,
-                            })),
-                        ]}
-                      />
-                      <Button
-                        type="submit"
-                        size="sm"
-                        isLoading={updateCategory.isPending}
-                      >
-                        Save
-                      </Button>
-                    </>
-                  )}
-                </Form>
-              )}
-            </div>
-          ))}
+                      }}
+                      onSubmit={(v) =>
+                        updateCategory.mutate(
+                          {
+                            id: c.id,
+                            body: {
+                              name: v.name,
+                              slug: c.slug,
+                              parent_id: v.parent_id
+                                ? Number(v.parent_id)
+                                : null,
+                            },
+                          },
+                          { onSuccess: () => setEditingId(null) },
+                        )
+                      }
+                    >
+                      {({ register, formState }) => (
+                        <>
+                          <Input
+                            label="Name"
+                            registration={register('name')}
+                            error={formState.errors['name']}
+                          />
+                          <Select
+                            label="Parent category (optional)"
+                            registration={register('parent_id')}
+                            error={formState.errors['parent_id']}
+                            options={[
+                              { label: 'None (top level)', value: '' },
+                              ...categories
+                                .filter((p) => p.id !== c.id)
+                                .map((p) => ({
+                                  label: p.name,
+                                  value: p.id,
+                                })),
+                            ]}
+                          />
+                          <Button
+                            type="submit"
+                            size="sm"
+                            isLoading={updateCategory.isPending}
+                          >
+                            Save
+                          </Button>
+                        </>
+                      )}
+                    </Form>
+                  )
+                }
+              />
+            ))}
+          </List>
           <QueryState
             isLoading={categoriesQuery.isLoading}
             isError={categoriesQuery.isError}
@@ -172,9 +190,11 @@ const SellerCategoriesRoute = () => {
           {categories.length === 0 &&
             !categoriesQuery.isLoading &&
             !categoriesQuery.isError && (
-              <p className="text-sm text-muted-foreground">
-                No categories yet.
-              </p>
+              <EmptyState
+                icon={Tags}
+                title="No categories yet"
+                hint="Create one, so that sellers can add products to it."
+              />
             )}
         </section>
       </div>

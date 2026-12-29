@@ -1,3 +1,4 @@
+import { MessageSquare, PackageX, RotateCcw, Truck } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
@@ -7,6 +8,7 @@ import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useSellerDashboard } from '@/features/orders/api/orders';
 import { SellerDashboard } from '@/types/api';
+import { cn } from '@/utils/cn';
 import { formatPrice } from '@/utils/format';
 
 const PERIODS = [7, 30, 90];
@@ -28,21 +30,25 @@ const ToDo = ({ toDo }: { toDo: SellerDashboard['to_do'] }) => (
       {[
         {
           name: 'Orders to ship',
+          icon: Truck,
           count: toDo.to_ship,
           to: paths.app.sellerOrders.getHref('paid'),
         },
         {
           name: 'Returns to answer',
+          icon: RotateCcw,
           count: toDo.returns,
           to: paths.app.sellerOrders.getHref('return_requested'),
         },
         {
           name: 'Reviews without a reply',
+          icon: MessageSquare,
           count: toDo.unanswered_reviews,
           to: paths.app.sellerReviews.getHref(),
         },
         {
           name: 'Products without stock',
+          icon: PackageX,
           count: toDo.sold_out,
           to: paths.app.sellerProducts.getHref(),
         },
@@ -50,12 +56,40 @@ const ToDo = ({ toDo }: { toDo: SellerDashboard['to_do'] }) => (
         <li key={item.name}>
           <Link
             to={item.to}
-            className="flex h-full flex-col rounded border bg-card p-4 hover:shadow-sm"
+            className={cn(
+              'flex h-full items-start gap-3 rounded-lg border bg-card p-4 transition-shadow hover:shadow-md',
+              item.count > 0 && 'border-amber-300 bg-amber-50',
+            )}
           >
-            <span className="text-2xl font-semibold tabular-nums">
-              {item.count}
+            <span
+              aria-hidden="true"
+              className={cn(
+                'flex size-10 shrink-0 items-center justify-center rounded-full',
+                item.count > 0
+                  ? 'bg-amber-200 text-amber-900'
+                  : 'bg-muted text-muted-foreground',
+              )}
+            >
+              <item.icon className="size-5" />
             </span>
-            <span className="text-sm text-muted-foreground">{item.name}</span>
+            <span className="min-w-0">
+              <span
+                className={cn(
+                  'block font-display text-2xl font-bold tabular-nums',
+                  item.count === 0 && 'text-muted-foreground',
+                )}
+              >
+                {item.count}
+              </span>
+              <span
+                className={cn(
+                  'text-sm',
+                  item.count > 0 ? 'font-medium' : 'text-muted-foreground',
+                )}
+              >
+                {item.name}
+              </span>
+            </span>
           </Link>
         </li>
       ))}
@@ -76,7 +110,7 @@ const Figure = ({ name, now, before, days, format = String }: FigureProps) => {
   return (
     <div className="rounded border bg-card p-4">
       <dt className="text-sm text-muted-foreground">{name}</dt>
-      <dd className="break-words text-xl font-semibold tabular-nums">
+      <dd className="break-words font-display text-2xl font-semibold tabular-nums">
         {format(now)}
       </dd>
       <dd className="text-xs text-muted-foreground">

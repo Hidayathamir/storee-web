@@ -97,8 +97,9 @@ export const ProductCard = ({ product }: { product: Product }) => {
             </p>
           ) : (
             <p className="text-sm text-muted-foreground">
-              No reviews yet
-              {product.sold_count > 0 && ` · ${formatSold(product.sold_count)}`}
+              {product.sold_count > 0
+                ? formatSold(product.sold_count)
+                : 'No reviews yet'}
             </p>
           )}
           <p className="flex flex-wrap items-baseline gap-2">

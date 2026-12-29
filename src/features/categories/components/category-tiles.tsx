@@ -48,7 +48,7 @@ const iconOf = (name: string) =>
 
 const MAX_TILES = 8;
 const tile =
-  'flex h-full min-h-28 w-full flex-col items-center justify-start gap-2 rounded-lg border bg-card p-3 text-center text-sm font-medium transition-colors hover:border-primary';
+  'flex h-full min-h-28 w-full flex-col items-center justify-start gap-2 rounded-lg border bg-card px-1 py-3 text-center text-xs font-medium transition-colors hover:border-primary sm:px-3 sm:text-sm';
 const bubble =
   'flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary text-primary';
 

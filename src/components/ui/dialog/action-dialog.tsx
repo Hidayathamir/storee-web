@@ -73,7 +73,11 @@ export const ActionDialog = <
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant={triggerVariant}>
+        <Button
+          size="sm"
+          variant={triggerVariant}
+          className={triggerVariant === 'link' ? 'px-0' : undefined}
+        >
           {label}
         </Button>
       </DialogTrigger>

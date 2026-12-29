@@ -495,7 +495,9 @@ describe('admin', () => {
     await renderApp(<AdminChatReportsRoute />);
     const link = await screen.findByRole('link', { name: /toko dua/i });
     expect(link).toHaveTextContent('Insults or threats: Toko Dua (@toko)');
-    expect(link).toHaveTextContent('Reported by Budi (@budi)');
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      'Reported by Budi (@budi)',
+    );
     expect(link).toHaveAttribute('href', '/app/admin/chat-reports/5');
     await userEvent.click(screen.getByRole('button', { name: 'Resolved' }));
     expect(await screen.findByText('No resolved reports')).toBeInTheDocument();

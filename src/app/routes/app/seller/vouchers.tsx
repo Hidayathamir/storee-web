@@ -1,11 +1,15 @@
+import { Ticket } from 'lucide-react';
 import { useState } from 'react';
 import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Form, Input, Select, FormPanel } from '@/components/ui/form';
+import { List, ListRow } from '@/components/ui/list-row';
 import { QueryState } from '@/components/ui/query-state';
+import { PeriodBadge } from '@/components/ui/status-badge';
 import {
   useCreateVoucher,
   useDeleteVoucher,
@@ -32,6 +36,18 @@ const discountTypes = (isPlatform: boolean) => [
   ...(isPlatform ? [{ label: 'Free shipping', value: 'shipping' }] : []),
 ];
 
+const discountText = (voucher: Voucher) => {
+  const least = voucher.min_spend
+    ? ` from ${formatPrice(voucher.min_spend)}`
+    : '';
+  if (voucher.discount_type === 'percent')
+    return `${voucher.discount_value}% off${least}`;
+  const amount = formatPrice(voucher.discount_value);
+  return voucher.discount_type === 'shipping'
+    ? `Free shipping, up to ${amount}${least}`
+    : `${amount} off${least}`;
+};
+
 const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
   const [editing, setEditing] = useState(false);
   const isPlatform = voucher.seller_id == null;
@@ -39,7 +55,7 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
   const deleteVoucher = useDeleteVoucher();
   if (editing) {
     return (
-      <div className="rounded border bg-muted/40 p-3">
+      <li className="bg-muted/40 p-4">
         <Form
           schema={voucherSchema}
           options={{
@@ -134,38 +150,45 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
             </>
           )}
         </Form>
-      </div>
+      </li>
     );
   }
   return (
-    <div className="flex items-center justify-between rounded border bg-card p-3 text-sm">
-      <p>
-        <strong>{voucher.code}</strong> ·{' '}
-        {voucher.discount_type === 'shipping'
-          ? 'free shipping'
-          : voucher.discount_type}{' '}
-        {voucher.discount_value}
-        {voucher.discount_type === 'percent'
-          ? '%'
-          : ` (${formatPrice(voucher.discount_value)})`}{' '}
-        · used {voucher.used_count}/{voucher.usage_limit || '∞'} ·{' '}
-        {voucher.per_user_limit || '∞'} per buyer · expires{' '}
+    <ListRow
+      title={voucher.code}
+      badge={
+        <PeriodBadge
+          endsAt={voucher.expires_at}
+          isUsedUp={
+            voucher.usage_limit > 0 && voucher.used_count >= voucher.usage_limit
+          }
+        />
+      }
+      actions={
+        <>
+          <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            isLoading={deleteVoucher.isPending}
+            onClick={confirmDelete(() => deleteVoucher.mutate(voucher.id))}
+          >
+            Delete
+          </Button>
+        </>
+      }
+    >
+      <p>{discountText(voucher)}</p>
+      <p className="text-muted-foreground">
+        Used {voucher.used_count}
+        {voucher.usage_limit > 0 && ` of ${voucher.usage_limit}`}
+        {voucher.per_user_limit > 0 && ` · ${voucher.per_user_limit} per buyer`}
+        {' · Until '}
         {formatDay(voucher.expires_at)}
       </p>
-      <div className="flex gap-2">
-        <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-          Edit
-        </Button>
-        <Button
-          size="sm"
-          variant="danger"
-          isLoading={deleteVoucher.isPending}
-          onClick={confirmDelete(() => deleteVoucher.mutate(voucher.id))}
-        >
-          Delete
-        </Button>
-      </div>
-    </div>
+    </ListRow>
   );
 };
 
@@ -275,9 +298,11 @@ const SellerVouchersRoute = () => {
         </FormPanel>
 
         <section className="min-w-0 space-y-2 lg:col-span-2">
-          {vouchers.map((v) => (
-            <VoucherRow key={v.id} voucher={v} />
-          ))}
+          <List>
+            {vouchers.map((v) => (
+              <VoucherRow key={v.id} voucher={v} />
+            ))}
+          </List>
           <QueryState
             isLoading={vouchersQuery.isLoading}
             isError={vouchersQuery.isError}
@@ -290,7 +315,11 @@ const SellerVouchersRoute = () => {
           {vouchers.length === 0 &&
             !vouchersQuery.isLoading &&
             !vouchersQuery.isError && (
-              <p className="text-sm text-muted-foreground">No vouchers yet.</p>
+              <EmptyState
+                icon={Ticket}
+                title="No vouchers yet"
+                hint="Create a voucher and share its code with your buyers."
+              />
             )}
         </section>
       </div>

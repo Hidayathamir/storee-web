@@ -50,22 +50,21 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
           </>
         )}
       </Form>
-      <div className="mt-2">
-        <div className="flex items-center justify-between text-sm">
-          <Link
-            to={paths.auth.forgotPassword.getHref()}
-            className="inline-flex min-h-11 items-center font-medium text-primary hover:text-primary"
-          >
-            Forgot password?
-          </Link>
-          <Link
-            to={paths.auth.register.getHref(redirectTo)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-primary hover:text-primary"
-          >
-            Register
-          </Link>
-        </div>
-      </div>
+      <Link
+        to={paths.auth.forgotPassword.getHref()}
+        className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 hover:no-underline"
+      >
+        Forgot password?
+      </Link>
+      <p className="mt-2 flex items-center gap-1 border-t pt-3 text-sm">
+        New to Storee?
+        <Link
+          to={paths.auth.register.getHref(redirectTo)}
+          className="inline-flex min-h-11 min-w-11 items-center font-medium text-primary underline underline-offset-4 hover:no-underline"
+        >
+          Register
+        </Link>
+      </p>
     </div>
   );
 };

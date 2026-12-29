@@ -1,7 +1,10 @@
+import { Heart } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
+import { buttonVariants } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useWishlist } from '@/features/wishlist/api/wishlist';
@@ -27,18 +30,15 @@ const WishlistRoute = () => {
       {!wishlistQuery.isLoading &&
         !wishlistQuery.isError &&
         items.length === 0 && (
-          <div className="rounded border bg-card p-8 text-center">
-            <p className="font-medium">Wishlist is empty</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Tap the heart on a product to save it here.
-            </p>
-            <Link
-              to={paths.products.getHref()}
-              className="mt-2 inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
-            >
+          <EmptyState
+            icon={Heart}
+            title="Wishlist is empty"
+            hint="Tap the heart on a product to save it here."
+          >
+            <Link to={paths.products.getHref()} className={buttonVariants()}>
               Browse products
             </Link>
-          </div>
+          </EmptyState>
         )}
       <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
         {items.map((item) => (

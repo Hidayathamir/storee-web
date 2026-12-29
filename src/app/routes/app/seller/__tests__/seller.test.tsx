@@ -10,6 +10,16 @@ import SellerOrdersRoute from '../orders';
 import SellerProductsRoute from '../products';
 import SellerVouchersRoute from '../vouchers';
 
+const chooseAction = async (menu: RegExp, action: string) => {
+  const [button] = await screen.findAllByRole('button', { name: menu });
+  await userEvent.click(button);
+  await userEvent.click(await screen.findByRole('menuitem', { name: action }));
+};
+const openDetails = async () =>
+  userEvent.click(
+    await screen.findByRole('button', { name: 'Photos and stock' }),
+  );
+
 beforeEach(() => {
   document.cookie = 'access_token=test-jwt-token';
   markSession();
@@ -67,7 +77,7 @@ test('seller creates a voucher', async () => {
   await userEvent.type(screen.getByLabelText(/discount value/i), '20');
   await userEvent.type(
     screen.getByLabelText(/expires at/i),
-    '2027-01-01T00:00',
+    '2030-01-01T00:00',
   );
   await userEvent.click(screen.getByRole('button', { name: /^create/i }));
 
@@ -95,10 +105,10 @@ test('seller creates and deletes a flash sale', async () => {
 
   await userEvent.type(screen.getByLabelText(/^name$/i), 'New Sale');
   const starts = screen.getAllByLabelText(/starts at/i)[0];
-  await userEvent.type(starts, '2026-12-25T10:00');
+  await userEvent.type(starts, '2030-12-25T10:00');
   await userEvent.type(
     screen.getAllByLabelText(/ends at/i)[0],
-    '2026-12-26T10:00',
+    '2030-12-26T10:00',
   );
   await userEvent.type(screen.getByLabelText(/flash price/i), '90000');
   await userEvent.type(screen.getByLabelText(/flash stock/i), '2');
@@ -119,7 +129,7 @@ test('seller edits a product', async () => {
     await screen.findByText('Keyboard Mekanik RGB 75%'),
   ).toBeInTheDocument();
 
-  await userEvent.click(screen.getByRole('button', { name: /edit product/i }));
+  await chooseAction(/^actions for keyboard/i, 'Edit product');
   await userEvent.clear(screen.getByLabelText(/product name/i));
   await userEvent.type(screen.getByLabelText(/product name/i), 'Keyboard Pro');
   await userEvent.click(screen.getByRole('button', { name: /save product/i }));
@@ -147,7 +157,7 @@ test('seller deletes a product, uploads an image, and rebuilds index', async () 
     await screen.findByText('Keyboard Mekanik RGB 75%'),
   ).toBeInTheDocument();
 
-  await userEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+  await chooseAction(/^actions for keyboard/i, 'Delete');
   await waitFor(() =>
     expect(
       screen.queryByText('Keyboard Mekanik RGB 75%'),
@@ -161,14 +171,13 @@ test('seller creates and edits a product variant', async () => {
     await screen.findByText('Keyboard Mekanik RGB 75%'),
   ).toBeInTheDocument();
 
+  await openDetails();
   await userEvent.click(screen.getByRole('button', { name: /add variant/i }));
   await userEvent.type(screen.getByLabelText(/variant sku/i), 'KB-RGB75-WHT');
   await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
 
   expect(await screen.findByText('KB-RGB75-WHT')).toBeInTheDocument();
-  await userEvent.click(
-    screen.getAllByRole('button', { name: /edit variant/i })[0],
-  );
+  await chooseAction(/^actions for variant/i, 'Edit variant');
   await userEvent.clear(screen.getByLabelText(/^sku$/i));
   await userEvent.type(screen.getByLabelText(/^sku$/i), 'KB-RGB75-BLK2');
   await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
@@ -188,10 +197,7 @@ test('variant edit sends stock only when the seller changed it', async () => {
   });
   await renderApp(<SellerProductsRoute />, { user: null });
   const save = async (label: RegExp, value: string) => {
-    const [edit] = await screen.findAllByRole('button', {
-      name: /edit variant/i,
-    });
-    await userEvent.click(edit);
+    await chooseAction(/^actions for variant/i, 'Edit variant');
     await userEvent.clear(screen.getByLabelText(label));
     await userEvent.type(screen.getByLabelText(label), value);
     await userEvent.click(
@@ -202,14 +208,13 @@ test('variant edit sends stock only when the seller changed it', async () => {
     );
   };
 
-  await userEvent.click(
-    await screen.findByRole('button', { name: /add variant/i }),
-  );
+  await openDetails();
+  await userEvent.click(screen.getByRole('button', { name: /add variant/i }));
   await userEvent.type(screen.getByLabelText(/variant sku/i), 'KB-NEW');
   await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
   await save(/^price$/i, '500');
   await save(/^stock$/i, '77');
-  await screen.findByText(/77/);
+  await screen.findByText('Stock 77');
   await save(/^stock$/i, '80');
   await waitFor(() => expect(bodies).toHaveLength(3));
   server.events.removeAllListeners();
