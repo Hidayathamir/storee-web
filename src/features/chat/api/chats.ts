@@ -5,7 +5,8 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import { apiGet, apiPost, apiPut } from '@/lib/api-client';
+import { env } from '@/config/env';
+import { api, apiGet, apiPost, apiPut } from '@/lib/api-client';
 import { Chat, ChatThread, ConversationPage } from '@/types/api';
 
 // The reason polling slows down after an error is because every failed request shows an error message to the user.
@@ -66,6 +67,35 @@ export function useSendChat() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: sendChat,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['chats'] });
+    },
+  });
+}
+
+export const chatPhotoUrl = (chatId: number) =>
+  `${env.API_URL}/api/chats/photos/${chatId}`;
+
+export type SendPhotoInput = {
+  recipient_id: number;
+  photo: Blob;
+  client_message_id: string;
+};
+export const sendPhoto = (data: SendPhotoInput) => {
+  const form = new FormData();
+  form.append('client_message_id', data.client_message_id);
+  form.append('file', data.photo, 'photo.jpg');
+  // The reason an upload has a time limit is because the preview stays locked until it ends.
+  return api.post<unknown, Chat>(
+    `/api/chats/${data.recipient_id}/photos`,
+    form,
+    { timeout: 60_000 },
+  );
+};
+export function useSendPhoto() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: sendPhoto,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['chats'] });
     },

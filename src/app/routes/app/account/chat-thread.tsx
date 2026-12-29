@@ -6,7 +6,11 @@ import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
-import { useMarkChatRead, useThread } from '@/features/chat/api/chats';
+import {
+  chatPhotoUrl,
+  useMarkChatRead,
+  useThread,
+} from '@/features/chat/api/chats';
 import { MessageForm } from '@/features/chat/components/message-form';
 import { peerName } from '@/features/chat/components/peer-avatar';
 import { ProductCard } from '@/features/chat/components/product-card';
@@ -129,6 +133,20 @@ const Thread = ({ peerId }: { peerId: number }) => {
                     <span className="sr-only">{mine ? 'You' : title}: </span>
                     {chat.content}
                   </p>
+                  {chat.has_photo && (
+                    <a
+                      href={chatPhotoUrl(chat.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block"
+                    >
+                      <img
+                        src={chatPhotoUrl(chat.id)}
+                        alt={`Sent by ${mine ? 'you' : title}`}
+                        className="size-48 rounded object-cover"
+                      />
+                    </a>
+                  )}
                   <p className="text-right text-xs opacity-70">
                     {new Date(chat.created_at).toLocaleString()}
                     {mine && chat.read_at && ' · Read'}

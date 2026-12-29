@@ -143,3 +143,66 @@ test('a guest logs in and then asks about the product', async ({ page }) => {
   await card.click();
   await expect(page.getByRole('heading', { name: product.name })).toBeVisible();
 });
+
+test('a buyer sends a photo without its hidden data', async ({ browser }) => {
+  const sfx = makeSuffix();
+  const seller = await makeUser(`s${sfx}`);
+  const buyer = await makeUser(`b${sfx}`);
+  const category = await makeCategory(seller.token, sfx);
+  const product = await makeProduct(seller.token, sfx, category.id);
+
+  const buyerPage = await (await browser.newContext()).newPage();
+  await enterApp(buyerPage, buyer.token);
+  // The reason the page draws the photo is because the test needs a large file that a browser can read.
+  const base64 = await buyerPage.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 3200;
+    canvas.height = 1600;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = 'orange';
+    context.fillRect(0, 0, 3200, 1600);
+    return canvas.toDataURL('image/jpeg').split(',')[1];
+  });
+  const jpeg = Buffer.from(base64, 'base64');
+  const secret = Buffer.from('GPS-SECRET');
+  const comment = Buffer.concat([
+    Buffer.from([0xff, 0xfe, 0, secret.length + 2]),
+    secret,
+  ]);
+  const file = Buffer.concat([jpeg.subarray(0, 2), comment, jpeg.subarray(2)]);
+
+  await buyerPage.goto('/');
+  await searchAndOpen(buyerPage, product.name);
+  await buyerPage.getByRole('link', { name: 'Chat with seller' }).click();
+  await buyerPage
+    .getByLabel('Photo file')
+    .setInputFiles({ name: 'p.jpg', mimeType: 'image/jpeg', buffer: file });
+  await buyerPage.getByRole('button', { name: 'Send photo' }).click();
+  await expect(
+    buyerPage.getByRole('img', { name: 'Sent by you' }),
+  ).toBeVisible();
+
+  const sellerPage = await (await browser.newContext()).newPage();
+  await enterApp(sellerPage, seller.token);
+  await sellerPage.getByRole('link', { name: 'Chat 1', exact: true }).click();
+  await sellerPage.getByRole('link', { name: /Photo/ }).click();
+  const image = sellerPage.getByRole('img', { name: /Sent by/ });
+  await expect
+    .poll(() =>
+      image.evaluate((img: HTMLImageElement) => [
+        img.naturalWidth,
+        img.naturalHeight,
+      ]),
+    )
+    .toEqual([1600, 800]);
+
+  const url = (await image.getAttribute('src'))!;
+  const sent = await sellerPage.request.get(url);
+  expect(sent.headers()['content-type']).toBe('image/jpeg');
+  expect((await sent.body()).includes(secret)).toBe(false);
+  // The reason only the real backend runs this step is because the mock server remembers old cookies.
+  if (E2E_MODE === 'live') {
+    const guest = await (await browser.newContext()).request.get(url);
+    expect(guest.status()).toBe(401);
+  }
+});

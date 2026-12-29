@@ -358,6 +358,7 @@ export type Chat = {
   content: string;
   product_id: number | null;
   product: ChatProduct | null;
+  has_photo: boolean;
   read_at: string | null;
   created_at: string;
 };

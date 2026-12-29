@@ -25,6 +25,13 @@ import {
   within,
 } from '@/testing/test-utils';
 
+vi.mock('@/utils/shrink-photo', () => ({
+  shrinkPhoto: vi.fn(async (file: File) => {
+    if (file.type !== 'image/png') throw new Error('no photo');
+    return new Blob(['small'], { type: 'image/jpeg' });
+  }),
+}));
+
 const thread = { path: '/app/chats/:userId', url: '/app/chats/2' };
 const say = (
   id: number,
@@ -41,11 +48,14 @@ const say = (
     client_message_id: String(id),
     product_id,
     product: null,
+    has_photo: false,
     read_at: null,
     created_at: '2026-01-01T00:00:00Z',
   });
 
 beforeEach(() => {
+  URL.createObjectURL = vi.fn(() => 'blob:photo');
+  URL.revokeObjectURL = vi.fn();
   document.cookie = 'access_token=test-jwt-token';
   markSession();
   db.users.set(2, {
@@ -316,4 +326,68 @@ test('a guest comes back to the same chat and product after the login', async ()
   };
   await renderApp(<Page />, { url: '/app/chats/2?product=1' });
   expect(await screen.findByText('/app/chats/2?product=1')).toBeInTheDocument();
+});
+
+test('a photo is shown first, and a failed one is sent again with the same id', async () => {
+  // The reason the form is watched here is because this test browser cannot send a file; e2e/live/chat.spec.ts sends a real one.
+  const append = vi.spyOn(FormData.prototype, 'append');
+  const upload = apiUrl('/api/chats/:userId/photos');
+  server.use(
+    http.post(upload, () => errorEnvelope('photo failed', 500), { once: true }),
+    http.post(upload, () => {
+      say(1, 1, 2, '');
+      db.chats.get(1)!.has_photo = true;
+      return envelope(db.chats.get(1));
+    }),
+  );
+  await renderApp(<ChatThreadRoute />, thread);
+  const input = await screen.findByLabelText('Photo file');
+  const file = new File(['big'], 'lamp.png', { type: 'image/png' });
+  await userEvent.upload(input, file);
+  const send = await screen.findByRole('button', { name: 'Send photo' });
+  expect(db.chats.size).toBe(0);
+  await userEvent.click(send);
+  await screen.findByText('photo failed');
+  await userEvent.click(screen.getByRole('button', { name: 'Send photo' }));
+
+  const image = await screen.findByRole('img', { name: 'Sent by you' });
+  expect(image).toHaveAttribute('src', apiUrl('/api/chats/photos/1'));
+  const ids = append.mock.calls
+    .filter(([name]) => name === 'client_message_id')
+    .map(([, id]) => id);
+  expect(ids).toEqual([expect.any(String), ids[0]]);
+  append.mockRestore();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:photo');
+});
+
+test('a closed preview sends nothing', async () => {
+  await renderApp(<ChatThreadRoute />, thread);
+  const file = new File(['big'], 'lamp.png', { type: 'image/png' });
+  await userEvent.upload(await screen.findByLabelText('Photo file'), file);
+  await userEvent.click(await screen.findByRole('button', { name: 'Close' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+  expect(db.chats.size).toBe(0);
+  expect(screen.getByRole('button', { name: 'Add photo' })).toHaveFocus();
+});
+
+test('a file that is not a photo is refused', async () => {
+  await renderApp(<ChatThreadRoute />, thread);
+  const file = new File(['x'], 'notes.jpg', { type: 'image/jpeg' });
+  await userEvent.upload(await screen.findByLabelText('Photo file'), file);
+  expect(
+    await screen.findByText('This file is not a photo.'),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('the list says that the last message is a photo', async () => {
+  say(1, 2, 1, '');
+  db.chats.get(1)!.has_photo = true;
+  await renderApp(<ChatsRoute />);
+  expect(
+    await screen.findByRole('link', { name: /toko dua/i }),
+  ).toHaveTextContent('Photo');
 });

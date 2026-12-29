@@ -1,4 +1,4 @@
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 
 import { db, findUserByRequest, nextId, type StoredChat } from '../db';
 
@@ -42,6 +42,7 @@ const toChat = (chat: StoredChat) => ({
   content: chat.content,
   product_id: chat.product_id,
   product: cardOf(chat),
+  has_photo: chat.has_photo,
   read_at: chat.read_at,
   created_at: chat.created_at,
 });
@@ -123,6 +124,7 @@ export const chatHandlers = [
       client_message_id: body.client_message_id,
       product_id: body.product_id ?? null,
       product: null,
+      has_photo: false,
       read_at: null,
       created_at: new Date().toISOString(),
     };
@@ -134,7 +136,8 @@ export const chatHandlers = [
     if (stored)
       return stored.content === content &&
         stored.recipient_id === body.recipient_id &&
-        stored.product_id === chat.product_id
+        stored.product_id === chat.product_id &&
+        !stored.has_photo
         ? envelope(toChat(stored))
         : errorEnvelope('client_message_id was used for another message', 409);
     if (!db.users.has(body.recipient_id))
@@ -150,6 +153,62 @@ export const chatHandlers = [
     db.chats.set(chat.id, chat);
     return envelope(toChat(chat));
   }),
+  http.get(apiUrl('/api/chats/photos/:id'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const chat = db.chats.get(Number(params.id));
+    if (!chat?.photo || ![chat.sender_id, chat.recipient_id].includes(user.id))
+      return errorEnvelope('not found', 404);
+    return HttpResponse.arrayBuffer(chat.photo, {
+      headers: { 'Content-Type': 'image/jpeg' },
+    });
+  }),
+  http.post(
+    apiUrl('/api/chats/:userId/photos'),
+    async ({ request, params }) => {
+      const user = findUserByRequest(request);
+      if (!user) return errorEnvelope('unauthorized', 401);
+      const peerId = Number(params.userId);
+      const form = await request.formData();
+      const file = form.get('file');
+      const clientId = String(form.get('client_message_id') ?? '');
+      if (!file || typeof file === 'string' || !clientId)
+        return errorEnvelope('invalid photo', 400);
+      const stored = newestFirst().find(
+        (c) => c.sender_id === user.id && c.client_message_id === clientId,
+      );
+      if (stored)
+        return stored.has_photo && stored.recipient_id === peerId
+          ? envelope(toChat(stored))
+          : errorEnvelope(
+              'client_message_id was used for another message',
+              409,
+            );
+      if (peerId === user.id)
+        return errorEnvelope('you cannot write to yourself', 400);
+      if (!db.users.has(peerId)) return errorEnvelope('not found', 404);
+      if (!canWrite(user.id, peerId))
+        return errorEnvelope(
+          'you can write only to a shop or to your customers',
+          403,
+        );
+      const chat: StoredChat = {
+        id: nextId('chats'),
+        sender_id: user.id,
+        recipient_id: peerId,
+        content: '',
+        client_message_id: clientId,
+        product_id: null,
+        product: null,
+        has_photo: true,
+        photo: await file.arrayBuffer(),
+        read_at: null,
+        created_at: new Date().toISOString(),
+      };
+      db.chats.set(chat.id, chat);
+      return envelope(toChat(chat));
+    },
+  ),
   http.get(apiUrl('/api/chats/:userId'), ({ request, params }) => {
     const user = findUserByRequest(request);
     if (!user) return errorEnvelope('unauthorized', 401);

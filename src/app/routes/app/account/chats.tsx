@@ -45,7 +45,7 @@ const ChatsRoute = () => {
                 </span>
                 <span className="block truncate text-sm text-muted-foreground">
                   {last_chat.sender_id !== peer.id && 'You: '}
-                  {last_chat.content}
+                  {last_chat.has_photo ? 'Photo' : last_chat.content}
                 </span>
               </span>
               <span className="shrink-0 text-right text-xs text-muted-foreground">
