@@ -354,8 +354,15 @@ export type Shipment = {
   status: string;
   shipped_at: string | null;
   delivered_at: string | null;
+  events: ShipmentEvent[];
   created_at: string;
   updated_at: string;
+};
+
+export type ShipmentEvent = {
+  status: string;
+  place: string;
+  created_at: string;
 };
 
 export type ProductReview = {

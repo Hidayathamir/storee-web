@@ -16,6 +16,7 @@ import {
   useShipment,
 } from '@/features/orders/api/orders';
 import { OrderReturn } from '@/features/orders/components/order-return';
+import { ShipmentTracking } from '@/features/orders/components/shipment-tracking';
 import { ShipOrderForm } from '@/features/seller/components/ship-order-form';
 import { useUser } from '@/lib/auth';
 import { formatPrice } from '@/utils/format';
@@ -342,21 +343,7 @@ const OrderDetailRoute = () => {
         )}
 
         {shipment && shipment.id > 0 && (
-          <section className="rounded border bg-card p-4 text-sm">
-            <h2 className="font-semibold">Shipment</h2>
-            <p className="mt-1">
-              {shipment.courier} {shipment.service} · Tracking:{' '}
-              {shipment.tracking_number} · Status: {shipment.status}
-            </p>
-            {shipment.shipped_at && (
-              <p>Shipped: {new Date(shipment.shipped_at).toLocaleString()}</p>
-            )}
-            {shipment.delivered_at && (
-              <p>
-                Delivered: {new Date(shipment.delivered_at).toLocaleString()}
-              </p>
-            )}
-          </section>
+          <ShipmentTracking shipment={shipment} />
         )}
         {order.status === 'paid' && canShip && (
           <>
