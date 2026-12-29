@@ -140,6 +140,13 @@ export const createAppRouter = (queryClient: QueryClient) =>
             ),
         },
         {
+          path: paths.app.adminBannedUsers.path,
+          lazy: () =>
+            import('./routes/app/admin/banned-users').then(
+              convert(queryClient),
+            ),
+        },
+        {
           path: paths.app.adminChatReport.path,
           lazy: () =>
             import('./routes/app/admin/chat-report').then(convert(queryClient)),

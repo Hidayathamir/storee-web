@@ -14,6 +14,7 @@ import {
 } from '@/features/chat/api/chat-reports';
 import { MessageBubble } from '@/features/chat/components/message-bubble';
 import { peerFullName, peerName } from '@/features/chat/components/peer-avatar';
+import { BanButton } from '@/features/users/components/ban-button';
 
 const AdminChatReportRoute = () => {
   const id = Number(useParams().reportId);
@@ -56,6 +57,17 @@ const AdminChatReportRoute = () => {
             </p>
             {report.note && (
               <p className="whitespace-pre-wrap break-words">{report.note}</p>
+            )}
+            {report.reported_banned ? (
+              <p className="font-medium text-destructive">
+                {peerName(report.reported)} is banned.
+              </p>
+            ) : (
+              <BanButton
+                userId={report.reported.id}
+                name={peerFullName(report.reported)}
+                label={`Ban ${peerName(report.reported)}`}
+              />
             )}
             {report.resolved_at ? (
               <p ref={done} tabIndex={-1} className="font-medium">

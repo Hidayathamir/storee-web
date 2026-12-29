@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  Ban,
   Bell,
   Heart,
   Home,
@@ -191,6 +192,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           name: 'Chat reports',
           to: paths.app.adminChatReports.getHref(),
           icon: Flag,
+        },
+        {
+          name: 'Banned users',
+          to: paths.app.adminBannedUsers.getHref(),
+          icon: Ban,
         },
         {
           name: 'Categories',

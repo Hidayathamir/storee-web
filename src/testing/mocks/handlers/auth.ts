@@ -13,6 +13,18 @@ function publicUser(user: StoredUser): User {
   return rest;
 }
 
+const adminError = (request: Request) => {
+  const user = findUserByRequest(request);
+  if (!user) return errorEnvelope('unauthorized', 401);
+  return user.is_admin ? null : errorEnvelope('admin access required', 403);
+};
+
+const moveProducts = (sellerId: number, from: string, to: string) => {
+  for (const product of db.products.values())
+    if (product.seller_id === sellerId && product.status === from)
+      product.status = to;
+};
+
 export const authHandlers = [
   http.post(apiUrl('/api/users'), async ({ request }) => {
     const body = (await request.json()) as {
@@ -61,6 +73,8 @@ export const authHandlers = [
     if (!user || user.password !== body.password) {
       return errorEnvelope('invalid credentials', 401);
     }
+    if (user.banned_at)
+      return errorEnvelope(`Your account is banned: ${user.ban_reason}`, 403);
     const token = `test-jwt-token-${user.id}`;
     const headers: Record<string, string> = {
       'Set-Cookie': `access_token=${token}; Max-Age=3600; Path=/; HttpOnly; SameSite=Lax`,
@@ -84,6 +98,49 @@ export const authHandlers = [
       },
       { headers },
     );
+  }),
+
+  http.get(apiUrl('/api/users/_banned'), ({ request }) => {
+    const error = adminError(request);
+    if (error) return error;
+    const items = [...db.users.values()]
+      .filter((user) => user.banned_at)
+      .sort((a, b) => b.id - a.id)
+      .map(({ id, username, name, avatar_url, ban_reason, banned_at }) => ({
+        id,
+        username,
+        name,
+        avatar_url,
+        reason: ban_reason,
+        banned_at,
+      }));
+    return envelope({ items, has_more: false });
+  }),
+  http.put(apiUrl('/api/users/:id/ban'), async ({ request, params }) => {
+    const error = adminError(request);
+    if (error) return error;
+    const reason = ((await request.json()) as { reason: string }).reason.trim();
+    const user = db.users.get(Number(params.id));
+    if (!reason || reason.length > 500)
+      return errorEnvelope('invalid reason', 400);
+    if (!user) return errorEnvelope('not found', 404);
+    if (user.is_admin) return errorEnvelope('you cannot ban an admin', 403);
+    if (user.banned_at)
+      return errorEnvelope('this user is already banned', 409);
+    user.banned_at = new Date().toISOString();
+    user.ban_reason = reason;
+    moveProducts(user.id, 'active', 'banned');
+    return envelope(true);
+  }),
+  http.delete(apiUrl('/api/users/:id/ban'), ({ request, params }) => {
+    const error = adminError(request);
+    if (error) return error;
+    const user = db.users.get(Number(params.id));
+    if (!user) return errorEnvelope('not found', 404);
+    delete user.banned_at;
+    delete user.ban_reason;
+    moveProducts(user.id, 'banned', 'active');
+    return envelope(true);
   }),
 
   http.get(apiUrl('/api/users/_current'), ({ request }) => {

@@ -117,6 +117,10 @@ export const paths = {
       path: 'admin/chat-reports',
       getHref: () => '/app/admin/chat-reports',
     },
+    adminBannedUsers: {
+      path: 'admin/banned-users',
+      getHref: () => '/app/admin/banned-users',
+    },
     adminChatReport: {
       path: 'admin/chat-reports/:reportId',
       getHref: (reportId: string | number) =>

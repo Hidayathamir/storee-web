@@ -116,7 +116,9 @@ export const OrderReturn = ({
       )}
       {isDisputed && (
         <p className="mt-1 text-muted-foreground">
-          The seller does not agree. The platform decides.
+          {request.seller_note
+            ? 'The seller does not agree. The platform decides.'
+            : 'The platform decides.'}
         </p>
       )}
       {canApprove && (

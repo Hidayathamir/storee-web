@@ -389,11 +389,23 @@ export type ChatReport = {
   id: number;
   reporter: ChatPeer;
   reported: ChatPeer;
+  reported_banned: boolean;
   reason: string;
   note: string;
   resolved_at: string | null;
   created_at: string;
 };
+
+export type BannedUser = {
+  id: number;
+  username: string;
+  name: string;
+  avatar_url: string;
+  reason: string;
+  banned_at: string;
+};
+
+export type BannedUserPage = { items: BannedUser[]; has_more: boolean };
 
 export type ChatReportPage = { items: ChatReport[]; has_more: boolean };
 

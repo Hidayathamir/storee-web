@@ -334,7 +334,8 @@ const ProductRow = ({ product }: { product: Product }) => {
               slug: product.slug,
               category_id: product.category_id,
               description: product.description ?? '',
-              status: product.status === 'active' ? 'active' : 'draft',
+              // The reason a banned product counts as active is because it must come back when the ban of its seller ends.
+              status: product.status === 'draft' ? 'draft' : 'active',
               weight_grams: product.weight_grams,
             },
           }}

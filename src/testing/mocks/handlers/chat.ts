@@ -87,6 +87,7 @@ const toReport = (report: StoredChatReport) => ({
   id: report.id,
   reporter: toPeer(report.reporter_id),
   reported: toPeer(report.reported_id),
+  reported_banned: !!db.users.get(report.reported_id)?.banned_at,
   reason: report.reason,
   note: report.note,
   resolved_at: report.resolved_at,

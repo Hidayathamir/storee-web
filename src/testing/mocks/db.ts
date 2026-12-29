@@ -20,14 +20,21 @@ import type {
 
 import { mockProduct, mockUser } from './handlers/shared';
 
-export type StoredUser = User & { password: string };
+export type StoredUser = User & {
+  password: string;
+  banned_at?: string;
+  ban_reason?: string;
+};
 export type StoredAddress = Address & { user_id: number };
 export type StoredCartItem = CartItem & { user_id: number };
 export type StoredChat = Chat & {
   client_message_id: string;
   photo?: ArrayBuffer;
 };
-export type StoredChatReport = Omit<ChatReport, 'reporter' | 'reported'> & {
+export type StoredChatReport = Omit<
+  ChatReport,
+  'reporter' | 'reported' | 'reported_banned'
+> & {
   reporter_id: number;
   reported_id: number;
   last_chat_id: number;
@@ -69,7 +76,8 @@ export function findUserByToken(
   if (!token) return null;
   if (token.startsWith('test-jwt-token-')) {
     const id = Number(token.slice('test-jwt-token-'.length));
-    return db.users.get(id) ?? null;
+    const user = db.users.get(id);
+    return user && !user.banned_at ? user : null;
   }
   if (token === 'test-jwt-token') return db.users.get(mockUser.id) ?? null;
   return null;
