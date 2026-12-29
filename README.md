@@ -65,6 +65,14 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - Ship order: courier/tracking form on paid order detail.
 - Follows: profile lists sellers followed; follow/unfollow by seller ID (product responses carry no seller ID).
 
+## Future improvements
+
+The owner postponed these. Do not start or suggest them until the owner asks.
+
+- Indonesian text (the site stays in English).
+- Accessibility check and fixes.
+- Dark mode.
+
 ## API facts
 
 - Base URL: `VITE_APP_API_URL` (default `http://localhost:23001`); Swagger at `/swagger/doc.json`.
