@@ -248,3 +248,14 @@ test('cannot edit others review; duplicate blocked', async ({ page }) => {
   expect(duplicate.status).toBe(409);
   expect(created.id).toBeGreaterThan(0);
 });
+
+test('a completed order counts as sold', async ({ page }) => {
+  await seedOrder('completed');
+  await page.goto('/');
+  await searchAndOpen(page, productName);
+  await expect(page.getByText(/· [1-9]\d* sold/).first()).toBeVisible();
+  await page.goto('/');
+  await page.getByLabel(/sort/i).selectOption('best_selling');
+  await expect(page).toHaveURL(/sort=best_selling/);
+  await expect(page.getByText(/· [1-9][\d.K]* sold/).first()).toBeVisible();
+});

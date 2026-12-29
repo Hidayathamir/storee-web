@@ -10,7 +10,7 @@ import {
 import { useUser } from '@/lib/auth';
 import { Product } from '@/types/api';
 import { cn } from '@/utils/cn';
-import { formatPrice } from '@/utils/format';
+import { formatPrice, formatSold } from '@/utils/format';
 
 export const ProductCard = ({ product }: { product: Product }) => {
   const loggedIn = !!useUser().data;
@@ -104,9 +104,13 @@ export const ProductCard = ({ product }: { product: Product }) => {
                 aria-hidden="true"
               />
               {product.average_rating?.toFixed(1)} ({product.review_count})
+              {product.sold_count > 0 && ` · ${formatSold(product.sold_count)}`}
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">No reviews yet</p>
+            <p className="text-sm text-muted-foreground">
+              No reviews yet
+              {product.sold_count > 0 && ` · ${formatSold(product.sold_count)}`}
+            </p>
           )}
           <p className="flex flex-wrap items-baseline gap-2">
             <span className="text-base font-semibold text-card-foreground">

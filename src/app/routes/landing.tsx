@@ -23,6 +23,7 @@ const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
   { value: 'price_asc', label: 'Price: low to high' },
   { value: 'price_desc', label: 'Price: high to low' },
   { value: 'newest', label: 'Newest' },
+  { value: 'best_selling', label: 'Best selling' },
   { value: 'rating', label: 'Top rated' },
 ];
 const PRICE_BANDS: { label: string; min?: number; max?: number }[] = [

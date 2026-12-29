@@ -38,9 +38,18 @@ function withComputedPrice(product: Product): Product {
   });
   return {
     ...product,
+    sold_count: soldCount(product.id),
     variants,
     price: prices.length ? Math.min(...prices) : product.price,
   };
+}
+
+function soldCount(productId: number): number {
+  return [...db.orders.values()]
+    .filter((order) => order.status === 'completed')
+    .flatMap((order) => order.items)
+    .filter((item) => item.product_id === productId)
+    .reduce((sum, item) => sum + item.quantity, 0);
 }
 
 // The reason product rating fields are recomputed from stored reviews is because listing sort and detail summary must reflect reviews created during the test, so they cannot stay at the seeded zeros.
@@ -147,9 +156,14 @@ export const productHandlers = [
       (minPrice != null && maxPrice != null && minPrice > maxPrice) ||
       (minRating != null && (minRating < 0 || minRating > 5)) ||
       (inStockRaw != null && inStockRaw !== 'true' && inStockRaw !== 'false') ||
-      !['relevance', 'price_asc', 'price_desc', 'newest', 'rating'].includes(
-        sort,
-      )
+      ![
+        'relevance',
+        'price_asc',
+        'price_desc',
+        'newest',
+        'rating',
+        'best_selling',
+      ].includes(sort)
     ) {
       return bad();
     }
@@ -188,6 +202,8 @@ export const productHandlers = [
         (a, b) =>
           (b.average_rating ?? 0) - (a.average_rating ?? 0) || byNewest(a, b),
       );
+    else if (sort === 'best_selling')
+      sorted.sort((a, b) => soldCount(b.id) - soldCount(a.id));
     else sorted.sort(byNewest);
     const total = sorted.length;
     const page = sorted.slice(offset, offset + limit);

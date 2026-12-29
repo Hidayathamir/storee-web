@@ -16,7 +16,7 @@ import {
 } from '@/features/wishlist/api/wishlist';
 import { useUser } from '@/lib/auth';
 import { cn } from '@/utils/cn';
-import { formatPrice } from '@/utils/format';
+import { formatPrice, formatSold } from '@/utils/format';
 
 const ProductDetailRoute = () => {
   const navigate = useNavigate();
@@ -144,9 +144,13 @@ const ProductDetailRoute = () => {
               />
               {product.average_rating?.toFixed(1)} · {product.review_count}{' '}
               reviews
+              {product.sold_count > 0 && ` · ${formatSold(product.sold_count)}`}
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">No reviews yet</p>
+            <p className="text-sm text-muted-foreground">
+              No reviews yet
+              {product.sold_count > 0 && ` · ${formatSold(product.sold_count)}`}
+            </p>
           )}
           <p className="whitespace-pre-line text-sm text-muted-foreground">
             {product.description}
