@@ -152,32 +152,26 @@ test('change password wrong current rejected; correct works', async ({
   await page.getByRole('button', { name: /^save$/i }).click();
   // The reason this gives the save a moment before the API check is because the profile mutation has no visible toast in this flow, so the login probe below is the rejection signal.
   await page.waitForTimeout(1500);
-  const stillOld = await fetch(
-    `${API}/api/users/_login`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        username: user.username,
-        password: PASSWORD,
-      }),
-    },
-  );
+  const stillOld = await fetch(`${API}/api/users/_login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: user.username,
+      password: PASSWORD,
+    }),
+  });
   expect(stillOld.status).toBe(200);
   await page.getByLabel(/current password/i).fill(PASSWORD);
   await page.getByRole('button', { name: /^save$/i }).click();
   await page.waitForTimeout(1500);
-  const withNew = await fetch(
-    `${API}/api/users/_login`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        username: user.username,
-        password: newPassword,
-      }),
-    },
-  );
+  const withNew = await fetch(`${API}/api/users/_login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: user.username,
+      password: newPassword,
+    }),
+  });
   expect(withNew.status).toBe(200);
 });
 
