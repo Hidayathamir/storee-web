@@ -291,6 +291,12 @@ const OrderDetailRoute = () => {
               <span>Subtotal</span>
               <span>{formatPrice(order.subtotal)}</span>
             </p>
+            {!!order.bundle_discount && (
+              <p className="flex justify-between">
+                <span>Bundle deal</span>
+                <span>-{formatPrice(order.bundle_discount)}</span>
+              </p>
+            )}
             <p className="flex justify-between">
               <span>Discount</span>
               <span>-{formatPrice(order.discount_amount)}</span>

@@ -47,6 +47,17 @@ export type StoredPayout = Payout & { seller_id: number; request_id: string };
 export type StoredOrder = Order & { user_id: number };
 
 // The reason these maps use numeric ids is because the real API returns numeric ids, so fixtures and created entities stay type-compatible.
+export type StoredBundleDeal = {
+  id: number;
+  seller_id: number;
+  name: string;
+  min_quantity: number;
+  percent: number;
+  starts_at: string;
+  ends_at: string;
+  product_ids: number[];
+};
+
 export type StoredProductReport = {
   id: number;
   product_id: number;
@@ -69,6 +80,7 @@ export const db = {
   shipments: new Map<number, Shipment>(),
   vouchers: new Map<number, Voucher>(),
   flashSales: new Map<number, FlashSale>(),
+  bundleDeals: new Map<number, StoredBundleDeal>(),
   reviews: new Map<number, StoredReview>(),
   wishlist: new Map<number, WishlistItem>(),
   notifications: new Map<number, Notification>(),
@@ -223,6 +235,7 @@ export function seedStore(): void {
     subtotal: 1498000,
     voucher_id: null,
     voucher_code: '',
+    bundle_discount: 0,
     discount_amount: 0,
     shipping_voucher_code: '',
     shipping_discount: 0,

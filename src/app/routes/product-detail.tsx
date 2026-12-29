@@ -5,6 +5,10 @@ import { Link, useNavigate, useParams, useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
+import {
+  DealBadge,
+  DealProducts,
+} from '@/features/bundle-deals/components/product-deals';
 import { useAddCartItem } from '@/features/cart/api/cart';
 import {
   useRecommendedProducts,
@@ -32,7 +36,7 @@ const SimilarProducts = ({ productId }: { productId: number }) => (
   />
 );
 
-const ProductDetailRoute = () => {
+const ProductDetail = () => {
   const navigate = useNavigate();
   const { productId: pid } = useParams();
   const location = useLocation();
@@ -177,6 +181,7 @@ const ProductDetailRoute = () => {
               An admin removed this product. Reason: {product.removed_reason}
             </p>
           )}
+          <DealBadge productId={product.id} />
           <p className="whitespace-pre-line text-sm text-muted-foreground">
             {product.description}
           </p>
@@ -375,10 +380,17 @@ const ProductDetailRoute = () => {
         sellerId={product.seller_id}
       />
       <div className="mt-8">
+        <DealProducts productId={product.id} />
         <SimilarProducts productId={product.id} />
       </div>
     </main>
   );
+};
+
+const ProductDetailRoute = () => {
+  const { productId } = useParams();
+  // The reason the page has a key is because the quantity and the variant of one product must not stay when the buyer opens the next one.
+  return <ProductDetail key={productId} />;
 };
 
 export default ProductDetailRoute;

@@ -210,7 +210,10 @@ const SellerFlashSalesRoute = () => {
   const sales = salesQuery.data?.items ?? [];
   const allProducts = productsQuery.data?.pages.flatMap((p) => p.items) ?? [];
   // The reason remaining pages load automatically is because the variant dropdown and row labels must cover every product, not just the first page.
-  const { fetchNextPage, hasNextPage, isFetchingNextPage } = productsQuery;
+  const { fetchNextPage, isFetchingNextPage, isFetchNextPageError } =
+    productsQuery;
+  // The reason a failed page stops the loading is because the effect would ask again at once, without an end.
+  const hasNextPage = productsQuery.hasNextPage && !isFetchNextPageError;
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);

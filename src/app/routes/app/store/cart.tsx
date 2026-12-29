@@ -120,7 +120,14 @@ const CartRoute = () => {
 
       {items.length > 0 && (
         <div className="mt-6 flex items-center justify-between rounded border bg-card p-4">
-          <p className="font-semibold">Total: {formatPrice(cart?.total)}</p>
+          <div>
+            {!!cart?.bundle_discount && (
+              <p className="text-sm text-primary">
+                Bundle deal: -{formatPrice(cart.bundle_discount)}
+              </p>
+            )}
+            <p className="font-semibold">Total: {formatPrice(cart?.total)}</p>
+          </div>
           {hasUnavailable ? (
             <p role="alert" className="text-sm text-destructive">
               Remove unavailable items to continue.

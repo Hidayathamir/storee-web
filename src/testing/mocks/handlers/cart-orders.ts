@@ -19,6 +19,7 @@ import {
 } from '../db';
 import { quoteShipping } from '../shipping';
 
+import { bundleDiscounts } from './bundle-deals';
 import { validateVoucherCode } from './promo';
 import { apiUrl, envelope, errorEnvelope, listEnvelope } from './shared';
 
@@ -109,11 +110,13 @@ function toCartItem(item: StoredCartItem): CartItem {
 
 function cartSnapshot(userId: number): Cart {
   const items = userCartItems(userId).map(toCartItem);
+  const bundle = bundleDiscounts(items);
   return {
     id: 1,
     user_id: userId,
     items,
-    total: items.reduce((sum, i) => sum + i.subtotal, 0),
+    bundle_discount: bundle.total,
+    total: items.reduce((sum, i) => sum + i.subtotal, 0) - bundle.total,
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
   };
@@ -189,10 +192,12 @@ export const cartHandlers = [
       shipping?: ShippingChoice[];
     };
     const subtotal = cartSubtotal(user.id);
+    const bundle = bundleDiscounts(userCartItems(user.id));
+    const goods = subtotal - bundle.total;
     const code = (body.voucher_code ?? '').trim();
     let discount = 0;
     if (code) {
-      const result = validateVoucherCode(code, subtotal);
+      const result = validateVoucherCode(code, goods);
       if (!result.ok) return errorEnvelope(result.message, 400);
       discount = result.discount_amount;
     }
@@ -204,19 +209,16 @@ export const cartHandlers = [
       : [];
     if (!shipping) return errorEnvelope('unknown shipping option', 400);
     const shippingCost = shipping.reduce((sum, q) => sum + q.cost, 0);
-    const free = freeShipping(
-      body.shipping_voucher_code,
-      subtotal,
-      shippingCost,
-    );
+    const free = freeShipping(body.shipping_voucher_code, goods, shippingCost);
     if (!free.ok) return errorEnvelope(free.message, 400);
     return envelope({
       subtotal,
+      bundle_discount: bundle.total,
       discount_amount: discount,
       shipping_cost: shippingCost,
       shipping_discount: free.discount,
       shipping,
-      total: Math.max(0, subtotal - discount) + shippingCost - free.discount,
+      total: Math.max(0, goods - discount) + shippingCost - free.discount,
     });
   }),
 ];
@@ -315,6 +317,7 @@ export const mockOrder: StoredOrder = {
   voucher_code: '',
   shipping_voucher_code: '',
   shipping_discount: 0,
+  bundle_discount: 0,
   discount_amount: 0,
   seller_amount: 1498000,
   shipping_cost: 0,
@@ -704,11 +707,9 @@ export const orderHandlers = [
     if (!quotes) return errorEnvelope('unknown shipping option', 400);
     const shippingCost = quotes.reduce((sum, q) => sum + q.cost, 0);
     const subtotal = cartRows.reduce((sum, i) => sum + i.quantity * i.price, 0);
-    const free = freeShipping(
-      body.shipping_voucher_code,
-      subtotal,
-      shippingCost,
-    );
+    const bundle = bundleDiscounts(cartRows);
+    const goods = subtotal - bundle.total;
+    const free = freeShipping(body.shipping_voucher_code, goods, shippingCost);
     if (!free.ok) return errorEnvelope(free.message, 400);
     if (free.voucher) free.voucher.used_count += 1;
     let discount = 0;
@@ -716,7 +717,7 @@ export const orderHandlers = [
     let isShopVoucher = false;
     let voucherCode = '';
     if (body.voucher_code) {
-      const result = validateVoucherCode(body.voucher_code, subtotal);
+      const result = validateVoucherCode(body.voucher_code, goods);
       if (!result.ok) return errorEnvelope(result.message, 400);
       discount = result.discount_amount;
       voucherId = result.voucher.id;
@@ -751,7 +752,7 @@ export const orderHandlers = [
     });
     const checkout = {
       id: nextId('checkouts'),
-      total: Math.max(0, subtotal - discount) + shippingCost - free.discount,
+      total: Math.max(0, goods - discount) + shippingCost - free.discount,
       order_ids: [] as number[],
     };
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
@@ -764,11 +765,13 @@ export const orderHandlers = [
           .filter((i) => i.seller_id === sellerId)
           .map((i) => ({ ...i, order_id: id }));
         const ownSubtotal = own.reduce((sum, i) => sum + i.subtotal, 0);
+        const ownBundle = bundle.bySeller.get(sellerId) ?? 0;
+        const ownGoods = ownSubtotal - ownBundle;
         // The reason each share is a difference of running totals is because separate rounding would lose or add units.
         const share = (part: number) =>
-          subtotal ? Math.floor((discount * part) / subtotal) : 0;
-        const ownDiscount = share(before + ownSubtotal) - share(before);
-        before += ownSubtotal;
+          goods ? Math.floor((discount * part) / goods) : 0;
+        const ownDiscount = share(before + ownGoods) - share(before);
+        before += ownGoods;
         const quote = quotes.find((q) => q.seller_id === sellerId);
         const cost = quote?.cost ?? 0;
         const freeShare = (part: number) =>
@@ -789,14 +792,13 @@ export const orderHandlers = [
           address_id: address.id,
           status: 'pending_payment',
           subtotal: ownSubtotal,
+          bundle_discount: ownBundle,
           discount_amount: ownDiscount,
-          total: ownSubtotal - ownDiscount + cost - ownFree,
+          total: ownGoods - ownDiscount + cost - ownFree,
           shipping_discount: ownFree,
           shipping_voucher_code: free.voucher?.code ?? '',
           // The reason the shop loses only its own voucher is because the platform pays the platform vouchers.
-          seller_amount: isShopVoucher
-            ? ownSubtotal - ownDiscount
-            : ownSubtotal,
+          seller_amount: isShopVoucher ? ownGoods - ownDiscount : ownGoods,
           refund: null,
           return_request: null,
           voucher_id: voucherId,
@@ -822,6 +824,7 @@ export const orderHandlers = [
     return envelope({
       id: checkout.id,
       subtotal,
+      bundle_discount: bundle.total,
       discount_amount: discount,
       shipping_cost: shippingCost,
       shipping_discount: free.discount,

@@ -10,6 +10,7 @@ import {
   Package,
   ClipboardList,
   Flag,
+  Gift,
   PanelLeft,
   ShoppingCart,
   User2,
@@ -189,6 +190,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           name: 'Reviews',
           to: paths.app.sellerReviews.getHref(),
           icon: Star,
+        },
+        {
+          name: 'Bundle deals',
+          to: paths.app.sellerBundleDeals.getHref(),
+          icon: Gift,
         },
         {
           name: 'Flash sales',
