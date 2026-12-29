@@ -8,6 +8,7 @@ import { paths } from '@/config/paths';
 import { useAddCartItem } from '@/features/cart/api/cart';
 import { useProduct } from '@/features/products/api/get-products';
 import { ProductReviews } from '@/features/products/components/product-reviews';
+import { BanButton } from '@/features/users/components/ban-button';
 import {
   useAddToWishlist,
   useRemoveFromWishlist,
@@ -283,6 +284,21 @@ const ProductDetailRoute = () => {
                 Chat with seller
               </Link>
             )}
+            {user?.is_admin && product.status === 'banned' && (
+              <p className="flex min-h-11 items-center text-sm font-medium text-destructive">
+                The seller is banned.
+              </p>
+            )}
+            {user?.is_admin &&
+              product.seller &&
+              !isOwn &&
+              product.status !== 'banned' && (
+                <BanButton
+                  userId={product.seller.id}
+                  name={`${product.seller.name} (@${product.seller.username})`}
+                  label="Ban seller"
+                />
+              )}
             {loggedIn && (
               <Button
                 variant="outline"

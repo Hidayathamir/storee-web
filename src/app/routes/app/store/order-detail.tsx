@@ -26,6 +26,7 @@ const REFUND_REASONS: Record<string, string> = {
   late_payment: 'the payment came after the deadline.',
   not_shipped: 'the seller did not ship in time.',
   returned: 'the return was approved.',
+  shop_closed: 'the shop is closed.',
 };
 
 const OrderDetailRoute = () => {

@@ -197,9 +197,12 @@ export const productHandlers = [
       facets,
     });
   }),
-  http.get(apiUrl('/api/products/:id'), ({ params }) => {
+  http.get(apiUrl('/api/products/:id'), ({ request, params }) => {
     const product = db.products.get(Number(params.id));
-    if (!product) {
+    const isHidden =
+      product?.status === 'banned' &&
+      !showsDrafts(request, String(product.seller_id));
+    if (!product || isHidden) {
       return HttpResponse.json(
         {
           data: null,
