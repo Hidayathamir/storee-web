@@ -292,7 +292,7 @@ const ProductDetailRoute = () => {
             {user?.is_admin &&
               product.seller &&
               !isOwn &&
-              product.status !== 'banned' && (
+              product.status === 'active' && (
                 <BanButton
                   userId={product.seller.id}
                   name={`${product.seller.name} (@${product.seller.username})`}

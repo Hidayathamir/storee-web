@@ -60,7 +60,7 @@ test('an admin bans a seller from the product page', async () => {
   ).not.toBeInTheDocument();
 });
 
-test('only an admin sees the ban button, and not for their own product', async () => {
+test('only an admin sees the ban button, and only for an active product of somebody else', async () => {
   db.users.set(1, { ...db.users.get(1)!, is_admin: false });
   const { unmount } = await renderApp(<ProductDetailRoute />, product);
   await screen.findByRole('link', { name: 'Chat with seller' });
@@ -70,6 +70,15 @@ test('only an admin sees the ban button, and not for their own product', async (
   unmount();
 
   db.users.set(1, { ...db.users.get(1)!, is_admin: true });
+  // The reason a draft has no ban button is because the page cannot tell there whether the seller is banned already.
+  db.products.set(1, { ...db.products.get(1)!, status: 'draft' });
+  const view = await renderApp(<ProductDetailRoute />, product);
+  await screen.findByRole('link', { name: 'Chat with seller' });
+  expect(
+    screen.queryByRole('button', { name: 'Ban seller' }),
+  ).not.toBeInTheDocument();
+  view.unmount();
+
   db.products.set(1, { ...db.products.get(1)!, seller_id: 1 });
   await renderApp(<ProductDetailRoute />, product);
   await screen.findByText(/this is your product/i);
