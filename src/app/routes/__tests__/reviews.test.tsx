@@ -5,7 +5,11 @@ import OrderDetailRoute from '@/app/routes/app/store/order-detail';
 import ProductDetailRoute from '@/app/routes/product-detail';
 import { markSession } from '@/lib/session';
 import { db } from '@/testing/mocks/db';
-import { apiUrl, envelope } from '@/testing/mocks/handlers/shared';
+import {
+  apiUrl,
+  envelope,
+  errorEnvelope,
+} from '@/testing/mocks/handlers/shared';
 import { server } from '@/testing/mocks/server';
 import {
   fireEvent,
@@ -137,6 +141,96 @@ test('the author changes the review and removes a photo', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
   expect(await screen.findByText('No reviews yet.')).toBeInTheDocument();
   confirm.mockRestore();
+});
+
+// The reason the calls are recorded is because a second try must not repeat a step that worked.
+const failOnePhoto = (failAt: number) => {
+  const calls: string[] = [];
+  let count = 0;
+  server.use(
+    http.all(apiUrl('/api/products/1/reviews*'), ({ request }) => {
+      if (request.method !== 'GET')
+        calls.push(
+          `${request.method} ${new URL(request.url).pathname.split('/reviews')[1]}`,
+        );
+    }),
+    http.post(apiUrl('/api/products/1/reviews/:id/photos'), ({ params }) => {
+      count += 1;
+      if (count === failAt) return errorEnvelope('storage is down', 500);
+      const review = db.reviews.get(Number(params.id))!;
+      review.photos = [...(review.photos ?? []), photo(20 + count)];
+      return envelope({});
+    }),
+  );
+  return calls;
+};
+const pickPhotos = (...names: string[]) =>
+  fireEvent.change(screen.getByLabelText('Review photo files'), {
+    target: {
+      files: names.map((name) => new File(['x'], name, { type: 'image/png' })),
+    },
+  });
+
+test('a new review keeps the photo that failed, and sends only that one again', async () => {
+  const calls = failOnePhoto(2);
+  await renderApp(<ProductDetailRoute />, product);
+  await userEvent.click(await screen.findByRole('button', { name: '4 stars' }));
+  pickPhotos('1.png', '2.png');
+  expect(await screen.findByText(/photos \(2 of 5\)/i)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Add review' }));
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Save review' }),
+  );
+  expect(
+    await screen.findByRole('link', { name: 'Open photo 2 of 2' }),
+  ).toBeInTheDocument();
+  const id = [...db.reviews.keys()][0];
+  expect(calls.filter((call) => call.endsWith('photos'))).toHaveLength(3);
+  expect(db.reviews.size).toBe(1);
+  expect(db.reviews.get(id)!.photos!.map((p) => p.id)).toEqual([21, 23]);
+});
+
+test('a second try after a failed photo never deletes a kept photo', async () => {
+  addReview(5, { user_id: 1, photos: [photo(8), photo(9)] });
+  const calls = failOnePhoto(1);
+  await renderApp(<ProductDetailRoute />, product);
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Remove photo 1' }));
+  pickPhotos('3.png');
+  expect(await screen.findByText(/photos \(2 of 5\)/i)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Save review' }));
+  await waitFor(() => expect(calls).toContain('POST /5/photos'));
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Save review' })).toBeEnabled(),
+  );
+  expect(screen.getByText(/photos \(2 of 5\)/i)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Save review' }));
+  expect(
+    await screen.findByRole('link', { name: 'Open photo 2 of 2' }),
+  ).toHaveAttribute('href', photo(22).url);
+  expect(calls.filter((call) => call.startsWith('DELETE'))).toEqual([
+    'DELETE /5/photos/8',
+  ]);
+  expect(db.reviews.get(5)!.photos!.map((p) => p.id)).toEqual([9, 22]);
+});
+
+test('only a buyer who received the product gets the form', async () => {
+  db.orders.clear();
+  await renderApp(<ProductDetailRoute />, product);
+  expect(
+    await screen.findByText(/you can write a review after you receive/i),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole('form')).not.toBeInTheDocument();
+});
+
+test('the own review is shown once, above newer reviews', async () => {
+  addReview(5, { user_id: 1 });
+  addReview(6);
+  await renderApp(<ProductDetailRoute />, product);
+  const own = await screen.findByRole('list', { name: 'Your review' });
+  expect(within(own).getByText('Text 5')).toBeInTheDocument();
+  expect(await screen.findByText('Text 6')).toBeInTheDocument();
+  expect(screen.getAllByText('Text 5')).toHaveLength(1);
 });
 
 test('other users only read the review', async () => {

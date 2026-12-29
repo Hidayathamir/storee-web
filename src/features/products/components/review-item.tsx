@@ -83,6 +83,7 @@ export const ReviewItem = ({ review, isSeller }: ReviewItemProps) => {
           productId={review.product_id}
           review={review}
           onDone={() => setOpen(undefined)}
+          onCancel={() => setOpen(undefined)}
         />
       </li>
     );

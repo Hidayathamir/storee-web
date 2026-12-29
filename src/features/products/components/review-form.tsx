@@ -7,27 +7,36 @@ import { useNotifications } from '@/components/ui/notifications';
 import { ProductReview } from '@/types/api';
 import { shrinkPhoto } from '@/utils/shrink-photo';
 
-import { MAX_REVIEW_PHOTOS, useSaveReview } from '../api/reviews';
-
-type NewPhoto = { id: string; blob: Blob; url: string };
+import { MAX_REVIEW_PHOTOS, NewPhoto, useSaveReview } from '../api/reviews';
 
 type ReviewFormProps = {
   productId: number;
   review?: ProductReview;
+  onStart?: () => void;
   onDone?: () => void;
+  onCancel?: () => void;
 };
 
-export const ReviewForm = ({ productId, review, onDone }: ReviewFormProps) => {
+export const ReviewForm = ({
+  productId,
+  review,
+  onStart,
+  onDone,
+  onCancel,
+}: ReviewFormProps) => {
   const save = useSaveReview();
   const input = useRef<HTMLInputElement>(null);
   const [rating, setRating] = useState(review?.rating ?? 0);
   const [hovered, setHovered] = useState(0);
   const [showError, setShowError] = useState(false);
-  const [kept, setKept] = useState(review?.photos ?? []);
+  const [removed, setRemoved] = useState<number[]>([]);
   const [added, setAdded] = useState<NewPhoto[]>([]);
   const [isReading, setIsReading] = useState(false);
   const urls = useRef<string[]>([]);
   const isSending = useRef(false);
+  const savedId = useRef<number>();
+  const deletedIds = useRef<number[]>([]);
+  const kept = (review?.photos ?? []).filter((p) => !removed.includes(p.id));
 
   useEffect(() => {
     const created = urls.current;
@@ -67,16 +76,23 @@ export const ReviewForm = ({ productId, review, onDone }: ReviewFormProps) => {
     if (isSending.current) return;
     isSending.current = true;
     const text = new FormData(event.currentTarget).get('review_text');
+    onStart?.();
     save.mutate(
       {
         productId,
-        reviewId: review?.id,
+        reviewId: savedId.current ?? review?.id,
         rating,
         review_text: String(text ?? '').trim(),
-        removedPhotoIds: (review?.photos ?? [])
-          .filter((photo) => !kept.includes(photo))
-          .map((photo) => photo.id),
-        newPhotos: added.map((photo) => photo.blob),
+        removedPhotoIds: removed.filter(
+          (id) => !deletedIds.current.includes(id),
+        ),
+        newPhotos: added,
+        onSaved: (id) => {
+          savedId.current = id;
+        },
+        onPhotoRemoved: (id) => deletedIds.current.push(id),
+        onPhotoSent: (photo) =>
+          setAdded((old) => old.filter((p) => p !== photo)),
       },
       {
         onSettled: () => {
@@ -91,7 +107,7 @@ export const ReviewForm = ({ productId, review, onDone }: ReviewFormProps) => {
     ...kept.map((photo) => ({
       key: `kept-${photo.id}`,
       url: photo.url,
-      remove: () => setKept((old) => old.filter((p) => p !== photo)),
+      remove: () => setRemoved((old) => [...old, photo.id]),
     })),
     ...added.map((photo) => ({
       key: photo.id,
@@ -161,7 +177,7 @@ export const ReviewForm = ({ productId, review, onDone }: ReviewFormProps) => {
           Photos ({photos.length} of {MAX_REVIEW_PHOTOS}), everybody can see
           them
         </p>
-        <div className="mt-2 flex flex-wrap gap-3">
+        <div className="mt-3 flex flex-wrap gap-3">
           {photos.map((photo, i) => (
             <div key={photo.key} className="relative">
               <img
@@ -173,9 +189,12 @@ export const ReviewForm = ({ productId, review, onDone }: ReviewFormProps) => {
                 type="button"
                 aria-label={`Remove photo ${i + 1}`}
                 onClick={photo.remove}
-                className="absolute -right-2 -top-2 flex size-8 items-center justify-center rounded-full border bg-card shadow"
+                disabled={save.isPending}
+                className="absolute -right-3 -top-3 flex size-11 items-center justify-center rounded-full"
               >
-                <X className="size-4" aria-hidden="true" />
+                <span className="flex size-7 items-center justify-center rounded-full border bg-card shadow">
+                  <X className="size-4" aria-hidden="true" />
+                </span>
               </button>
             </div>
           ))}
@@ -184,7 +203,7 @@ export const ReviewForm = ({ productId, review, onDone }: ReviewFormProps) => {
               type="button"
               variant="outline"
               className="size-24 flex-col"
-              disabled={isReading}
+              disabled={isReading || save.isPending}
               onClick={() => input.current?.click()}
             >
               <ImagePlus className="size-5" aria-hidden="true" />
@@ -218,7 +237,7 @@ export const ReviewForm = ({ productId, review, onDone }: ReviewFormProps) => {
             size="sm"
             variant="outline"
             disabled={save.isPending}
-            onClick={onDone}
+            onClick={onCancel}
           >
             Cancel
           </Button>

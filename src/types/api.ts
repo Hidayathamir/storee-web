@@ -333,6 +333,7 @@ export type ProductReview = {
   updated_at: string;
 };
 
+export type MyReview = { review: ProductReview | null; can_review: boolean };
 export type ProductReviewSummary = {
   product_id: number;
   average_rating: number;

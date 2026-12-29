@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 
 import { Button } from '@/components/ui/button';
@@ -6,7 +6,7 @@ import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useUser } from '@/lib/auth';
 
-import { useReviewSummary, useReviews } from '../api/reviews';
+import { useMyReview, useReviewSummary, useReviews } from '../api/reviews';
 
 import { ReviewForm } from './review-form';
 import { ReviewItem } from './review-item';
@@ -20,8 +20,14 @@ export const ProductReviews = ({
   const user = useUser().data;
   const query = useReviews(productId);
   const summary = useReviewSummary(productId).data;
-  const reviews = query.data?.pages.flatMap((page) => page.items) ?? [];
   const isSeller = !!user && user.id === sellerId;
+  const mine = useMyReview(productId, !!user && !isSeller).data;
+  const own = mine?.review ?? undefined;
+  const reviews = (
+    query.data?.pages.flatMap((page) => page.items) ?? []
+  ).filter((review) => review.id !== own?.id);
+  // The reason the form stays open after a failed save is because the review can exist already while some of its photos were not sent.
+  const [isSaving, setIsSaving] = useState(false);
   const location = useLocation();
   const section = useRef<HTMLElement>(null);
 
@@ -51,12 +57,25 @@ export const ProductReviews = ({
           to write a review. Reviews require a completed purchase.
         </p>
       )}
-      {user &&
-        !isSeller &&
-        query.data &&
-        !reviews.some((review) => review.user_id === user.id) && (
-          <ReviewForm productId={productId} />
-        )}
+      {mine &&
+        (mine.can_review || isSaving ? (
+          <ReviewForm
+            productId={productId}
+            review={own}
+            onStart={() => setIsSaving(true)}
+            onDone={() => setIsSaving(false)}
+            onCancel={() => setIsSaving(false)}
+          />
+        ) : own ? (
+          <ul aria-label="Your review">
+            <ReviewItem review={own} isSeller={false} />
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            You can write a review after you receive this product and complete
+            the order.
+          </p>
+        ))}
 
       <QueryState
         isLoading={query.isLoading}
@@ -67,7 +86,7 @@ export const ProductReviews = ({
         skeletonClassName="h-20 w-full"
         skeletonCount={2}
       />
-      {query.data && reviews.length === 0 && (
+      {query.data && reviews.length === 0 && !own && (
         <p className="text-sm text-muted-foreground">No reviews yet.</p>
       )}
       <ul className="space-y-3">

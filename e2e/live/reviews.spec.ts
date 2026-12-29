@@ -140,7 +140,6 @@ test('a buyer sends a review with a photo, and the seller replies', async ({
 
 test('review before delivery blocked', async ({ page }) => {
   const buyer = await seedOrder('pending');
-  // The reason this asserts via API login state after the UI submit is because the form renders for any logged-in user, so only the backend 403 (and absence of the review) proves the block.
   const attempt = await fetch(`${API}/api/products/${productId}/reviews`, {
     method: 'POST',
     headers: {
@@ -151,12 +150,12 @@ test('review before delivery blocked', async ({ page }) => {
   });
   expect(attempt.status).toBe(403);
   await openProduct(page, buyer.token);
-  await page.getByRole('button', { name: /^4 stars$/i }).click();
-  await page.getByLabel(/review \(optional\)/i).fill('too soon text');
-  await page.getByRole('button', { name: /add review/i }).click();
-  await page.waitForTimeout(1500);
-  await page.reload();
-  await expect(page.getByText('too soon text')).toHaveCount(0);
+  await expect(
+    page.getByText(/you can write a review after you receive/i),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /add review/i })).toHaveCount(
+    0,
+  );
 });
 
 test('a review needs stars, but no text', async ({ page }) => {

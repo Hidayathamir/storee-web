@@ -71,6 +71,14 @@ const toReview = (review: StoredReview): ProductReview => {
   };
 };
 
+const hasReceived = (userId: number, productId: number) =>
+  [...db.orders.values()].some(
+    (order) =>
+      order.user_id === userId &&
+      order.status === 'completed' &&
+      order.items.some((item) => item.product_id === productId),
+  );
+
 const findReview = (params: Record<string, unknown>) => {
   const review = db.reviews.get(Number(params.reviewId));
   return review?.product_id === Number(params.id) ? review : undefined;
@@ -267,13 +275,7 @@ export const productHandlers = [
       if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
         return errorEnvelope('rating must be between 1 and 5', 400);
       }
-      const eligible = [...db.orders.values()].some(
-        (order) =>
-          order.user_id === user.id &&
-          order.status === 'completed' &&
-          order.items.some((item) => item.product_id === productId),
-      );
-      if (!eligible)
+      if (!hasReceived(user.id, productId))
         return errorEnvelope(
           'only buyers who received the order can review',
           403,
@@ -371,6 +373,18 @@ export const productHandlers = [
       return envelope('removed');
     },
   ),
+  http.get(apiUrl('/api/products/:id/reviews/_mine'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const productId = Number(params.id);
+    const review = [...db.reviews.values()].find(
+      (r) => r.product_id === productId && r.user_id === user.id,
+    );
+    return envelope({
+      review: review ? toReview(review) : null,
+      can_review: !review && hasReceived(user.id, productId),
+    });
+  }),
   http.post(
     apiUrl('/api/products/:id/reviews/:reviewId/photos'),
     async ({ request, params }) => {
