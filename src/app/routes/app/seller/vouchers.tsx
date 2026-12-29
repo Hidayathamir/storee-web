@@ -12,6 +12,7 @@ import {
   useUpdateVoucher,
   useVouchers,
 } from '@/features/vouchers/api/vouchers';
+import { useUser } from '@/lib/auth';
 import type { Voucher } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
 import { formatPrice } from '@/utils/format';
@@ -40,6 +41,7 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
               discount_value: voucher.discount_value,
               min_spend: voucher.min_spend,
               usage_limit: voucher.usage_limit,
+              per_user_limit: voucher.per_user_limit || undefined,
               expires_at: toLocalInput(voucher.expires_at),
             },
           }}
@@ -55,6 +57,7 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
                   usage_limit: v.usage_limit
                     ? Number(v.usage_limit)
                     : undefined,
+                  per_user_limit: v.per_user_limit,
                   expires_at: new Date(v.expires_at).toISOString(),
                 },
               },
@@ -97,6 +100,12 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
                 error={formState.errors['usage_limit']}
               />
               <Input
+                label="Uses per buyer (1-5)"
+                type="number"
+                registration={register('per_user_limit')}
+                error={formState.errors['per_user_limit']}
+              />
+              <Input
                 label="Expires at"
                 type="datetime-local"
                 registration={register('expires_at')}
@@ -131,7 +140,8 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
         {voucher.discount_type === 'percent'
           ? '%'
           : ` (${formatPrice(voucher.discount_value)})`}{' '}
-        · used {voucher.used_count}/{voucher.usage_limit || '∞'} · expires{' '}
+        · used {voucher.used_count}/{voucher.usage_limit || '∞'} ·{' '}
+        {voucher.per_user_limit || '∞'} per buyer · expires{' '}
         {new Date(voucher.expires_at).toLocaleDateString()}
       </p>
       <div className="flex gap-2">
@@ -158,6 +168,11 @@ const voucherSchema = z
     discount_value: z.coerce.number().min(1).int(),
     min_spend: z.coerce.number().min(0).int().optional(),
     usage_limit: z.coerce.number().min(0).int().optional(),
+    // The reason an empty field becomes undefined is because the server then applies its default of one use.
+    per_user_limit: z.preprocess(
+      (v) => (v === '' || v == null ? undefined : Number(v)),
+      z.number().int().min(1).max(5).optional(),
+    ),
     expires_at: z.string().min(1, 'Required'),
   })
   .refine((v) => v.discount_type !== 'percent' || v.discount_value <= 100, {
@@ -166,7 +181,12 @@ const voucherSchema = z
   });
 
 const SellerVouchersRoute = () => {
-  const vouchersQuery = useVouchers();
+  const user = useUser().data;
+  // The reason an admin has no seller filter is because admins manage the vouchers of the platform and of every shop.
+  const vouchersQuery = useVouchers({
+    sellerId: user?.is_admin ? undefined : user?.id,
+    queryConfig: { enabled: !!user },
+  });
   const createVoucher = useCreateVoucher();
   const vouchers = vouchersQuery.data?.items ?? [];
 
@@ -185,6 +205,7 @@ const SellerVouchersRoute = () => {
                 discount_value: Number(v.discount_value),
                 min_spend: v.min_spend ? Number(v.min_spend) : undefined,
                 usage_limit: v.usage_limit ? Number(v.usage_limit) : undefined,
+                per_user_limit: v.per_user_limit,
                 expires_at: new Date(v.expires_at).toISOString(),
               })
             }
@@ -222,6 +243,12 @@ const SellerVouchersRoute = () => {
                   type="number"
                   registration={register('usage_limit')}
                   error={formState.errors['usage_limit']}
+                />
+                <Input
+                  label="Uses per buyer (1-5)"
+                  type="number"
+                  registration={register('per_user_limit')}
+                  error={formState.errors['per_user_limit']}
                 />
                 <Input
                   label="Expires at"

@@ -14,20 +14,23 @@ import {
   Voucher,
 } from '@/types/api';
 
-export const getVouchers = (params: { cursor?: string; limit?: number } = {}) =>
-  apiGet<ListResponse<Voucher>>('/api/vouchers', params);
+export const getVouchers = (
+  params: { cursor?: string; limit?: number; seller_id?: number } = {},
+) => apiGet<ListResponse<Voucher>>('/api/vouchers', params);
 
 export function useVouchers({
+  sellerId,
   queryConfig,
 }: {
+  sellerId?: number;
   queryConfig?: Omit<
     UseQueryOptions<ListResponse<Voucher>>,
     'queryKey' | 'queryFn'
   >;
 } = {}) {
   return useQuery({
-    queryKey: ['vouchers'],
-    queryFn: () => getVouchers({ limit: 50 }),
+    queryKey: ['vouchers', { sellerId }],
+    queryFn: () => getVouchers({ limit: 50, seller_id: sellerId }),
     ...queryConfig,
   });
 }

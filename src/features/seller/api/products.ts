@@ -20,6 +20,8 @@ import {
 const invalidateProducts = (qc: ReturnType<typeof useQueryClient>) => {
   qc.invalidateQueries({ queryKey: ['products'] });
   qc.invalidateQueries({ queryKey: ['products-search'] });
+  qc.invalidateQueries({ queryKey: ['product'] });
+  qc.invalidateQueries({ queryKey: ['product-variants'] });
 };
 
 export const createProduct = (body: CreateProductRequest) =>
@@ -140,7 +142,8 @@ export function useUpdateVariant({
   const qc = useQueryClient();
   return useMutation({
     mutationFn: updateVariant,
-    onSuccess: () => invalidateProducts(qc),
+    // The reason a failure also refreshes is because a 409 means that the stock on screen is old.
+    onSettled: () => invalidateProducts(qc),
     ...mutationConfig,
   });
 }

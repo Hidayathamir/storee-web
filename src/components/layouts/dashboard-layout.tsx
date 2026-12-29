@@ -105,6 +105,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const cartCount = cartQuery.data?.items?.length ?? 0;
   const unreadCount = unreadQuery.data?.unread_count ?? 0;
   // The reason the Seller group is hidden for buyers is because only users who own a product can use seller pages; is_seller comes from _current.
+  const isAdmin = user.data?.is_admin ?? false;
   const isSeller = user.data?.is_seller ?? false;
 
   const navigationGroups: { label: string; items: SideNavigationItem[] }[] = [
@@ -149,11 +150,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           icon: Store,
         },
         {
-          name: 'Seller categories',
-          to: paths.app.sellerCategories.getHref(),
-          icon: Tags,
-        },
-        {
           name: 'Flash sales',
           to: paths.app.sellerFlashSales.getHref(),
           icon: Zap,
@@ -165,11 +161,25 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         },
       ],
     },
+    {
+      label: 'Admin',
+      items: [
+        {
+          name: 'Categories',
+          to: paths.app.sellerCategories.getHref(),
+          icon: Tags,
+        },
+      ],
+    },
   ];
 
   const renderNav = (compact = false) =>
     navigationGroups
-      .filter((group) => group.label !== 'Seller' || isSeller)
+      .filter(
+        (group) =>
+          (group.label !== 'Seller' || isSeller || isAdmin) &&
+          (group.label !== 'Admin' || isAdmin),
+      )
       .map((group) => (
         <div key={group.label} className="space-y-1">
           <p className="px-2 pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">

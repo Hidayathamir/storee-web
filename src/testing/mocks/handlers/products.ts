@@ -67,12 +67,19 @@ export const resetProducts = () => {
   db.products.clear();
 };
 
+// The reason drafts need the seller filter is because the backend shows them only in the caller's own shop.
+const showsDrafts = (request: Request, sellerId: string | null) => {
+  const user = findUserByRequest(request);
+  return !!sellerId && (user?.is_admin || user?.id === Number(sellerId));
+};
+
 export const productHandlers = [
   http.get(apiUrl('/api/products'), ({ request }) => {
     const sellerId = new URL(request.url).searchParams.get('seller_id');
     const items = [...db.products.values()]
       .map(withComputedPrice)
-      .filter((p) => !sellerId || p.seller_id === Number(sellerId));
+      .filter((p) => !sellerId || p.seller_id === Number(sellerId))
+      .filter((p) => p.status === 'active' || showsDrafts(request, sellerId));
     return listEnvelope(items);
   }),
   http.get(apiUrl('/api/products/_search'), ({ request }) => {
@@ -118,7 +125,12 @@ export const productHandlers = [
     ) {
       return bad();
     }
-    let items = [...db.products.values()].map(withComputedPrice);
+    let items = [...db.products.values()]
+      .map(withComputedPrice)
+      .filter(
+        (p) =>
+          p.status === 'active' || showsDrafts(request, sp.get('seller_id')),
+      );
     if (q) {
       const needle = q.toLowerCase();
       items = items.filter((p) => p.name.toLowerCase().includes(needle));

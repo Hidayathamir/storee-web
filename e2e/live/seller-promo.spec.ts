@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  adminToken,
   api,
   enterApp,
   makeCategory,
@@ -35,9 +36,13 @@ test.beforeAll(async () => {
   productName = product.name;
   variantId = product.variantId;
 });
-async function openSellerPage(page: Page, name: RegExp): Promise<void> {
+async function openSellerPage(
+  page: Page,
+  name: RegExp,
+  token = seller.token,
+): Promise<void> {
   await acceptConfirms(page);
-  await enterApp(page, seller.token);
+  await enterApp(page, token);
   await page.getByRole('link', { name }).first().click();
   await expect(
     page.getByRole('heading', { name: /seller/i }).first(),
@@ -46,7 +51,7 @@ async function openSellerPage(page: Page, name: RegExp): Promise<void> {
   });
 }
 test('category create edit delete', async ({ page }) => {
-  await openSellerPage(page, /categories/i);
+  await openSellerPage(page, /^categories$/i, await adminToken());
   const catName = `PromoCat${suffix}`;
   await page
     .getByLabel(/^name$/i)

@@ -1,5 +1,7 @@
 import { ShipOrderForm } from '@/features/seller/components/ship-order-form';
 import { markSession } from '@/lib/session';
+import { db } from '@/testing/mocks/db';
+import { server } from '@/testing/mocks/server';
 import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 import SellerCategoriesRoute from '../categories';
@@ -165,8 +167,10 @@ test('seller creates and edits a product variant', async () => {
   await userEvent.type(screen.getByLabelText(/variant sku/i), 'KB-RGB75-WHT');
   await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
 
-  expect(await screen.findByText('KB-RGB75-BLK')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: /edit variant/i }));
+  expect(await screen.findByText('KB-RGB75-WHT')).toBeInTheDocument();
+  await userEvent.click(
+    screen.getAllByRole('button', { name: /edit variant/i })[0],
+  );
   await userEvent.clear(screen.getByLabelText(/^sku$/i));
   await userEvent.type(screen.getByLabelText(/^sku$/i), 'KB-RGB75-BLK2');
   await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
@@ -175,6 +179,48 @@ test('seller creates and edits a product variant', async () => {
       screen.queryByRole('button', { name: /cancel/i }),
     ).not.toBeInTheDocument(),
   );
+  expect(await screen.findByText('KB-RGB75-BLK2')).toBeInTheDocument();
+});
+
+test('variant edit sends stock only when the seller changed it', async () => {
+  const bodies: unknown[] = [];
+  server.events.on('request:start', async ({ request }) => {
+    if (request.method === 'PUT' && request.url.includes('/api/variants/'))
+      bodies.push(await request.clone().json());
+  });
+  await renderApp(<SellerProductsRoute />, { user: null });
+  const save = async (label: RegExp, value: string) => {
+    const [edit] = await screen.findAllByRole('button', {
+      name: /edit variant/i,
+    });
+    await userEvent.click(edit);
+    await userEvent.clear(screen.getByLabelText(label));
+    await userEvent.type(screen.getByLabelText(label), value);
+    await userEvent.click(
+      screen.getByRole('button', { name: /save variant/i }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByLabelText(/^sku$/i)).not.toBeInTheDocument(),
+    );
+  };
+
+  await userEvent.click(
+    await screen.findByRole('button', { name: /add variant/i }),
+  );
+  await userEvent.type(screen.getByLabelText(/variant sku/i), 'KB-NEW');
+  await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
+  await save(/^price$/i, '500');
+  await save(/^stock$/i, '77');
+  await screen.findByText(/77/);
+  await save(/^stock$/i, '80');
+  await waitFor(() => expect(bodies).toHaveLength(3));
+  server.events.removeAllListeners();
+
+  expect(bodies[0]).not.toHaveProperty('stock');
+  expect(bodies[0]).not.toHaveProperty('expected_stock');
+  expect(bodies[1]).toMatchObject({ stock: 77 });
+  expect(bodies[1]).toHaveProperty('expected_stock');
+  expect(bodies[2]).toMatchObject({ stock: 80, expected_stock: 77 });
 });
 
 test('seller edits a flash sale', async () => {
@@ -230,4 +276,33 @@ test('seller orders page lists orders containing their items', async () => {
   expect(
     await screen.findByText(/No orders contain your products yet/),
   ).toBeInTheDocument();
+});
+
+test('seller sets how often one buyer can use a voucher', async () => {
+  const bodies: unknown[] = [];
+  server.events.on('request:start', async ({ request }) => {
+    if (request.method === 'POST' && request.url.endsWith('/api/vouchers'))
+      bodies.push(await request.clone().json());
+  });
+  await renderApp(<SellerVouchersRoute />, { user: null });
+  expect(await screen.findByText(/1 per buyer/i)).toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText(/^code$/i), 'TWICE');
+  await userEvent.type(screen.getByLabelText(/discount value/i), '10');
+  await userEvent.type(screen.getByLabelText(/uses per buyer/i), '2');
+  await userEvent.type(
+    screen.getByLabelText(/expires at/i),
+    '2030-01-01T00:00',
+  );
+  await userEvent.click(screen.getByRole('button', { name: /^create$/i }));
+  expect(await screen.findByText('TWICE')).toBeInTheDocument();
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  server.events.removeAllListeners();
+  expect(bodies[0]).toMatchObject({ code: 'TWICE', per_user_limit: 2 });
+});
+
+test('seller sees their own draft product', async () => {
+  const product = db.products.get(1)!;
+  db.products.set(1, { ...product, name: 'Hidden Lamp', status: 'draft' });
+  await renderApp(<SellerProductsRoute />, { user: null });
+  expect(await screen.findByText('Hidden Lamp')).toBeInTheDocument();
 });

@@ -7,6 +7,7 @@ import {
   makeSuffix,
   makeUser,
   searchAndOpen,
+  waitSearchable,
   type SeededUser,
 } from './helpers';
 // The reason this spec seeds via the real API is because it drives the real seller UI against the backend (live by default, mock with E2E_MODE=mock).
@@ -41,10 +42,15 @@ async function openSeller(page: Page): Promise<void> {
 test('create product via UI appears in public listing', async ({ page }) => {
   await openSeller(page);
   const name = `Seller Widget ${suffix}`;
-  await page.getByLabel(/^name$/i).first().fill(name);
+  await page
+    .getByLabel(/^name$/i)
+    .first()
+    .fill(name);
   await page.getByLabel(/category/i).selectOption(String(categoryId));
+  await page.getByRole('combobox', { name: 'Status' }).selectOption('active');
   await page.getByRole('button', { name: /^create$/i }).click();
   await expect(page.getByText(name).first()).toBeVisible({ timeout: 15_000 });
+  await waitSearchable(name);
   await page.goto('/');
   await page.getByPlaceholder(/search products/i).fill(name);
   await page.getByRole('button', { name: /^search$/i }).click();
@@ -78,7 +84,11 @@ test('edit product name reflects publicly', async ({ page }) => {
   expect(stored.name).toBe(edited);
 });
 test('delete product removes from listing', async ({ page }) => {
-  const product = await makeProduct(seller.token, `${suffix}${Math.floor(Math.random() * 1e6)}`, categoryId);
+  const product = await makeProduct(
+    seller.token,
+    `${suffix}${Math.floor(Math.random() * 1e6)}`,
+    categoryId,
+  );
   await openSeller(page);
   await expect(page.getByText(product.name).first()).toBeVisible({
     timeout: 15_000,
@@ -118,7 +128,10 @@ test('variant add edit delete reflects on detail', async ({ page }) => {
   // The reason this reloads the seller page is because the variant list query is not invalidated after create, so the new row only appears on a fresh fetch.
   await page.reload();
   await expect(
-    page.locator('li', { hasText: product.name }).first().getByText(`SKU-V-${suffix}`),
+    page
+      .locator('li', { hasText: product.name })
+      .first()
+      .getByText(`SKU-V-${suffix}`),
   ).toBeVisible({ timeout: 15_000 });
   await page.goto('/');
   await searchAndOpen(page, product.name);
@@ -127,7 +140,11 @@ test('variant add edit delete reflects on detail', async ({ page }) => {
   });
   await openSeller(page);
   const card2 = page.locator('li', { hasText: product.name }).first();
-  await card2.locator('li', { hasText: `SKU-V-${suffix}` }).getByRole('button', { name: /edit variant/i }).first().click();
+  await card2
+    .locator('li', { hasText: `SKU-V-${suffix}` })
+    .getByRole('button', { name: /edit variant/i })
+    .first()
+    .click();
   // The reason this fills the Price spinbutton is because the edit-variant form labels its fields SKU/Price/Stock, unlike the create form's Variant-prefixed labels.
   await card2.getByLabel(/^price$/i).fill('80000');
   await card2.getByRole('button', { name: /save variant/i }).click();
@@ -164,10 +181,16 @@ test('variant add edit delete reflects on detail', async ({ page }) => {
     undefined,
     seller.token,
   );
-  expect(variantsFinal.items.some((v) => v.sku === `SKU-V-${suffix}`)).toBe(false);
+  expect(variantsFinal.items.some((v) => v.sku === `SKU-V-${suffix}`)).toBe(
+    false,
+  );
 });
 test('negative variant price rejected', async ({ page }) => {
-  const product = await makeProduct(seller.token, `${suffix}${Math.floor(Math.random() * 1e6)}`, categoryId);
+  const product = await makeProduct(
+    seller.token,
+    `${suffix}${Math.floor(Math.random() * 1e6)}`,
+    categoryId,
+  );
   await openSeller(page);
   const card = page.locator('li', { hasText: product.name }).first();
   await card.getByRole('button', { name: /add variant/i }).click();
@@ -185,7 +208,11 @@ test('negative variant price rejected', async ({ page }) => {
 test('product image upload valid ok; oversized and non-image rejected', async ({
   page,
 }) => {
-  const product = await makeProduct(seller.token, `${suffix}${Math.floor(Math.random() * 1e6)}`, categoryId);
+  const product = await makeProduct(
+    seller.token,
+    `${suffix}${Math.floor(Math.random() * 1e6)}`,
+    categoryId,
+  );
   await openSeller(page);
   const card = page.locator('li', { hasText: product.name }).first();
   const upload = card.getByLabel(
