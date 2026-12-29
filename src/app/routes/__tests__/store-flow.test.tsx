@@ -1,4 +1,5 @@
 import { markSession } from '@/lib/session';
+import { db } from '@/testing/mocks/db';
 import { renderApp, screen, waitFor, userEvent } from '@/testing/test-utils';
 
 import CartRoute from '../app/store/cart';
@@ -56,6 +57,7 @@ test('cart shows seeded item and total', async () => {
 test('checkout places order, pays, and confirms', async () => {
   document.cookie = 'access_token=test-jwt-token';
   markSession();
+  db.products.set(1, { ...db.products.get(1)!, seller_id: 2 });
   await renderApp(<CheckoutRoute />, { user: null });
   const button = await screen.findByRole('button', { name: /place order/i });
   await waitFor(() => expect(button).toBeEnabled());

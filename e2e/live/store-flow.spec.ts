@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  enterApp,
   makeCategory,
   makeProduct,
   makeSuffix,
@@ -17,9 +18,10 @@ test('buyer buys a product and seller sees variant manager', async ({
   const suffix = makeSuffix();
   const user = await makeUser(suffix);
   const token = user.token;
+  const seller = await makeUser(`shop${suffix}`);
 
-  const category = await makeCategory(token, suffix);
-  const product = await makeProduct(token, suffix, category.id);
+  const category = await makeCategory(seller.token, suffix);
+  const product = await makeProduct(seller.token, suffix, category.id);
 
   await seedAuthCookies(page, token);
   await page.goto('/');
@@ -44,7 +46,7 @@ test('buyer buys a product and seller sees variant manager', async ({
   await page.getByLabel(/full address/i).fill('Jl. Merdeka 1');
   await page.getByRole('button', { name: /save address/i }).click();
   await expect(page.getByText(/Jl\. Merdeka 1/)).toBeVisible();
-  // The reason this re-clicks Place order until the URL leaves checkout is because the backend rate-limits order creation (429 toast), and checkout falls back to the orders list on failure.
+  // The reason this re-clicks Place order until the URL leaves checkout is because the backend rate-limits order creation (429 toast), and checkout goes back to the cart on failure.
   for (let attempt = 0; attempt < 4; attempt++) {
     await page.getByRole('button', { name: /place order/i }).click();
     const left = await page
@@ -52,6 +54,7 @@ test('buyer buys a product and seller sees variant manager', async ({
       .then(() => true)
       .catch(() => false);
     if (left) break;
+    await page.getByRole('link', { name: /checkout/i }).click();
   }
   await expect(page).toHaveURL(/\/app\/orders(\/\d+)?$/);
   // The reason this opens the order only when still on the list is because checkout auto-pays and lands on the detail page when payment succeeds, with status Paid.
@@ -81,6 +84,7 @@ test('buyer buys a product and seller sees variant manager', async ({
   await expect(page.getByText(/^paid$/i).first()).toBeVisible();
   await expect(page).toHaveURL(/\/app\/orders\/\d+$/);
 
+  await enterApp(page, seller.token);
   await page
     .getByRole('link', { name: /seller products/i })
     .first()
