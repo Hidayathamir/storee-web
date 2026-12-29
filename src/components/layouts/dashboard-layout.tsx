@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Ban,
+  BarChart3,
   Bell,
   Heart,
   Home,
@@ -45,6 +46,7 @@ type SideNavigationItem = {
   to: string;
   icon: React.ElementType;
   badge?: number;
+  end?: boolean;
 };
 
 const Logo = () => {
@@ -160,6 +162,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       label: 'Seller',
       items: [
         {
+          name: 'Shop dashboard',
+          to: paths.app.sellerDashboard.getHref(),
+          end: true,
+          icon: BarChart3,
+        },
+        {
           name: 'Seller orders',
           to: paths.app.sellerOrders.getHref(),
           icon: ClipboardList,
@@ -229,6 +237,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <NavLink
               key={item.name}
               to={item.to}
+              end={item.end}
               className={({ isActive }) =>
                 cn(
                   'group flex min-h-11 w-full items-center rounded-md p-2 text-base font-medium text-primary-foreground/70 hover:bg-accent hover:text-accent-foreground',
