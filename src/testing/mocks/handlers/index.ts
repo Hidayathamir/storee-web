@@ -13,6 +13,7 @@ import {
   resetCartOrders,
   wishlistHandlers,
 } from './cart-orders';
+import { chatHandlers } from './chat';
 import { productHandlers, resetProducts } from './products';
 import { promoHandlers, resetPromo } from './promo';
 import { resetSellerCategories, sellerHandlers } from './seller';
@@ -24,6 +25,7 @@ export const handlers = [
   ...addressHandlers,
   ...orderHandlers,
   ...notificationHandlers,
+  ...chatHandlers,
   ...wishlistHandlers,
   ...sellerHandlers,
   ...promoHandlers,

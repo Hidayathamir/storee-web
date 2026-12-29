@@ -2,6 +2,7 @@
 import type {
   Address,
   CartItem,
+  Chat,
   Category,
   FlashSale,
   Notification,
@@ -21,6 +22,7 @@ import { mockProduct, mockUser } from './handlers/shared';
 export type StoredUser = User & { password: string };
 export type StoredAddress = Address & { user_id: number };
 export type StoredCartItem = CartItem & { user_id: number };
+export type StoredChat = Chat & { client_message_id: string };
 export type StoredOrder = Order & { user_id: number };
 
 // The reason these maps use numeric ids is because the real API returns numeric ids, so fixtures and created entities stay type-compatible.
@@ -39,6 +41,7 @@ export const db = {
   reviews: new Map<number, ProductReview>(),
   wishlist: new Map<number, WishlistItem>(),
   notifications: new Map<number, Notification>(),
+  chats: new Map<number, StoredChat>(),
 };
 
 const counters = new Map<string, number>();

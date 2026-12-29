@@ -56,6 +56,15 @@ const OrderDetailRoute = () => {
   const canShip = isAdmin || isSeller;
   // The reason only the buyer gets the pay, cancel and receipt buttons is because sellers can open this page too.
   const isBuyer = order?.user_id === userQuery.data?.id;
+  const shopId = order?.seller?.id;
+  const chatWith =
+    shopId && order && shopId !== order.user_id
+      ? isBuyer
+        ? { id: shopId, role: 'seller' }
+        : shopId === userQuery.data?.id
+          ? { id: order.user_id, role: 'buyer' }
+          : undefined
+      : undefined;
   const others =
     order?.checkout?.order_ids.filter((id) => id !== order.id) ?? [];
   const queryClient = useQueryClient();
@@ -153,6 +162,14 @@ const OrderDetailRoute = () => {
             >
               Confirm receipt
             </Button>
+          )}
+          {chatWith && (
+            <Link
+              to={paths.app.chat.getHref(chatWith.id)}
+              className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+            >
+              Chat with {chatWith.role}
+            </Link>
           )}
           <Link
             to={
