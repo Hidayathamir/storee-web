@@ -229,9 +229,7 @@ test('a photo that is gone already is not deleted twice', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Remove photo 1' }));
   await userEvent.click(screen.getByRole('button', { name: 'Save review' }));
   await waitFor(() => expect(deletes).toBe(1));
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Save review' })).toBeEnabled(),
-  );
+  expect(await screen.findByText('the answer is lost')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Save review' }));
   expect(
     await screen.findByRole('button', { name: 'Edit' }),
