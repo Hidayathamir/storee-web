@@ -53,6 +53,7 @@ export const sellerHandlers = [
     const now = new Date().toISOString();
     const product = {
       ...mockProduct,
+      weight_grams: 1000,
       ...body,
       id: nextId('products'),
       seller_id: user?.id ?? mockUser.id,

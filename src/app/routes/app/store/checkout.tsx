@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
@@ -13,12 +14,17 @@ import {
   useAddresses,
   useCreateAddress,
 } from '@/features/addresses/api/addresses';
+import {
+  PROVINCE_LIST_ID,
+  ProvinceOptions,
+} from '@/features/addresses/components/province-options';
 import { useCart, useCartPreview } from '@/features/cart/api/cart';
 import {
   confirmPayment,
   useCreateOrder,
   usePayOrder,
 } from '@/features/orders/api/orders';
+import { ShippingQuote } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { formatPrice } from '@/utils/format';
 
@@ -54,16 +60,35 @@ const CheckoutRoute = () => {
   const [paying, setPaying] = useState(false);
   const [showAddressForm, setShowAddressForm] = useState(false);
 
-  const previewQuery = useCartPreview({
-    voucherCode: debouncedVoucher || undefined,
-  });
-
   const addresses = addressesQuery.data ?? [];
   const hasUnavailable = cartQuery.data?.items.some((i) => i.unavailable);
   const effectiveAddressId =
     selectedAddressId ??
     addresses.find((a) => a.is_default)?.id ??
     addresses[0]?.id;
+
+  const [couriers, setCouriers] = useState<Record<number, string>>({});
+  const previewQuery = useCartPreview({
+    voucherCode: debouncedVoucher,
+    addressId: effectiveAddressId,
+    shipping: Object.entries(couriers).map(([sellerId, code]) => ({
+      seller_id: Number(sellerId),
+      code,
+    })),
+    queryConfig: {
+      enabled: !addressesQuery.isLoading,
+      placeholderData: keepPreviousData,
+    },
+  });
+  // The reason the choice comes before the quote is because the radio button must react before the new price arrives.
+  const courierOf = (quote: ShippingQuote) =>
+    couriers[quote.seller_id] ?? quote.code;
+  // The reason the button waits for the price is because the buyer must see the total before they pay it.
+  const priceIsKnown =
+    previewQuery.isSuccess &&
+    !previewQuery.isFetching &&
+    !previewQuery.isPlaceholderData &&
+    voucherCode === debouncedVoucher;
 
   const handlePlaceOrder = async () => {
     if (!effectiveAddressId) {
@@ -76,6 +101,10 @@ const CheckoutRoute = () => {
       const { orders } = await createOrder.mutateAsync({
         address_id: effectiveAddressId,
         voucher_code: voucherCode || undefined,
+        shipping: previewQuery.data?.shipping.map((q) => ({
+          seller_id: q.seller_id,
+          code: q.code,
+        })),
       });
       created = true;
       const payment = await payOrder.mutateAsync({
@@ -123,10 +152,13 @@ const CheckoutRoute = () => {
           1. Address
         </li>
         <li className="rounded-full bg-muted px-4 py-2 text-muted-foreground">
-          2. Voucher
+          2. Shipping
         </li>
         <li className="rounded-full bg-muted px-4 py-2 text-muted-foreground">
-          3. Review &amp; pay
+          3. Voucher
+        </li>
+        <li className="rounded-full bg-muted px-4 py-2 text-muted-foreground">
+          4. Review &amp; pay
         </li>
       </ol>
       <div className="grid gap-6 lg:grid-cols-3">
@@ -224,9 +256,11 @@ const CheckoutRoute = () => {
                       />
                       <Input
                         label="Province"
+                        list={PROVINCE_LIST_ID}
                         registration={register('province')}
                         error={formState.errors['province']}
                       />
+                      <ProvinceOptions />
                       <Input
                         label="City"
                         registration={register('city')}
@@ -262,6 +296,53 @@ const CheckoutRoute = () => {
           </section>
 
           <section className="rounded border bg-card p-4">
+            <h2 className="font-semibold">Shipping</h2>
+            {effectiveAddressId == null && !addressesQuery.isLoading && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Add a delivery address to see the shipping prices.
+              </p>
+            )}
+            {previewQuery.data?.shipping.map((quote) => (
+              <fieldset key={quote.seller_id} className="mt-3">
+                <legend className="text-sm font-medium">
+                  {quote.seller_name || 'Storee'} ·{' '}
+                  {(quote.weight_grams / 1000).toLocaleString('id-ID')} kg
+                </legend>
+                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                  {quote.options.map((option) => (
+                    <label
+                      key={option.code}
+                      className={cn(
+                        'flex min-h-11 cursor-pointer items-center gap-2 rounded border p-3 text-sm',
+                        courierOf(quote) === option.code &&
+                          'border-primary bg-accent',
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name={`shipping-${quote.seller_id}`}
+                        checked={courierOf(quote) === option.code}
+                        onChange={() =>
+                          setCouriers((chosen) => ({
+                            ...chosen,
+                            [quote.seller_id]: option.code,
+                          }))
+                        }
+                        className="size-5 accent-primary"
+                      />
+                      <span>
+                        {option.courier} {option.service}
+                        <br />
+                        {formatPrice(option.cost)}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+          </section>
+
+          <section className="rounded border bg-card p-4">
             <h2 className="font-semibold">Voucher</h2>
             <div className="mt-2 flex gap-2">
               <label className="sr-only" htmlFor="voucher-code">
@@ -282,9 +363,20 @@ const CheckoutRoute = () => {
               </p>
             )}
             {previewQuery.isError && (
-              <p className="mt-2 text-sm text-destructive">
-                Voucher invalid or cart empty.
-              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-destructive">
+                <p role="alert">
+                  {debouncedVoucher
+                    ? 'This voucher cannot be used. Change or remove it, or try again.'
+                    : 'Could not calculate the total. Check your cart, or try again.'}
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => previewQuery.refetch()}
+                >
+                  Try again
+                </Button>
+              </div>
             )}
           </section>
         </div>
@@ -336,14 +428,18 @@ const CheckoutRoute = () => {
               </span>
             </p>
             <p className="flex justify-between">
-              <span>Shipping (manual)</span>
-              <span>{formatPrice(previewQuery.data?.shipping_cost ?? 0)}</span>
+              <span>Shipping</span>
+              <span>
+                {formatPrice(
+                  effectiveAddressId == null
+                    ? null
+                    : previewQuery.data?.shipping_cost,
+                )}
+              </span>
             </p>
             <p className="mt-1 flex justify-between font-semibold">
               <span>Total</span>
-              <span>
-                {formatPrice(previewQuery.data?.total ?? cartQuery.data?.total)}
-              </span>
+              <span>{formatPrice(previewQuery.data?.total)}</span>
             </p>
           </div>
           <Button
@@ -352,7 +448,8 @@ const CheckoutRoute = () => {
             disabled={
               !cartQuery.data?.items.length ||
               hasUnavailable ||
-              effectiveAddressId == null
+              effectiveAddressId == null ||
+              !priceIsKnown
             }
             onClick={handlePlaceOrder}
           >

@@ -51,6 +51,7 @@ export const mockProduct: Product = {
     'Keyboard mekanik 75% dengan switch hot-swap, keycap PBT, dan lampu RGB untuk kerja dan gaming.',
   category_id: 1,
   status: 'active',
+  weight_grams: 1200,
   price: 749000,
   average_rating: 4.5,
   review_count: 2,

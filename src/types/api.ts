@@ -94,6 +94,7 @@ export type Product = {
   description: string;
   category_id: number;
   status: string;
+  weight_grams: number;
   price: number | null;
   average_rating: number;
   review_count: number;
@@ -147,8 +148,20 @@ export type CartPreview = {
   subtotal: number;
   discount_amount: number;
   shipping_cost: number;
-  shipping_method: string;
+  shipping: ShippingQuote[];
   total: number;
+};
+
+export type ShippingChoice = { seller_id: number; code: string };
+
+// The reason the platform has seller_id 0 is because its products have no seller, but its parcel still needs a courier.
+export type ShippingQuote = {
+  seller_id: number;
+  seller_name: string;
+  weight_grams: number;
+  code: string;
+  cost: number;
+  options: { code: string; courier: string; service: string; cost: number }[];
 };
 
 export type Address = {
@@ -210,6 +223,7 @@ export type Checkout = {
   id: number;
   subtotal: number;
   discount_amount: number;
+  shipping_cost: number;
   total: number;
   voucher_code: string;
   expires_at: string;
@@ -253,6 +267,10 @@ export type Order = {
   voucher_code: string;
   discount_amount: number;
   seller_amount: number;
+  shipping_cost: number;
+  // The reason the courier can be empty is because orders from before shipping costs have none.
+  shipping_courier: string;
+  shipping_service: string;
   refund: { amount: number; reason: string; created_at: string } | null;
   return_request: OrderReturn | null;
   // The reason one field serves every status is because each status has one deadline: to pay, to ship, to complete by itself, or to answer a return.
@@ -337,6 +355,7 @@ export type CreateProductRequest = {
   name: string;
   slug: string;
   status?: 'draft' | 'active';
+  weight_grams?: number;
 };
 export type UpdateProductRequest = CreateProductRequest;
 export type CreateProductVariantRequest = {
@@ -418,7 +437,7 @@ export type CreateVoucherRequest = {
 };
 export type UpdateVoucherRequest = CreateVoucherRequest;
 export type CreateShipmentRequest = {
-  courier: string;
+  courier?: string;
   service?: string;
   tracking_number: string;
 };

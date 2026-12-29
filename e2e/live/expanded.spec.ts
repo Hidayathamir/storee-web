@@ -162,7 +162,7 @@ test('buyer buys with voucher and seller ships order', async ({ page }) => {
     .getByRole('link', { name: new RegExp(`Order #${orderId}\\b`) })
     .click();
   await page.getByRole('button', { name: /ship order/i }).click();
-  await page.getByLabel(/courier/i).fill('JNE');
+  await expect(page.getByText(/buyer chose/i)).toContainText('JNE REG');
   await page.getByLabel(/tracking number/i).fill(`TRK-${suffix}`);
   await page.getByRole('button', { name: /^ship$/i }).click();
   await expect(page.getByText(new RegExp(`TRK-${suffix}`)).first()).toBeVisible(

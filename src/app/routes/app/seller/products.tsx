@@ -42,6 +42,7 @@ const productSchema = z.object({
   category_id: z.coerce.number(),
   description: z.string().max(5000).optional(),
   status: z.enum(['draft', 'active']),
+  weight_grams: z.coerce.number().int().min(1).max(100000),
 });
 
 const variantSchema = z.object({
@@ -334,6 +335,7 @@ const ProductRow = ({ product }: { product: Product }) => {
               category_id: product.category_id,
               description: product.description ?? '',
               status: product.status === 'active' ? 'active' : 'draft',
+              weight_grams: product.weight_grams,
             },
           }}
           onSubmit={(v) =>
@@ -346,6 +348,7 @@ const ProductRow = ({ product }: { product: Product }) => {
                   category_id: Number(v.category_id),
                   description: v.description,
                   status: v.status as 'draft' | 'active',
+                  weight_grams: v.weight_grams,
                 },
               },
               { onSuccess: () => setEditing(false) },
@@ -381,6 +384,12 @@ const ProductRow = ({ product }: { product: Product }) => {
                   { label: 'Draft', value: 'draft' },
                   { label: 'Active', value: 'active' },
                 ]}
+              />
+              <Input
+                label="Weight in grams (with packaging)"
+                type="number"
+                registration={register('weight_grams')}
+                error={formState.errors['weight_grams']}
               />
               <Textarea
                 label="Description"
@@ -522,6 +531,14 @@ const SellerProductsRoute = () => {
           <h2 className="font-semibold">Create product</h2>
           <Form
             schema={productSchema}
+            options={{
+              defaultValues: {
+                name: '',
+                slug: '',
+                description: '',
+                weight_grams: 1000,
+              } as z.infer<typeof productSchema>,
+            }}
             onSubmit={(v) =>
               createProduct.mutate({
                 name: v.name,
@@ -529,6 +546,7 @@ const SellerProductsRoute = () => {
                 category_id: Number(v.category_id),
                 description: v.description,
                 status: v.status,
+                weight_grams: v.weight_grams,
                 images: [],
               })
             }
@@ -574,6 +592,12 @@ const SellerProductsRoute = () => {
                       { label: 'Draft', value: 'draft' },
                       { label: 'Active', value: 'active' },
                     ]}
+                  />
+                  <Input
+                    label="Weight in grams (with packaging)"
+                    type="number"
+                    registration={register('weight_grams')}
+                    error={formState.errors['weight_grams']}
                   />
                   <Textarea
                     label="Description"
