@@ -1,13 +1,18 @@
 import { Star } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useAddCartItem } from '@/features/cart/api/cart';
+import {
+  useRecommendedProducts,
+  useRecordView,
+} from '@/features/products/api/get-picks';
 import { useProduct } from '@/features/products/api/get-products';
 import { ProductReviews } from '@/features/products/components/product-reviews';
+import { ProductRow } from '@/features/products/components/product-row';
 import { BanButton } from '@/features/users/components/ban-button';
 import {
   useAddToWishlist,
@@ -17,6 +22,13 @@ import {
 import { useUser } from '@/lib/auth';
 import { cn } from '@/utils/cn';
 import { formatPrice, formatSold } from '@/utils/format';
+
+const SimilarProducts = ({ productId }: { productId: number }) => (
+  <ProductRow
+    title="You may also like"
+    query={useRecommendedProducts(productId)}
+  />
+);
 
 const ProductDetailRoute = () => {
   const navigate = useNavigate();
@@ -41,6 +53,12 @@ const ProductDetailRoute = () => {
 
   const product = productQuery.data;
   const isOwn = loggedIn && product?.seller_id === user.id;
+  const { mutate: recordView } = useRecordView();
+  const viewedId =
+    loggedIn && !isOwn && product?.status === 'active' ? product.id : undefined;
+  useEffect(() => {
+    if (viewedId) recordView(viewedId);
+  }, [viewedId, recordView]);
   const variants = product?.variants ?? [];
   const selectedVariant =
     variants.find((v) => v.id === variantId) ??
@@ -332,6 +350,9 @@ const ProductDetailRoute = () => {
         productId={product.id}
         sellerId={product.seller_id}
       />
+      <div className="mt-8">
+        <SimilarProducts productId={product.id} />
+      </div>
     </main>
   );
 };

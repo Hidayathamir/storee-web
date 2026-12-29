@@ -109,3 +109,37 @@ test('seller flash sales and vouchers pages render', async ({ page }) => {
   });
   await expect(page.getByText(voucherCode).first()).toBeVisible();
 });
+
+test('a product page shows similar products, and the shop page remembers it', async ({
+  page,
+}) => {
+  const sfx = makeSuffix();
+  const seller = await makeUser(`p${sfx}`);
+  const buyer = await makeUser(`q${sfx}`);
+  const category = await makeCategory(seller.token, sfx);
+  const first = await makeProduct(seller.token, `one${sfx}`, category.id);
+  const second = await makeProduct(seller.token, `two${sfx}`, category.id);
+  await enterApp(page, buyer.token);
+  await page.goto('/');
+  await expect(
+    page.getByRole('region', { name: 'Recommended for you' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Recently viewed' }),
+  ).toBeHidden();
+  await searchAndOpen(page, first.name);
+  await page
+    .getByRole('region', { name: 'You may also like' })
+    .getByRole('link', { name: new RegExp(second.name) })
+    .click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(second.name);
+  await expect(
+    page
+      .getByRole('region', { name: 'You may also like' })
+      .getByRole('link', { name: new RegExp(first.name) }),
+  ).toBeVisible();
+  await page.goto('/');
+  const viewed = page.getByRole('region', { name: 'Recently viewed' });
+  await expect(viewed.getByRole('link')).toHaveCount(2);
+  await expect(viewed.getByRole('link').first()).toContainText(second.name);
+});

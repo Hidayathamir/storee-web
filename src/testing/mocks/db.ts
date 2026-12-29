@@ -63,6 +63,8 @@ export const db = {
   wishlist: new Map<number, WishlistItem>(),
   notifications: new Map<number, Notification>(),
   payouts: new Map<number, StoredPayout>(),
+  // The reason the key is the user is because each user has one list of viewed products, newest first.
+  views: new Map<number, number[]>(),
   // The reason the key is "follower-shop" is because a user follows a shop only once.
   follows: new Map<string, { follower: number; shop: number }>(),
   chats: new Map<number, StoredChat>(),
