@@ -1,3 +1,6 @@
+import { useLocation } from 'react-router';
+
+import WishlistRoute from '@/app/routes/app/account/wishlist';
 import CartRoute from '@/app/routes/app/store/cart';
 import CheckoutRoute from '@/app/routes/app/store/checkout';
 import OrderDetailRoute from '@/app/routes/app/store/order-detail';
@@ -127,4 +130,41 @@ test.each([
   expect(screen.queryAllByText(/this is your product/i)).toHaveLength(
     canBuy ? 0 : 1,
   );
+});
+
+test('a refused order leads back to the cart', async () => {
+  const Path = () => <output>{useLocation().pathname}</output>;
+  await renderApp(
+    <>
+      <Path />
+      <CheckoutRoute />
+    </>,
+  );
+  const button = await screen.findByRole('button', { name: /place order/i });
+  await waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+  expect(
+    await screen.findByText(/cannot buy your own product: Keyboard/i),
+  ).toBeInTheDocument();
+  expect(await screen.findByText('/app/cart')).toBeInTheDocument();
+});
+
+test.each([
+  ['their own product', 1, 0],
+  ['a product of another shop', 2, 1],
+])('a wishlist with %s', async (_name, sellerId, buttons) => {
+  const product = { ...db.products.get(1)!, seller_id: sellerId };
+  db.products.set(1, product);
+  db.wishlist.set(1, {
+    id: 1,
+    user_id: 1,
+    product_id: 1,
+    product,
+    created_at: '2026-01-01T00:00:00Z',
+  } as never);
+  await renderApp(<WishlistRoute />);
+  expect(await screen.findByText(product.name)).toBeInTheDocument();
+  expect(
+    screen.queryAllByRole('button', { name: /add to cart/i }),
+  ).toHaveLength(buttons);
 });

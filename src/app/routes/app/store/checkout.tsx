@@ -71,11 +71,13 @@ const CheckoutRoute = () => {
       return;
     }
     setPaying(true);
+    let created = false;
     try {
       const { orders } = await createOrder.mutateAsync({
         address_id: effectiveAddressId,
         voucher_code: voucherCode || undefined,
       });
+      created = true;
       const payment = await payOrder.mutateAsync({
         id: orders[0].id,
         method: 'mock_card',
@@ -103,8 +105,8 @@ const CheckoutRoute = () => {
           : paths.app.order.getHref(orders[0].id),
       );
     } catch {
-      // The reason this catch navigates on is because api-client already showed the error toast and the order may exist as pending_payment.
-      navigate(paths.app.orders.getHref());
+      // The reason this catch navigates on is because api-client already showed the error toast: a created order waits for payment, and a refused one needs a change in the cart.
+      navigate(created ? paths.app.orders.getHref() : paths.app.cart.getHref());
     } finally {
       setPaying(false);
     }

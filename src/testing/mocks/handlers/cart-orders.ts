@@ -520,6 +520,14 @@ export const orderHandlers = [
       (i) => i.user_id === user.id,
     );
     if (!cartRows.length) return errorEnvelope('cart is empty', 400);
+    const own = cartRows.find(
+      (i) => db.products.get(i.product_id)?.seller_id === user.id,
+    );
+    if (own)
+      return errorEnvelope(
+        `you cannot buy your own product: ${own.product_name}`,
+        409,
+      );
     const subtotal = cartRows.reduce((sum, i) => sum + i.quantity * i.price, 0);
     let discount = 0;
     let voucherId: number | null = null;
