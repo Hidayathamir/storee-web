@@ -71,13 +71,17 @@ test('category create edit delete', async ({ page }) => {
     .last()
     .fill(edited);
   await page.getByRole('button', { name: /^save$/i }).click();
-  await expect(page.locator('p', { hasText: edited }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('p', { hasText: edited }).first()).toBeVisible({
+    timeout: 15_000,
+  });
   await row
     .getByRole('button', { name: /^delete$/i })
     .first()
     .click();
   await page.reload();
-  await expect(page.locator('p', { hasText: edited })).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator('p', { hasText: edited })).toHaveCount(0, {
+    timeout: 15_000,
+  });
   const listed = await api<{ id: number; name: string }[]>(
     'GET',
     '/api/categories',
@@ -113,13 +117,17 @@ test('flash sale create edit delete', async ({ page }) => {
   const edited = `${saleName}X`;
   await page.getByLabel(/sale name/i).fill(edited);
   await page.getByRole('button', { name: /save sale/i }).click();
-  await expect(page.locator('p', { hasText: edited }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('p', { hasText: edited }).first()).toBeVisible({
+    timeout: 15_000,
+  });
   await row
     .getByRole('button', { name: /^delete$/i })
     .first()
     .click();
   await page.reload();
-  await expect(page.locator('p', { hasText: edited })).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator('p', { hasText: edited })).toHaveCount(0, {
+    timeout: 15_000,
+  });
 });
 test('active flash sale shows discount to buyer', async ({ page }) => {
   const starts = new Date(Date.now() - 3600 * 1000).toISOString();

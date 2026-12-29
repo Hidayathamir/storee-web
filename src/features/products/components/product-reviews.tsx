@@ -6,11 +6,19 @@ import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useUser } from '@/lib/auth';
 
-import { useMyReview, useReviewSummary, useReviews } from '../api/reviews';
+import {
+  ReviewFilter,
+  useMyReview,
+  useReviewSummary,
+  useReviews,
+} from '../api/reviews';
 
 import { ReviewForm } from './review-form';
 import { ReviewItem } from './review-item';
 
+const STARS = [5, 4, 3, 2, 1];
+
+type FilterOption = { label: string; count: number; value: ReviewFilter };
 type ProductReviewsProps = { productId: number; sellerId?: number };
 
 export const ProductReviews = ({
@@ -18,14 +26,17 @@ export const ProductReviews = ({
   sellerId,
 }: ProductReviewsProps) => {
   const user = useUser().data;
-  const query = useReviews(productId);
+  const [filter, setFilter] = useState<ReviewFilter>({});
+  const isFiltered = !!filter.rating || !!filter.with_photos;
+  const query = useReviews(productId, filter);
   const summary = useReviewSummary(productId).data;
   const isSeller = !!user && user.id === sellerId;
   const mine = useMyReview(productId, !!user && !isSeller).data;
   const own = mine?.review ?? undefined;
+  // The reason a filtered list keeps the own review is because its number would otherwise not agree with the count on the button.
   const reviews = (
     query.data?.pages.flatMap((page) => page.items) ?? []
-  ).filter((review) => review.id !== own?.id);
+  ).filter((review) => isFiltered || review.id !== own?.id);
   // The reason the form stays open after a failed save is because the review can exist already while some of its photos were not sent.
   const [isSaving, setIsSaving] = useState(false);
   const location = useLocation();
@@ -77,6 +88,42 @@ export const ProductReviews = ({
           </p>
         ))}
 
+      {!!summary?.review_count && (
+        <div
+          role="group"
+          aria-label="Filter reviews"
+          className="flex flex-wrap gap-2"
+        >
+          {[
+            { label: 'All', count: summary.review_count, value: {} },
+            ...STARS.map((rating) => ({
+              label: `${rating} star${rating === 1 ? '' : 's'}`,
+              count: summary.rating_counts[rating] ?? 0,
+              value: { rating },
+            })),
+            {
+              label: 'With photos',
+              count: summary.photo_review_count,
+              value: { with_photos: true as const },
+            },
+          ].map(({ label, count, value }: FilterOption) => {
+            const isActive =
+              filter.rating === value.rating &&
+              filter.with_photos === value.with_photos;
+            return (
+              <Button
+                key={label}
+                variant={isActive ? 'default' : 'outline'}
+                aria-pressed={isActive}
+                className="min-h-11"
+                onClick={() => setFilter(value)}
+              >
+                {label} ({count})
+              </Button>
+            );
+          })}
+        </div>
+      )}
       <QueryState
         isLoading={query.isLoading}
         isError={query.isError && !query.data}
@@ -86,8 +133,10 @@ export const ProductReviews = ({
         skeletonClassName="h-20 w-full"
         skeletonCount={2}
       />
-      {query.data && reviews.length === 0 && !own && (
-        <p className="text-sm text-muted-foreground">No reviews yet.</p>
+      {query.data && reviews.length === 0 && (isFiltered || !own) && (
+        <p className="text-sm text-muted-foreground">
+          {isFiltered ? 'No reviews match this filter.' : 'No reviews yet.'}
+        </p>
       )}
       <ul className="space-y-3">
         {reviews.map((review) => (

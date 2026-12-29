@@ -31,14 +31,21 @@ type ReviewPage = ListResponse<ProductReview>;
 const nextCursor = (last: ReviewPage) =>
   last.has_more ? last.next_cursor : undefined;
 
-export const getReviews = (productId: number, cursor: string) =>
+export type ReviewFilter = { rating?: number; with_photos?: true };
+
+export const getReviews = (
+  productId: number,
+  filter: ReviewFilter,
+  cursor: string,
+) =>
   apiGet<ReviewPage>(`/api/products/${productId}/reviews`, {
+    ...filter,
     cursor: cursor || undefined,
   });
-export function useReviews(productId: number) {
+export function useReviews(productId: number, filter: ReviewFilter) {
   return useInfiniteQuery({
-    queryKey: ['reviews', productId],
-    queryFn: ({ pageParam }) => getReviews(productId, pageParam),
+    queryKey: ['reviews', productId, 'list', filter],
+    queryFn: ({ pageParam }) => getReviews(productId, filter, pageParam),
     initialPageParam: '',
     getNextPageParam: nextCursor,
   });

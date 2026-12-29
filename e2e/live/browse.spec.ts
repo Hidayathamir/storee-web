@@ -13,7 +13,6 @@ import {
 
 // The reason this spec seeds via the real API is because it drives the real UI against the live backend (npm run test:e2e:live, VITE_APP_API_URL default http://localhost:23001; workers=2, each file seeds its own user).
 
-
 const suffix = makeSuffix();
 let token = '';
 let productName = '';
@@ -39,12 +38,13 @@ test.beforeAll(async () => {
       name: `Sale ${suffix}`,
       starts_at: starts,
       ends_at: ends,
-      variants: [{ variant_id: product.variantId, flash_price: 90000, flash_stock: 3 }],
+      variants: [
+        { variant_id: product.variantId, flash_price: 90000, flash_stock: 3 },
+      ],
     },
     token,
   );
 });
-
 
 test('search finds seeded product', async ({ page }) => {
   await page.goto('/');

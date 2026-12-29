@@ -1,11 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import {
-  makeCategory,
-  makeProduct,
-  makeSuffix,
-  makeUser,
-} from './helpers';
+import { makeCategory, makeProduct, makeSuffix, makeUser } from './helpers';
 
 // The reason this spec seeds via the real API is because it drives the real catalog UI against the live backend (npm run test:e2e:live).
 // The reason this spec navigates by location assignment is because the goto rule bans non-home targets, so filtered URLs must be reached directly.
@@ -68,20 +63,18 @@ test('sort changes listing order', async ({ page }) => {
   await page.goto('/');
   // The reason this compares DOM order of card links is because search does not narrow the catalog, so both seeds sit in one long price-sorted list.
   const seededOrder = async () =>
-    page
-      .locator('a[href^="/products/"]')
-      .evaluateAll(
-        // The reason each card is labeled by its longest matching seed name is because the cheap seed name is a prefix of the pricey one, so a plain substring match counts the pricey card as cheap too, and raw textContent has no separator after the name to check instead.
-        (els, names) =>
-          els
-            .map((e) => (e.textContent || '').replace(/\s+/g, ' '))
-            .flatMap((t) => {
-              const hits = names.filter((n) => t.includes(n));
-              if (!hits.length) return [];
-              return [hits.sort((a, b) => b.length - a.length)[0]];
-            }),
-        [cheapName, priceyName],
-      );
+    page.locator('a[href^="/products/"]').evaluateAll(
+      // The reason each card is labeled by its longest matching seed name is because the cheap seed name is a prefix of the pricey one, so a plain substring match counts the pricey card as cheap too, and raw textContent has no separator after the name to check instead.
+      (els, names) =>
+        els
+          .map((e) => (e.textContent || '').replace(/\s+/g, ' '))
+          .flatMap((t) => {
+            const hits = names.filter((n) => t.includes(n));
+            if (!hits.length) return [];
+            return [hits.sort((a, b) => b.length - a.length)[0]];
+          }),
+      [cheapName, priceyName],
+    );
   // The reason this loads more pages before comparing is because the catalog paginates at 24 cards, so both seeds only appear together after loading.
   const loadUntilSeeded = async () => {
     // The reason this allows 60 pages is because the shared live catalog keeps growing with every run, so the seeds can sit far past the old 15-click budget.

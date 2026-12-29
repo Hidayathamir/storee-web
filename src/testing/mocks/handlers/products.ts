@@ -300,10 +300,15 @@ export const productHandlers = [
       return envelope(toReview(review));
     },
   ),
-  http.get(apiUrl('/api/products/:id/reviews'), ({ params }) => {
+  http.get(apiUrl('/api/products/:id/reviews'), ({ request, params }) => {
     const productId = Number(params.id);
+    const query = new URL(request.url).searchParams;
+    const rating = Number(query.get('rating'));
+    const withPhotos = query.get('with_photos') === 'true';
     const items = [...db.reviews.values()]
       .filter((review) => review.product_id === productId)
+      .filter((review) => !rating || review.rating === rating)
+      .filter((review) => !withPhotos || !!review.photos?.length)
       .sort((a, b) => b.id - a.id);
     return listEnvelope(items.map(toReview));
   }),
@@ -322,6 +327,14 @@ export const productHandlers = [
       product_id: productId,
       average_rating: average,
       review_count: items.length,
+      rating_counts: Object.fromEntries(
+        [1, 2, 3, 4, 5].map((rating) => [
+          rating,
+          items.filter((review) => review.rating === rating).length,
+        ]),
+      ),
+      photo_review_count: items.filter((review) => review.photos?.length)
+        .length,
     });
   }),
   http.put(

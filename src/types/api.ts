@@ -358,6 +358,8 @@ export type ProductReviewSummary = {
   product_id: number;
   average_rating: number;
   review_count: number;
+  rating_counts: Record<string, number>;
+  photo_review_count: number;
 };
 
 export type WishlistItem = {

@@ -332,3 +332,28 @@ test('a completed order links to the review', async () => {
     await screen.findByRole('link', { name: 'Write a review' }),
   ).toHaveAttribute('href', '/products/1#reviews');
 });
+
+test('anyone can filter the reviews by stars and by photos', async () => {
+  addReview(5, { rating: 5 });
+  addReview(6, { rating: 2, user_id: 3 });
+  addReview(7, { rating: 2, user_id: 4, photos: [photo(8)] });
+  await renderApp(<ProductDetailRoute />, product);
+  expect(await screen.findByText('Text 5')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: '2 stars (2)' }));
+  expect(await screen.findByText('Text 6')).toBeInTheDocument();
+  expect(screen.getByText('Text 7')).toBeInTheDocument();
+  expect(screen.queryByText('Text 5')).not.toBeInTheDocument();
+  await userEvent.click(
+    screen.getByRole('button', { name: 'With photos (1)' }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByText('Text 6')).not.toBeInTheDocument(),
+  );
+  expect(await screen.findByText('Text 7')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: '3 stars (0)' }));
+  expect(
+    await screen.findByText('No reviews match this filter.'),
+  ).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'All (3)' }));
+  expect(await screen.findByText('Text 5')).toBeInTheDocument();
+});

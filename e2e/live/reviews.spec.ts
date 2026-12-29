@@ -136,6 +136,18 @@ test('a buyer sends a review with a photo, and the seller replies', async ({
   await page.reload();
   await expect(review).toContainText('Reply from the seller');
   await expect(review).toContainText('Thank you!');
+
+  // The reason a guest looks here is because the own review is always on top for the buyer.
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto('/');
+  await searchAndOpen(guest, productName);
+  await guest.getByRole('button', { name: /^With photos \(/ }).click();
+  const seen = guest.getByRole('listitem').filter({ hasText: text });
+  await expect(seen).toBeVisible();
+  await guest.getByRole('button', { name: /^5 stars \(/ }).click();
+  await expect(seen).toBeVisible();
+  await guest.getByRole('button', { name: /^1 star \(/ }).click();
+  await expect(seen).toHaveCount(0);
 });
 
 test('review before delivery blocked', async ({ page }) => {
