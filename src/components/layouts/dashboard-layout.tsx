@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerTrigger } from '@/components/ui/drawer';
 import { paths } from '@/config/paths';
 import { useCart } from '@/features/cart/api/cart'; // eslint-disable-line import/no-restricted-paths
+import { useChatSignal } from '@/features/chat/api/chat-signal'; // eslint-disable-line import/no-restricted-paths
 import { useUnreadChats } from '@/features/chat/api/chats'; // eslint-disable-line import/no-restricted-paths
 import { useUnreadCount } from '@/features/notifications/api/notifications'; // eslint-disable-line import/no-restricted-paths
 import { useLogout, useUser } from '@/lib/auth';
@@ -115,6 +116,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       });
     },
   });
+  useChatSignal();
   const cartQuery = useCart();
   const unreadQuery = useUnreadCount();
   const unreadChats = useUnreadChats().data?.unread_count ?? 0;
