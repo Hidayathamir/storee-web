@@ -17,7 +17,8 @@ const Thread = ({ peerId }: { peerId: number }) => {
   const query = useThread(peerId);
   const { mutate: markRead } = useMarkChatRead();
   const [searchParams, setSearchParams] = useSearchParams();
-  const asked = useProduct({ id: Number(searchParams.get('product')) }).data;
+  const askedQuery = useProduct({ id: Number(searchParams.get('product')) });
+  const asked = askedQuery.data;
   const listRef = useRef<HTMLDivElement>(null);
   const peer = query.data?.pages[0]?.peer;
   const newestFirst = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -139,6 +140,7 @@ const Thread = ({ peerId }: { peerId: number }) => {
           <MessageForm
             peerId={peerId}
             product={product}
+            isProductLoading={askedQuery.isLoading}
             onProductDone={() => setSearchParams({}, { replace: true })}
           />
         </div>

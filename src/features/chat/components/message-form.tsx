@@ -12,23 +12,26 @@ import { ProductCard } from './product-card';
 type MessageFormProps = {
   peerId: number;
   product?: ChatProduct;
+  isProductLoading: boolean;
   onProductDone: () => void;
 };
 
 export const MessageForm = ({
   peerId,
   product,
+  isProductLoading,
   onProductDone,
 }: MessageFormProps) => {
   const send = useSendChat();
   const [text, setText] = useState('');
   // The reason a failed message keeps its id is because the server can have stored it before the connection broke, and the same id does not store it twice.
   const lastTry = useRef({ content: '', productId: product?.id, id: '' });
+  const box = useRef<HTMLTextAreaElement>(null);
   const content = text.trim();
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
-    if (!content || send.isPending) return;
+    if (!content || isProductLoading || send.isPending) return;
     const productId = product?.id;
     if (
       !lastTry.current.id ||
@@ -74,7 +77,10 @@ export const MessageForm = ({
             size="icon"
             variant="outline"
             disabled={send.isPending}
-            onClick={onProductDone}
+            onClick={() => {
+              onProductDone();
+              box.current?.focus();
+            }}
           >
             <X className="size-4" aria-hidden="true" />
             <span className="sr-only">Remove product</span>
@@ -83,6 +89,7 @@ export const MessageForm = ({
       )}
       <div className="flex items-end gap-2">
         <textarea
+          ref={box}
           aria-label="Message"
           placeholder="Write a message"
           rows={2}
@@ -93,7 +100,11 @@ export const MessageForm = ({
           onKeyDown={onKeyDown}
           className="min-w-0 flex-1 resize-none rounded border bg-background px-3 py-2 text-sm"
         />
-        <Button type="submit" isLoading={send.isPending} disabled={!content}>
+        <Button
+          type="submit"
+          isLoading={send.isPending}
+          disabled={!content || isProductLoading}
+        >
           Send
         </Button>
       </div>

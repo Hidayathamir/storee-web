@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  E2E_MODE,
   api,
   enterApp,
   makeCategory,
@@ -97,6 +98,10 @@ test('older and new messages do not move the text you read', async ({
   await expect(log.getByText('my answer')).toBeInViewport();
 });
 
+const sellerOf = async (productId: number) =>
+  (await api<{ seller: { id: number } }>('GET', `/api/products/${productId}`))
+    .seller;
+
 test('a guest logs in and then asks about the product', async ({ page }) => {
   const sfx = makeSuffix();
   const seller = await makeUser(`s${sfx}`);
@@ -114,6 +119,20 @@ test('a guest logs in and then asks about the product', async ({ page }) => {
   await expect(
     page.getByRole('button', { name: 'Remove product' }),
   ).toBeVisible();
+  // The reason only the real backend runs this step is because the mock server remembers old cookies, so a session never ends there.
+  if (E2E_MODE === 'live') {
+    await page.context().clearCookies();
+    await expect(page).toHaveURL(
+      `/auth/login?redirectTo=${encodeURIComponent(`/app/chats/${(await sellerOf(product.id)).id}?product=${product.id}`)}`,
+      { timeout: 15_000 },
+    );
+    await page.getByLabel('Username').fill(buyer.username);
+    await page.getByLabel('Password').fill(buyer.password);
+    await page.getByRole('button', { name: /log in/i }).click();
+    await expect(
+      page.getByRole('button', { name: 'Remove product' }),
+    ).toBeVisible();
+  }
   await page.getByLabel('Message', { exact: true }).fill('Which size?');
   await page.keyboard.press('Enter');
   const card = page.getByRole('log').getByRole('link', { name: product.name });

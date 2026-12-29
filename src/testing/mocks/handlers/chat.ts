@@ -94,7 +94,7 @@ export const chatHandlers = [
     return envelope({
       items: items.map(([peer, chat]) => ({
         peer: toPeer(peer),
-        last_chat: toChat(chat),
+        last_chat: { ...toChat(chat), product: null },
         unread_count: mine.filter((c) => c.sender_id === peer && !c.read_at)
           .length,
       })),
@@ -115,13 +115,6 @@ export const chatHandlers = [
       return errorEnvelope('invalid message', 400);
     if (body.recipient_id === user.id)
       return errorEnvelope('you cannot write to yourself', 400);
-    if (!db.users.has(body.recipient_id))
-      return errorEnvelope('not found', 404);
-    if (!canWrite(user.id, body.recipient_id))
-      return errorEnvelope(
-        'you can write only to a shop or to your customers',
-        403,
-      );
     const chat: StoredChat = {
       id: 0,
       sender_id: user.id,
@@ -133,8 +126,6 @@ export const chatHandlers = [
       read_at: null,
       created_at: new Date().toISOString(),
     };
-    if (chat.product_id && !cardOf(chat))
-      return errorEnvelope('product not found', 404);
     const stored = newestFirst().find(
       (c) =>
         c.sender_id === user.id &&
@@ -146,6 +137,15 @@ export const chatHandlers = [
         stored.product_id === chat.product_id
         ? envelope(toChat(stored))
         : errorEnvelope('client_message_id was used for another message', 409);
+    if (!db.users.has(body.recipient_id))
+      return errorEnvelope('not found', 404);
+    if (!canWrite(user.id, body.recipient_id))
+      return errorEnvelope(
+        'you can write only to a shop or to your customers',
+        403,
+      );
+    if (chat.product_id && !cardOf(chat))
+      return errorEnvelope('product not found', 404);
     chat.id = nextId('chats');
     db.chats.set(chat.id, chat);
     return envelope(toChat(chat));

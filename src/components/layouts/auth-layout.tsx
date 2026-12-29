@@ -7,6 +7,7 @@ import { Head } from '@/components/seo';
 import { Link } from '@/components/ui/link';
 import { paths } from '@/config/paths';
 import { useUser } from '@/lib/auth';
+import { safeRedirect } from '@/utils/safe-redirect';
 
 type LayoutProps = {
   children: React.ReactNode;
@@ -22,7 +23,7 @@ export const AuthLayout = ({ children, title }: LayoutProps) => {
 
   useEffect(() => {
     if (user.data) {
-      navigate(redirectTo ? redirectTo : paths.app.dashboard.getHref(), {
+      navigate(safeRedirect(redirectTo, paths.app.dashboard.getHref()), {
         replace: true,
       });
     }

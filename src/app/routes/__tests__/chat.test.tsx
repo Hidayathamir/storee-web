@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { http } from 'msw';
+import { delay, http } from 'msw';
 import { useLocation } from 'react-router';
 
 import ChatThreadRoute from '@/app/routes/app/account/chat-thread';
@@ -8,9 +8,14 @@ import OrderDetailRoute from '@/app/routes/app/store/order-detail';
 import ProductDetailRoute from '@/app/routes/product-detail';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { useNotifications } from '@/components/ui/notifications';
-import { markSession } from '@/lib/session';
+import { ProtectedRoute } from '@/lib/auth';
+import { clearSession, markSession } from '@/lib/session';
 import { db } from '@/testing/mocks/db';
-import { apiUrl, errorEnvelope } from '@/testing/mocks/handlers/shared';
+import {
+  apiUrl,
+  envelope,
+  errorEnvelope,
+} from '@/testing/mocks/handlers/shared';
 import { server } from '@/testing/mocks/server';
 import {
   renderApp,
@@ -250,6 +255,7 @@ test('the buyer can remove the product', async () => {
   await userEvent.click(
     await screen.findByRole('button', { name: /remove product/i }),
   );
+  expect(screen.getByLabelText('Message')).toHaveFocus();
   await userEvent.type(screen.getByLabelText('Message'), 'Hello{Enter}');
   await waitFor(() => expect(db.chats.size).toBe(1));
   expect([...db.chats.values()][0].product_id).toBeNull();
@@ -275,4 +281,39 @@ test('a product that is not for sale any more has no card', async () => {
   expect(
     screen.queryByRole('link', { name: /keyboard/i }),
   ).not.toBeInTheDocument();
+});
+
+test('a message waits until its product is loaded', async () => {
+  server.use(
+    http.get(apiUrl('/api/products/:id'), async () => {
+      await delay(400);
+      return envelope(db.products.get(1)!);
+    }),
+  );
+  await renderApp(<ChatThreadRoute />, {
+    ...thread,
+    url: '/app/chats/2?product=1',
+  });
+  const box = await screen.findByLabelText('Message');
+  await userEvent.type(box, 'Hi{Enter}');
+  expect(screen.getByRole('button', { name: /send/i })).toBeDisabled();
+  await screen.findByRole('button', { name: /remove product/i });
+  await userEvent.type(box, '{Enter}');
+  await waitFor(() => expect(db.chats.size).toBe(1));
+  expect([...db.chats.values()][0].product_id).toBe(1);
+});
+
+test('a guest comes back to the same chat and product after the login', async () => {
+  document.cookie = 'access_token=; max-age=0';
+  clearSession();
+  const Page = () => {
+    const { pathname, search } = useLocation();
+    return pathname.startsWith('/auth') ? (
+      <p>{new URLSearchParams(search).get('redirectTo')}</p>
+    ) : (
+      <ProtectedRoute>secret</ProtectedRoute>
+    );
+  };
+  await renderApp(<Page />, { url: '/app/chats/2?product=1' });
+  expect(await screen.findByText('/app/chats/2?product=1')).toBeInTheDocument();
 });
