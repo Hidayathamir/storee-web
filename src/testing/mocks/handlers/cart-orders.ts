@@ -123,6 +123,8 @@ export const cartHandlers = [
     };
     const variant = db.variants.get(Number(body.variant_id));
     if (!variant) return errorEnvelope('variant not found', 404);
+    if (db.products.get(variant.product_id)?.seller_id === user.id)
+      return errorEnvelope('you cannot buy your own product', 409);
     const existing = [...db.cartItems.values()].find(
       (item) => item.user_id === user.id && item.variant_id === variant.id,
     );

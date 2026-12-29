@@ -10,12 +10,14 @@ import {
   useRemoveFromWishlist,
   useWishlist,
 } from '@/features/wishlist/api/wishlist';
+import { useUser } from '@/lib/auth';
 import { formatPrice } from '@/utils/format';
 
 const WishlistRoute = () => {
   const wishlistQuery = useWishlist();
   const removeWish = useRemoveFromWishlist();
   const addCart = useAddCartItem();
+  const userId = useUser().data?.id;
   const items = wishlistQuery.data?.items ?? [];
 
   return (
@@ -84,20 +86,21 @@ const WishlistRoute = () => {
               </p>
             )}
             <div className="flex flex-wrap gap-2 px-3 pb-3">
-              {item.product?.variants?.[0] && (
-                <Button
-                  size="sm"
-                  isLoading={addCart.isPending}
-                  onClick={() =>
-                    addCart.mutate({
-                      variant_id: item.product!.variants![0].id,
-                      quantity: 1,
-                    })
-                  }
-                >
-                  Add to cart
-                </Button>
-              )}
+              {item.product?.variants?.[0] &&
+                item.product.seller_id !== userId && (
+                  <Button
+                    size="sm"
+                    isLoading={addCart.isPending}
+                    onClick={() =>
+                      addCart.mutate({
+                        variant_id: item.product!.variants![0].id,
+                        quantity: 1,
+                      })
+                    }
+                  >
+                    Add to cart
+                  </Button>
+                )}
               <Button
                 size="sm"
                 variant="outline"

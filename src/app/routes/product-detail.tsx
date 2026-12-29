@@ -26,7 +26,8 @@ const ProductDetailRoute = () => {
   const [variantId, setVariantId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [imageIndex, setImageIndex] = useState(0);
-  const loggedIn = !!useUser().data;
+  const user = useUser().data;
+  const loggedIn = !!user;
   const addCart = useAddCartItem();
   const statusQuery = useWishlistStatus({
     productId,
@@ -38,6 +39,7 @@ const ProductDetailRoute = () => {
     ?.wishlisted;
 
   const product = productQuery.data;
+  const isOwn = loggedIn && product?.seller_id === user.id;
   const variants = product?.variants ?? [];
   const selectedVariant =
     variants.find((v) => v.id === variantId) ??
@@ -255,13 +257,25 @@ const ProductDetailRoute = () => {
           </div>
 
           <div className="flex gap-2">
-            <Button
-              onClick={handleAddToCart}
-              isLoading={addCart.isPending}
-              disabled={!selectedVariant || selectedVariant.stock === 0}
-            >
-              Add to cart
-            </Button>
+            {isOwn ? (
+              <p className="flex min-h-11 items-center gap-2 text-sm">
+                This is your product, so you cannot buy it.
+                <Link
+                  to={paths.app.sellerProducts.getHref()}
+                  className="text-primary hover:underline"
+                >
+                  Manage products
+                </Link>
+              </p>
+            ) : (
+              <Button
+                onClick={handleAddToCart}
+                isLoading={addCart.isPending}
+                disabled={!selectedVariant || selectedVariant.stock === 0}
+              >
+                Add to cart
+              </Button>
+            )}
             {loggedIn && (
               <Button
                 variant="outline"

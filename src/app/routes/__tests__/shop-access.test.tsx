@@ -1,6 +1,7 @@
 import CartRoute from '@/app/routes/app/store/cart';
 import CheckoutRoute from '@/app/routes/app/store/checkout';
 import OrderDetailRoute from '@/app/routes/app/store/order-detail';
+import ProductDetailRoute from '@/app/routes/product-detail';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { markSession } from '@/lib/session';
 import { db } from '@/testing/mocks/db';
@@ -105,5 +106,25 @@ test('a failed cancel shows the new state of the order', async () => {
     expect(
       screen.queryByRole('button', { name: /cancel order/i }),
     ).not.toBeInTheDocument(),
+  );
+});
+
+test.each([
+  ['their own product', 1, false],
+  ['a product of another shop', 2, true],
+])('a user looking at %s', async (_name, sellerId, canBuy) => {
+  db.products.set(1, { ...db.products.get(1)!, seller_id: sellerId });
+  await renderApp(<ProductDetailRoute />, {
+    path: '/products/:productId',
+    url: '/products/1',
+  });
+  expect(
+    await screen.findByRole('button', { name: /wishlist/i }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryAllByRole('button', { name: /add to cart/i }),
+  ).toHaveLength(canBuy ? 1 : 0);
+  expect(screen.queryAllByText(/this is your product/i)).toHaveLength(
+    canBuy ? 0 : 1,
   );
 });
