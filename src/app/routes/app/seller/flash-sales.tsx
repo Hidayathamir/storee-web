@@ -188,9 +188,9 @@ const flashSaleSchema = z.object({
   name: z.string().min(1, 'Required').max(255),
   starts_at: z.string().min(1, 'Required'),
   ends_at: z.string().min(1, 'Required'),
-  variant_id: z.coerce.number().int(),
-  flash_price: z.coerce.number().min(0).int(),
-  flash_stock: z.coerce.number().min(0).int(),
+  variant_id: z.coerce.number<number | string>().int(),
+  flash_price: z.coerce.number<number | string>().min(0).int(),
+  flash_stock: z.coerce.number<number | string>().min(0).int(),
 });
 
 const SellerFlashSalesRoute = () => {

@@ -28,7 +28,7 @@ export const PayoutForm = () => {
 
   const schema = z.object({
     amount: z.coerce
-      .number()
+      .number<number | string>()
       .int()
       .min(MIN_AMOUNT, `At least ${formatPrice(MIN_AMOUNT)}`)
       .max(available, `At most ${formatPrice(available)}`),

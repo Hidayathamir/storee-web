@@ -14,8 +14,9 @@ import {
   useForm,
   useFormContext,
 } from 'react-hook-form';
-import { ZodType, z } from 'zod';
+import type { z } from 'zod';
 
+import '@/lib/form-messages';
 import { cn } from '@/utils/cn';
 
 import { Label } from './label';
@@ -170,26 +171,27 @@ const FormMessage = React.forwardRef<
 });
 FormMessage.displayName = 'FormMessage';
 
-type FormProps<TFormValues extends FieldValues, Schema> = {
-  onSubmit: SubmitHandler<TFormValues>;
+type FormSchema = z.ZodType<FieldValues, FieldValues>;
+
+type FormProps<Schema extends FormSchema> = {
+  onSubmit: SubmitHandler<z.output<Schema>>;
   schema: Schema;
   className?: string;
-  children: (methods: UseFormReturn<TFormValues>) => React.ReactNode;
-  options?: UseFormProps<TFormValues>;
+  children: (
+    methods: UseFormReturn<z.input<Schema>, unknown, z.output<Schema>>,
+  ) => React.ReactNode;
+  options?: UseFormProps<z.input<Schema>, unknown, z.output<Schema>>;
   id?: string;
 };
 
-const Form = <
-  Schema extends ZodType<any, any, any>,
-  TFormValues extends FieldValues = z.infer<Schema>,
->({
+const Form = <Schema extends FormSchema>({
   onSubmit,
   children,
   className,
   options,
   id,
   schema,
-}: FormProps<TFormValues, Schema>) => {
+}: FormProps<Schema>) => {
   const form = useForm({ ...options, resolver: zodResolver(schema) });
   return (
     <FormProvider {...form}>

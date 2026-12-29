@@ -165,14 +165,15 @@ const voucherSchema = z
   .object({
     code: z.string().min(1, 'Required').max(100),
     discount_type: z.enum(['amount', 'percent']),
-    discount_value: z.coerce.number().min(1).int(),
-    min_spend: z.coerce.number().min(0).int().optional(),
-    usage_limit: z.coerce.number().min(0).int().optional(),
+    discount_value: z.coerce.number<number | string>().min(1).int(),
+    min_spend: z.coerce.number<number | string>().min(0).int().optional(),
+    usage_limit: z.coerce.number<number | string>().min(0).int().optional(),
     // The reason an empty field becomes undefined is because the server then applies its default of one use.
-    per_user_limit: z.preprocess(
-      (v) => (v === '' || v == null ? undefined : Number(v)),
-      z.number().int().min(1).max(5).optional(),
-    ),
+    per_user_limit: z
+      .union([z.number(), z.string()])
+      .optional()
+      .transform((v) => (v === '' || v == null ? undefined : Number(v)))
+      .pipe(z.number().int().min(1).max(5).optional()),
     expires_at: z.string().min(1, 'Required'),
   })
   .refine((v) => v.discount_type !== 'percent' || v.discount_value <= 100, {
