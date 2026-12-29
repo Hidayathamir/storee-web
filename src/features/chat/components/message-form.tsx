@@ -7,6 +7,7 @@ import { ChatProduct } from '@/types/api';
 
 import { useSendChat } from '../api/chats';
 
+import { PhotoButton } from './photo-button';
 import { ProductCard } from './product-card';
 
 type MessageFormProps = {
@@ -88,6 +89,7 @@ export const MessageForm = ({
         </div>
       )}
       <div className="flex items-end gap-2">
+        <PhotoButton peerId={peerId} />
         <textarea
           ref={box}
           aria-label="Message"

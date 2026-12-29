@@ -27,6 +27,7 @@ app.use(
 );
 
 app.use(express.json());
+app.use(express.raw({ type: 'multipart/form-data', limit: '15mb' }));
 app.use(logger());
 app.use(createMiddleware(...handlers));
 

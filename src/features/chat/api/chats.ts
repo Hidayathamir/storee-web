@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
+import { env } from '@/config/env';
 import { apiGet, apiPost, apiPut } from '@/lib/api-client';
 import { Chat, ChatThread, ConversationPage } from '@/types/api';
 
@@ -66,6 +67,30 @@ export function useSendChat() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: sendChat,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['chats'] });
+    },
+  });
+}
+
+export const chatPhotoUrl = (chatId: number) =>
+  `${env.API_URL}/api/chats/photos/${chatId}`;
+
+export type SendPhotoInput = {
+  recipient_id: number;
+  photo: Blob;
+  client_message_id: string;
+};
+export const sendPhoto = (data: SendPhotoInput) => {
+  const form = new FormData();
+  form.append('client_message_id', data.client_message_id);
+  form.append('file', data.photo, 'photo.jpg');
+  return apiPost<Chat>(`/api/chats/${data.recipient_id}/photos`, form);
+};
+export function useSendPhoto() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: sendPhoto,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['chats'] });
     },

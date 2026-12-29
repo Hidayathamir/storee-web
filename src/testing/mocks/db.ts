@@ -22,7 +22,10 @@ import { mockProduct, mockUser } from './handlers/shared';
 export type StoredUser = User & { password: string };
 export type StoredAddress = Address & { user_id: number };
 export type StoredCartItem = CartItem & { user_id: number };
-export type StoredChat = Chat & { client_message_id: string };
+export type StoredChat = Chat & {
+  client_message_id: string;
+  photo?: ArrayBuffer;
+};
 export type StoredOrder = Order & { user_id: number };
 
 // The reason these maps use numeric ids is because the real API returns numeric ids, so fixtures and created entities stay type-compatible.
