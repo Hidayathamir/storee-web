@@ -321,8 +321,14 @@ export type ProductReview = {
   id: number;
   product_id: number;
   user_id: number;
+  // The reason the name is optional is because only the list of a seller has it.
+  product_name?: string;
+  author: { name: string; avatar_url: string };
   rating: number;
   review_text: string;
+  photos: { id: number; url: string }[];
+  seller_reply: string;
+  seller_replied_at: string | null;
   created_at: string;
   updated_at: string;
 };

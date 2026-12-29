@@ -145,6 +145,11 @@ export const createAppRouter = (queryClient: QueryClient) =>
             ),
         },
         {
+          path: paths.app.sellerReviews.path,
+          lazy: () =>
+            import('./routes/app/seller/reviews').then(convert(queryClient)),
+        },
+        {
           path: paths.app.adminBannedUsers.path,
           lazy: () =>
             import('./routes/app/admin/banned-users').then(

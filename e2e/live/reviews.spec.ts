@@ -79,18 +79,63 @@ async function openProduct(page: Page, token: string): Promise<void> {
   });
 }
 
-test('submit review after delivery appears on detail', async ({ page }) => {
+test('a buyer sends a review with a photo, and the seller replies', async ({
+  page,
+  browser,
+}) => {
   const buyer = await seedOrder('completed');
   const text = `Great item ${makeSuffix()}`;
   await openProduct(page, buyer.token);
-  await page.getByRole('button', { name: /^5 stars$/i }).click();
+  await page.getByRole('button', { name: /^4 stars$/i }).click();
   await page.getByLabel(/review \(optional\)/i).fill(text);
+  // The reason the page draws the photo is because the test needs a file that a browser can read.
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 480;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = 'orange';
+    context.fillRect(0, 0, 640, 480);
+    return canvas.toDataURL('image/jpeg').split(',')[1];
+  });
+  const photo = (name: string) => ({
+    name,
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from(base64, 'base64'),
+  });
+  await page
+    .getByLabel('Review photo files')
+    .setInputFiles([photo('a.jpg'), photo('b.jpg')]);
+  await expect(page.getByText(/photos \(2 of 5\)/i)).toBeVisible();
   await page.getByRole('button', { name: /add review/i }).click();
-  // The reason this asserts the validation error instead of the review text is because probed behaviour shows the hidden rating input never syncs with star clicks, so UI submission always fails validation.
-  await expect(
-    page.getByText(/number must be greater than or equal to 1/i),
-  ).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(text)).toHaveCount(0);
+  const review = page.getByRole('listitem').filter({ hasText: text });
+  await expect(review.getByText('4/5')).toBeVisible();
+  const photos = review.locator('img[loading="lazy"]');
+  await expect(photos).toHaveCount(2);
+  const width = () =>
+    photos.first().evaluate((img: HTMLImageElement) => img.naturalWidth);
+  await expect.poll(width).toBe(640);
+
+  await review.getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('button', { name: 'Remove photo 1' }).click();
+  await page.getByRole('button', { name: /^5 stars$/i }).click();
+  await page.getByRole('button', { name: 'Save review' }).click();
+  await expect(review.getByText('5/5')).toBeVisible();
+  await expect(photos).toHaveCount(1);
+
+  const sellerPage = await (await browser.newContext()).newPage();
+  await enterApp(sellerPage, seller.token);
+  await sellerPage.getByRole('link', { name: 'Reviews' }).first().click();
+  const waiting = sellerPage.getByRole('listitem').filter({ hasText: text });
+  await expect(waiting).toContainText(productName);
+  await waiting.getByRole('button', { name: 'Reply' }).click();
+  await sellerPage.getByLabel(/your reply/i).fill('Thank you!');
+  await sellerPage.getByRole('button', { name: 'Send reply' }).click();
+  await expect(waiting).toHaveCount(0);
+
+  await page.reload();
+  await expect(review).toContainText('Reply from the seller');
+  await expect(review).toContainText('Thank you!');
 });
 
 test('review before delivery blocked', async ({ page }) => {
@@ -114,22 +159,20 @@ test('review before delivery blocked', async ({ page }) => {
   await expect(page.getByText('too soon text')).toHaveCount(0);
 });
 
-test('empty review text rejected', async ({ page }) => {
+test('a review needs stars, but no text', async ({ page }) => {
   const buyer = await seedOrder('completed');
   await openProduct(page, buyer.token);
   await page.getByRole('button', { name: /add review/i }).click();
-  await expect(page.getByText(/select a rating/i).first()).toBeVisible({
-    timeout: 15_000,
-  });
+  await expect(page.getByText(/select a rating from 1 to 5/i)).toBeVisible();
   await page.getByRole('button', { name: /^3 stars$/i }).click();
   await page.getByRole('button', { name: /add review/i }).click();
-  // The reason this asserts the rating validation error is because the hidden rating field never receives the star value, so even a rating-only submission is rejected before the empty-text rule applies.
-  await expect(
-    page.getByText(/number must be greater than or equal to 1/i),
-  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /add review/i })).toHaveCount(
+    0,
+  );
 });
 
-test('edit and delete own review', async ({ page }) => {
+test('delete own review', async ({ page }) => {
   const buyer = await seedOrder('completed');
   const text = `Editable ${makeSuffix()}`;
   const created = await api<{ id: number }>(
@@ -138,11 +181,12 @@ test('edit and delete own review', async ({ page }) => {
     { rating: 5, review_text: text },
     buyer.token,
   );
+  page.on('dialog', (dialog) => dialog.accept());
   await openProduct(page, buyer.token);
   await expect(page.getByText(text)).toBeVisible({ timeout: 15_000 });
   const reviewCard = page.locator('li', { hasText: text }).first();
   await expect(
-    reviewCard.getByRole('button', { name: /^save$/i }),
+    reviewCard.getByRole('button', { name: /^edit$/i }),
   ).toBeVisible();
   await expect(
     reviewCard.getByRole('button', { name: /^delete$/i }),
@@ -165,7 +209,7 @@ test('cannot edit others review; duplicate blocked', async ({ page }) => {
   await openProduct(page, stranger.token);
   await expect(page.getByText(text)).toBeVisible({ timeout: 15_000 });
   const card = page.locator('li', { hasText: text }).first();
-  await expect(card.getByRole('button', { name: /^save$/i })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: /^edit$/i })).toHaveCount(0);
   await expect(card.getByRole('button', { name: /^delete$/i })).toHaveCount(0);
   const duplicate = await fetch(`${API}/api/products/${productId}/reviews`, {
     method: 'POST',

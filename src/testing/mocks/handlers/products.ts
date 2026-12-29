@@ -1,8 +1,8 @@
 import { HttpResponse, http } from 'msw';
 
-import type { Product } from '@/types/api';
+import type { Product, ProductReview } from '@/types/api';
 
-import { db, findUserByRequest, nextId } from '../db';
+import { db, findUserByRequest, nextId, type StoredReview } from '../db';
 
 import { apiUrl, envelope, errorEnvelope, listEnvelope } from './shared';
 
@@ -56,6 +56,25 @@ function refreshProductRating(productId: number): void {
       ) / 10
     : 0;
 }
+
+const toReview = (review: StoredReview): ProductReview => {
+  const author = db.users.get(review.user_id);
+  return {
+    photos: [],
+    seller_reply: '',
+    seller_replied_at: null,
+    ...review,
+    author: {
+      name: author?.name ?? '',
+      avatar_url: author?.avatar_url ?? '',
+    },
+  };
+};
+
+const findReview = (params: Record<string, unknown>) => {
+  const review = db.reviews.get(Number(params.reviewId));
+  return review?.product_id === Number(params.id) ? review : undefined;
+};
 
 function minVariantPrice(product: Product): number {
   const prices = (product.variants ?? []).map((v) => v.price);
@@ -197,6 +216,24 @@ export const productHandlers = [
       facets,
     });
   }),
+  http.get(apiUrl('/api/products/_reviews'), ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const unanswered =
+      new URL(request.url).searchParams.get('unanswered') === 'true';
+    const items = [...db.reviews.values()]
+      .filter(
+        (review) =>
+          db.products.get(review.product_id)?.seller_id === user.id &&
+          !(unanswered && review.seller_reply),
+      )
+      .sort((a, b) => b.id - a.id)
+      .map((review) => ({
+        ...toReview(review),
+        product_name: db.products.get(review.product_id)?.name,
+      }));
+    return listEnvelope(items);
+  }),
   http.get(apiUrl('/api/products/:id'), ({ request, params }) => {
     const product = db.products.get(Number(params.id));
     const isHidden =
@@ -258,7 +295,7 @@ export const productHandlers = [
       };
       db.reviews.set(review.id, review);
       refreshProductRating(productId);
-      return envelope(review);
+      return envelope(toReview(review));
     },
   ),
   http.get(apiUrl('/api/products/:id/reviews'), ({ params }) => {
@@ -266,7 +303,7 @@ export const productHandlers = [
     const items = [...db.reviews.values()]
       .filter((review) => review.product_id === productId)
       .sort((a, b) => b.id - a.id);
-    return listEnvelope(items);
+    return listEnvelope(items.map(toReview));
   }),
   http.get(apiUrl('/api/products/:id/reviews/summary'), ({ params }) => {
     const productId = Number(params.id);
@@ -313,7 +350,7 @@ export const productHandlers = [
         review.review_text = String(body.review_text);
       review.updated_at = new Date().toISOString();
       refreshProductRating(review.product_id);
-      return envelope(review);
+      return envelope(toReview(review));
     },
   ),
   http.delete(
@@ -325,13 +362,72 @@ export const productHandlers = [
       if (
         !review ||
         review.product_id !== Number(params.id) ||
-        review.user_id !== user.id
+        (review.user_id !== user.id && !user.is_admin)
       ) {
         return errorEnvelope('review not found', 404);
       }
       db.reviews.delete(review.id);
       refreshProductRating(review.product_id);
       return envelope('removed');
+    },
+  ),
+  http.post(
+    apiUrl('/api/products/:id/reviews/:reviewId/photos'),
+    async ({ request, params }) => {
+      const user = findUserByRequest(request);
+      if (!user) return errorEnvelope('unauthorized', 401);
+      const review = findReview(params);
+      if (review?.user_id !== user.id)
+        return errorEnvelope('review not found', 404);
+      const photos = review.photos ?? [];
+      if (photos.length >= 5)
+        return errorEnvelope('a review can have 5 photos', 409);
+      const file = (await request.formData()).get('file');
+      if (!file || typeof file === 'string')
+        return errorEnvelope('invalid photo', 400);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const text = Array.from(bytes, (b) => String.fromCharCode(b)).join('');
+      review.photos = [
+        ...photos,
+        {
+          id: nextId('review-photos'),
+          url: `data:image/jpeg;base64,${btoa(text)}`,
+        },
+      ];
+      return envelope(toReview(review));
+    },
+  ),
+  http.delete(
+    apiUrl('/api/products/:id/reviews/:reviewId/photos/:photoId'),
+    ({ request, params }) => {
+      const user = findUserByRequest(request);
+      if (!user) return errorEnvelope('unauthorized', 401);
+      const review = findReview(params);
+      const id = Number(params.photoId);
+      if (
+        review?.user_id !== user.id ||
+        !review.photos?.some((photo) => photo.id === id)
+      )
+        return errorEnvelope('photo not found', 404);
+      review.photos = review.photos.filter((photo) => photo.id !== id);
+      return envelope(toReview(review));
+    },
+  ),
+  http.put(
+    apiUrl('/api/products/:id/reviews/:reviewId/reply'),
+    async ({ request, params }) => {
+      const user = findUserByRequest(request);
+      if (!user) return errorEnvelope('unauthorized', 401);
+      const text = ((await request.json()) as { text: string }).text.trim();
+      if (!text || text.length > 2000)
+        return errorEnvelope('invalid text', 400);
+      if (db.products.get(Number(params.id))?.seller_id !== user.id)
+        return errorEnvelope('only the owning seller may do this', 403);
+      const review = findReview(params);
+      if (!review) return errorEnvelope('review not found', 404);
+      review.seller_reply = text;
+      review.seller_replied_at = new Date().toISOString();
+      return envelope(toReview(review));
     },
   ),
   // The reason wishlist rows are stored per user is because the wishlist page lists only the caller's toggled products, so status and list must read the caller's rows instead of a fixed sample.

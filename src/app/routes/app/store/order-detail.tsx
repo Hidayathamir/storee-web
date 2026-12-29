@@ -271,6 +271,14 @@ const OrderDetailRoute = () => {
                   )}
                   <span>
                     {i.product_name} ({i.variant_sku}) × {i.quantity}
+                    {isBuyer && order.status === 'completed' && (
+                      <Link
+                        to={`${paths.product.getHref(i.product_id)}#reviews`}
+                        className="flex min-h-11 items-center text-primary hover:underline"
+                      >
+                        Write a review
+                      </Link>
+                    )}
                   </span>
                 </span>
                 <span>{formatPrice(i.subtotal)}</span>
