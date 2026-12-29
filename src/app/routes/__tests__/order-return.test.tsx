@@ -128,6 +128,10 @@ test('a seller sees held and released money', async () => {
   const amounts = screen.getAllByRole('definition').map((d) => d.textContent);
   expect(amounts[0]).toMatch(/5[.,]000/);
   expect(amounts[2]).toMatch(/7[.,]000/);
+  expect(screen.getByRole('link', { name: 'Pay out' })).toHaveAttribute(
+    'href',
+    '/app/seller/payouts',
+  );
 });
 
 test('the shop gets nothing for a cancelled order', async () => {

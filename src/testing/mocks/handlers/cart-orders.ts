@@ -433,21 +433,73 @@ export const resetCartOrders = () => {
   db.payments.clear();
   db.shipments.clear();
   db.notifications.clear();
+  db.payouts.clear();
   resetCart();
+};
+
+const balanceOf = (sellerId: number) => {
+  const sum = (statuses: string[]) =>
+    [...db.orders.values()]
+      .filter((o) => o.seller_id === sellerId && statuses.includes(o.status))
+      .reduce((total, o) => total + o.seller_amount, 0);
+  const released = sum(['completed']);
+  const paidOut = [...db.payouts.values()]
+    .filter((payout) => payout.seller_id === sellerId)
+    .reduce((total, payout) => total + payout.amount, 0);
+  return {
+    held: sum(['paid', 'shipped', 'return_requested', 'return_disputed']),
+    released,
+    paid_out: paidOut,
+    available: released - paidOut,
+  };
 };
 
 export const orderHandlers = [
   http.get(apiUrl('/api/orders/_balance'), ({ request }) => {
     const user = findUserByRequest(request);
     if (!user) return errorEnvelope('unauthorized', 401);
-    const sum = (statuses: string[]) =>
-      [...db.orders.values()]
-        .filter((o) => o.seller_id === user.id && statuses.includes(o.status))
-        .reduce((total, o) => total + o.seller_amount, 0);
-    return envelope({
-      held: sum(['paid', 'shipped', 'return_requested', 'return_disputed']),
-      released: sum(['completed']),
-    });
+    return envelope(balanceOf(user.id));
+  }),
+  http.get(apiUrl('/api/payouts'), ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    return listEnvelope(
+      [...db.payouts.values()]
+        .filter((payout) => payout.seller_id === user.id)
+        .sort((a, b) => b.id - a.id),
+    );
+  }),
+  http.post(apiUrl('/api/payouts'), async ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const body = (await request.json()) as {
+      request_id: string;
+      amount: number;
+      bank_name: string;
+      account_number: string;
+      account_name: string;
+    };
+    if (!/^[0-9a-f-]{36}$/.test(body.request_id) || !(body.amount >= 10_000))
+      return errorEnvelope('invalid payout', 400);
+    const existing = [...db.payouts.values()].find(
+      (p) => p.seller_id === user.id && p.request_id === body.request_id,
+    );
+    if (existing) return envelope(existing);
+    if (body.amount > balanceOf(user.id).available)
+      return errorEnvelope(
+        'the amount is more than your available balance',
+        409,
+      );
+    const { account_number, ...rest } = body;
+    const payout = {
+      ...rest,
+      id: nextId('payouts'),
+      seller_id: user.id,
+      account_ending: account_number.slice(-4),
+      created_at: new Date().toISOString(),
+    };
+    db.payouts.set(payout.id, payout);
+    return envelope(payout);
   }),
   http.get(apiUrl('/api/orders/_dashboard'), ({ request }) => {
     const user = findUserByRequest(request);

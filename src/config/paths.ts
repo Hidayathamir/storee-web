@@ -119,6 +119,10 @@ export const paths = {
       path: 'seller/products',
       getHref: () => '/app/seller/products',
     },
+    sellerPayouts: {
+      path: 'seller/payouts',
+      getHref: () => '/app/seller/payouts',
+    },
     sellerReviews: {
       path: 'seller/reviews',
       getHref: () => '/app/seller/reviews',
