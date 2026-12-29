@@ -344,11 +344,20 @@ export type Notification = {
   updated_at: string;
 };
 
+export type ChatProduct = {
+  id: number;
+  name: string;
+  image_url: string;
+  price: number | null;
+};
+
 export type Chat = {
   id: number;
   sender_id: number;
   recipient_id: number;
   content: string;
+  product_id: number | null;
+  product: ChatProduct | null;
   read_at: string | null;
   created_at: string;
 };

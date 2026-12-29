@@ -58,6 +58,7 @@ export type SendChatInput = {
   recipient_id: number;
   content: string;
   client_message_id: string;
+  product_id?: number;
 };
 export const sendChat = (data: SendChatInput) =>
   apiPost<Chat>('/api/chats', data);

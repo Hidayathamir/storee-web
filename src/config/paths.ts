@@ -94,7 +94,8 @@ export const paths = {
     },
     chat: {
       path: 'chats/:userId',
-      getHref: (userId: string | number) => `/app/chats/${userId}`,
+      getHref: (userId: string | number, productId?: number) =>
+        `/app/chats/${userId}${productId ? `?product=${productId}` : ''}`,
     },
     profile: {
       path: 'profile',
