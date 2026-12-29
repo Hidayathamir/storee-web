@@ -119,6 +119,43 @@ export const productHandlers = [
       .filter((p) => p.status === 'active' || showsDrafts(request, sellerId));
     return listEnvelope(items);
   }),
+  http.get(apiUrl('/api/products/_recommended'), ({ request }) => {
+    const productId = Number(
+      new URL(request.url).searchParams.get('product_id'),
+    );
+    const base = db.products.get(productId);
+    const userId = findUserByRequest(request)?.id;
+    const items = [...db.products.values()]
+      .filter(
+        (product) =>
+          product.status === 'active' &&
+          product.id !== productId &&
+          product.variants.some((variant) => variant.stock > 0) &&
+          (base
+            ? product.category_id === base.category_id
+            : product.seller_id !== userId),
+      )
+      .sort((a, b) => soldCount(b.id) - soldCount(a.id) || b.id - a.id)
+      .slice(0, 12);
+    return envelope({ items: items.map(withComputedPrice) });
+  }),
+  http.get(apiUrl('/api/products/_viewed'), ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const items = (db.views.get(user.id) ?? [])
+      .map((id) => db.products.get(id))
+      .filter((product) => product?.status === 'active') as Product[];
+    return envelope({ items: items.slice(0, 12).map(withComputedPrice) });
+  }),
+  http.post(apiUrl('/api/products/:id/views'), ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const id = Number(params.id);
+    if (!db.products.has(id)) return errorEnvelope('product not found', 404);
+    const older = (db.views.get(user.id) ?? []).filter((seen) => seen !== id);
+    db.views.set(user.id, [id, ...older].slice(0, 50));
+    return envelope('ok');
+  }),
   http.get(apiUrl('/api/products/_search'), ({ request }) => {
     const sp = new URL(request.url).searchParams;
     const q = sp.get('q') ?? '';

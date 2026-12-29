@@ -11,10 +11,15 @@ import {
   useCategories,
 } from '@/features/categories/api/get-categories';
 import {
+  useRecommendedProducts,
+  useViewedProducts,
+} from '@/features/products/api/get-picks';
+import {
   SearchSort,
   useSearchProducts,
 } from '@/features/products/api/get-products';
 import { ProductCard } from '@/features/products/components/product-card';
+import { ProductRow } from '@/features/products/components/product-row';
 import { useUser } from '@/lib/auth';
 import { formatPriceShort } from '@/utils/format';
 
@@ -43,6 +48,17 @@ const priceBandLabel = (from?: number, to?: number) => {
     return `Rp${formatPriceShort(from)}–${formatPriceShort(to)}`;
   return 'Any price';
 };
+
+const Picks = ({ loggedIn }: { loggedIn: boolean }) => (
+  <>
+    <ProductRow
+      title={loggedIn ? 'Recommended for you' : 'Best sellers'}
+      query={useRecommendedProducts()}
+    />
+    <ProductRow title="Recently viewed" query={useViewedProducts(loggedIn)} />
+    <h2 className="mb-3 text-lg font-semibold">All products</h2>
+  </>
+);
 
 const Storefront = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -484,6 +500,8 @@ const Storefront = () => {
             </p>
           </div>
         )}
+
+        {!hasFilters && <Picks loggedIn={loggedIn} />}
 
         {active.isLoading ? (
           <div
