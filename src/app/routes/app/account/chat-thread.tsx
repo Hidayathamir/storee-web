@@ -17,6 +17,7 @@ import { MessageForm } from '@/features/chat/components/message-form';
 import { peerName } from '@/features/chat/components/peer-avatar';
 import { ReportButton } from '@/features/chat/components/report-button';
 import { useProduct } from '@/features/products/api/get-products';
+import { usePageVisible } from '@/hooks/use-page-visible';
 
 const Thread = ({ peerId }: { peerId: number }) => {
   const query = useThread(peerId);
@@ -34,10 +35,12 @@ const Thread = ({ peerId }: { peerId: number }) => {
     (chat) => chat.sender_id === peerId && !chat.read_at,
   )?.id;
 
+  const isVisible = usePageVisible();
   useEffect(() => {
-    if (unreadId) markRead({ peerId, upToId: unreadId });
+    // The reason a hidden page waits is because nobody has seen the message yet.
+    if (unreadId && isVisible) markRead({ peerId, upToId: unreadId });
     // The reason the time of the last answer is a dependency is because a failed request must be tried again.
-  }, [markRead, peerId, unreadId, query.dataUpdatedAt]);
+  }, [markRead, peerId, unreadId, isVisible, query.dataUpdatedAt]);
 
   // The reason the distance to the bottom is kept is because older messages are added at the top, and they must not move the text that the user reads.
   const fromBottom = useRef(0);

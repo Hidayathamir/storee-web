@@ -83,9 +83,12 @@ export const ReviewForm = ({
         reviewId: savedId.current ?? review?.id,
         rating,
         review_text: String(text ?? '').trim(),
-        removedPhotoIds: removed.filter(
-          (id) => !deletedIds.current.includes(id),
-        ),
+        // The reason only photos of the review are sent is because the answer to a delete can get lost, and a second delete then fails.
+        removedPhotoIds: (review?.photos ?? [])
+          .map((photo) => photo.id)
+          .filter(
+            (id) => removed.includes(id) && !deletedIds.current.includes(id),
+          ),
         newPhotos: added,
         onSaved: (id) => {
           savedId.current = id;

@@ -94,6 +94,20 @@ test('an open chat shows the messages in order and marks them read', async () =>
   expect(db.chats.get(1)!.read_at).toBeNull();
 });
 
+test('a message is not read while the page is hidden', async () => {
+  const state = vi
+    .spyOn(document, 'visibilityState', 'get')
+    .mockReturnValue('hidden');
+  say(1, 2, 1, 'Hello');
+  await renderApp(<ChatThreadRoute />, thread);
+  expect(await screen.findByText('Hello')).toBeInTheDocument();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(db.chats.get(1)!.read_at).toBeNull();
+  state.mockRestore();
+  document.dispatchEvent(new Event('visibilitychange'));
+  await waitFor(() => expect(db.chats.get(1)!.read_at).not.toBeNull());
+});
+
 test('a failed "read" is sent again', async () => {
   say(1, 2, 1, 'Hello');
   let failed = 0;

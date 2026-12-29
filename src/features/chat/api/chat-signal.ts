@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import { env } from '@/config/env';
 
+const RELOAD_GAP_MS = 1_000;
 const SILENCE_MS = 75_000;
 const MAX_WAIT_MS = 30_000;
 
@@ -18,8 +19,25 @@ export function useChatSignal() {
     let socket: WebSocket | undefined;
     let timer: ReturnType<typeof setTimeout>;
     let failures = 0;
+    let isStopped = false;
+    let isLost = false;
+    let isReloading = false;
+    let isReloadNeeded = false;
 
-    const reload = () => queryClient.invalidateQueries({ queryKey: ['chats'] });
+    // The reason one reload ends before the next starts is because many fast signals would otherwise cancel each reload, and the page would show nothing new.
+    const reload = async () => {
+      isReloadNeeded = true;
+      if (isReloading) return;
+      isReloading = true;
+      while (isReloadNeeded && !isStopped) {
+        isReloadNeeded = false;
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['chats'] }),
+          new Promise((resolve) => setTimeout(resolve, RELOAD_GAP_MS)),
+        ]);
+      }
+      isReloading = false;
+    };
 
     const disconnect = () => {
       clearTimeout(timer);
@@ -31,14 +49,16 @@ export function useChatSignal() {
     };
 
     const retry = () => {
-      const wasConnected = isConnected;
+      // The reason the first loss does not load the chats is because a server that restarts cannot answer yet, and the user would see an error.
+      const isStillLost = isLost;
+      isLost = isConnected;
       disconnect();
       // The reason the wait is partly random is because all pages would otherwise come back in the same second after a restart.
       const wait = Math.min(MAX_WAIT_MS, 1_000 * 2 ** failures);
       failures += 1;
       timer = setTimeout(connect, wait * (0.5 + Math.random() / 2));
       // The reason the chats load now is because the slow requests of a connected page must become fast again.
-      if (wasConnected) reload();
+      if (isStillLost) reload();
     };
 
     // The reason silence ends the connection is because a browser does not notice a dead one, for example after sleep.
@@ -53,6 +73,7 @@ export function useChatSignal() {
       );
       socket.onopen = () => {
         isConnected = true;
+        isLost = false;
         heard();
         reload();
       };
@@ -65,6 +86,9 @@ export function useChatSignal() {
     };
 
     connect();
-    return disconnect;
+    return () => {
+      isStopped = true;
+      disconnect();
+    };
   }, [queryClient]);
 }
