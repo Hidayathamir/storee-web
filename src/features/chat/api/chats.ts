@@ -38,7 +38,9 @@ export function useThread(peerId: number) {
     getNextPageParam: (last) =>
       last.has_more ? last.items.at(-1)?.id : undefined,
     staleTime: 0,
-    refetchInterval: every(4_000),
+    // The reason a longer chat asks less often is because every open page is one more request.
+    refetchInterval: (query) =>
+      every(4_000 * (query.state.data?.pages.length ?? 1))(query),
   });
 }
 
@@ -63,7 +65,9 @@ export function useSendChat() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: sendChat,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chats'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['chats'] });
+    },
   });
 }
 

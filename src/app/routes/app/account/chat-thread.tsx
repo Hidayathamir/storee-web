@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
@@ -24,12 +24,30 @@ const Thread = ({ peerId }: { peerId: number }) => {
 
   useEffect(() => {
     if (unreadId) markRead({ peerId, upToId: unreadId });
-  }, [markRead, peerId, unreadId]);
+    // The reason the time of the last answer is a dependency is because a failed request must be tried again.
+  }, [markRead, peerId, unreadId, query.dataUpdatedAt]);
 
-  useEffect(() => {
-    if (listRef.current)
-      listRef.current.scrollTop = listRef.current.scrollHeight;
-  }, [newestId]);
+  // The reason the distance to the bottom is kept is because older messages are added at the top, and they must not move the text that the user reads.
+  const fromBottom = useRef(0);
+  const lastNewestId = useRef<number>();
+  const newestIsMine = !!newestId && newestFirst[0].sender_id !== peerId;
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const isNew = lastNewestId.current !== newestId;
+    lastNewestId.current = newestId;
+    if (isNew && (newestIsMine || fromBottom.current < 80))
+      fromBottom.current = 0;
+    if (!isNew || fromBottom.current === 0)
+      list.scrollTop =
+        list.scrollHeight - list.clientHeight - fromBottom.current;
+  }, [newestId, newestIsMine, newestFirst.length]);
+  const rememberPlace = () => {
+    const list = listRef.current;
+    if (list)
+      fromBottom.current =
+        list.scrollHeight - list.clientHeight - list.scrollTop;
+  };
 
   const title = peer ? peerName(peer) : 'Chat';
   return (
@@ -54,7 +72,8 @@ const Thread = ({ peerId }: { peerId: number }) => {
             ref={listRef}
             role="log"
             aria-label="Messages"
-            className="flex-1 space-y-2 overflow-y-auto p-3"
+            onScroll={rememberPlace}
+            className="flex-1 space-y-2 overflow-y-auto p-3 [overflow-anchor:none]"
           >
             {query.hasNextPage && (
               <div className="text-center">
@@ -86,6 +105,7 @@ const Thread = ({ peerId }: { peerId: number }) => {
                   )}
                 >
                   <p className="whitespace-pre-wrap break-words">
+                    <span className="sr-only">{mine ? 'You' : title}: </span>
                     {chat.content}
                   </p>
                   <p className="text-right text-xs opacity-70">

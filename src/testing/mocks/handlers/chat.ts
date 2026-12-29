@@ -32,7 +32,9 @@ const canWrite = (sender: number, recipient: number) =>
     (p) => p.seller_id === recipient && p.status === 'active',
   ) ||
   newestFirst().some(
-    (c) => c.sender_id === recipient && c.recipient_id === sender,
+    (c) =>
+      [c.sender_id, c.recipient_id].includes(sender) &&
+      peerOf(c, sender) === recipient,
   ) ||
   [...db.orders.values()].some(
     (o) =>

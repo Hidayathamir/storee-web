@@ -7,6 +7,7 @@ import ChatsRoute from '@/app/routes/app/account/chats';
 import OrderDetailRoute from '@/app/routes/app/store/order-detail';
 import ProductDetailRoute from '@/app/routes/product-detail';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
+import { useNotifications } from '@/components/ui/notifications';
 import { markSession } from '@/lib/session';
 import { db } from '@/testing/mocks/db';
 import { apiUrl, errorEnvelope } from '@/testing/mocks/handlers/shared';
@@ -62,16 +63,36 @@ test('an open chat shows the messages in order and marks them read', async () =>
   expect(db.chats.get(1)!.read_at).toBeNull();
 });
 
+test('a failed "read" is sent again', async () => {
+  say(1, 2, 1, 'Hello');
+  let failed = 0;
+  server.use(
+    http.put(
+      apiUrl('/api/chats/:userId/read'),
+      () => {
+        failed++;
+        return errorEnvelope('server error', 500);
+      },
+      { once: true },
+    ),
+  );
+  await renderApp(<ChatThreadRoute />, thread);
+  await waitFor(() => expect(failed).toBe(1));
+  await waitFor(() => expect(db.chats.get(1)!.read_at).not.toBeNull(), {
+    timeout: 6000,
+  });
+}, 10_000);
+
 test('older messages load on request', async () => {
   for (let id = 1; id <= 35; id++) say(id, 1, 2, `message ${id}.`);
   await renderApp(<ChatThreadRoute />, thread);
-  expect(await screen.findByText('message 35.')).toBeInTheDocument();
-  expect(screen.queryByText('message 1.')).not.toBeInTheDocument();
+  expect(await screen.findByText(/message 35\./)).toBeInTheDocument();
+  expect(screen.queryByText(/message 1\./)).not.toBeInTheDocument();
   await userEvent.click(
     screen.getByRole('button', { name: /older messages/i }),
   );
-  expect(await screen.findByText('message 1.')).toBeInTheDocument();
-  expect(screen.getAllByText(/^message \d+\.$/)).toHaveLength(35);
+  expect(await screen.findByText(/message 1\./)).toBeInTheDocument();
+  expect(screen.getAllByText(/message \d+\./)).toHaveLength(35);
 });
 
 test('a message that failed is sent again with the same id', async () => {
@@ -174,4 +195,15 @@ test('the menu counts new messages, and signing out forgets them', async () => {
     await screen.findByRole('menuitem', { name: /sign out/i }),
   );
   await waitFor(() => expect(cachedChats()).toBe(0));
+});
+
+test('the same error shows only once', () => {
+  const store = useNotifications.getState();
+  const error = { type: 'error' as const, title: 'Error', message: 'offline' };
+  store.addNotification(error);
+  store.addNotification(error);
+  store.addNotification({ ...error, message: 'other' });
+  expect(
+    useNotifications.getState().notifications.map((n) => n.message),
+  ).toEqual(['offline', 'other']);
 });
