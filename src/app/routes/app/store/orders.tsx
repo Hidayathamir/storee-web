@@ -18,6 +18,9 @@ export const orderStatusLabel = (status: string) =>
     completed: 'Completed',
     cancelled: 'Cancelled',
     expired: 'Expired',
+    return_requested: 'Return requested',
+    return_disputed: 'Return in review',
+    refunded: 'Refunded',
   })[status] ?? status;
 
 const OrdersRoute = () => {

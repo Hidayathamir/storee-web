@@ -100,6 +100,10 @@ export const paths = {
       path: 'seller/products',
       getHref: () => '/app/seller/products',
     },
+    adminOrders: {
+      path: 'admin/orders',
+      getHref: () => '/app/admin/orders',
+    },
     sellerCategories: {
       path: 'seller/categories',
       getHref: () => '/app/seller/categories',

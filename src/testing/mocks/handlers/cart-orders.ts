@@ -274,6 +274,9 @@ export const mockOrder: StoredOrder = {
   voucher_id: null,
   voucher_code: '',
   discount_amount: 0,
+  seller_amount: 1498000,
+  refund: null,
+  return_request: null,
   expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
   items: [
     {
@@ -332,6 +335,47 @@ function findSellerOrder(order: StoredOrder, userId: number): boolean {
   return sellerIdsOf(order).includes(userId);
 }
 
+const days = (n: number) =>
+  new Date(Date.now() + n * 24 * 60 * 60 * 1000).toISOString();
+
+// The reason an admin who is a party gets no admin rights is because the backend refuses to let a party decide its own return.
+function returnRole(
+  order: StoredOrder,
+  user: { id: number; is_admin?: boolean },
+) {
+  if (findSellerOrder(order, user.id)) return 'seller';
+  return user.is_admin && order.user_id !== user.id ? 'admin' : null;
+}
+
+const returnHandler = (
+  step: 'dispute' | 'approve' | 'reject',
+  change: (order: StoredOrder, note: string) => void,
+) =>
+  http.post(
+    apiUrl(`/api/orders/:id/return/${step}`),
+    async ({ request, params }) => {
+      const user = findUserByRequest(request);
+      if (!user) return errorEnvelope('unauthorized', 401);
+      const order = db.orders.get(Number(params.id));
+      if (!order) return errorEnvelope('order not found', 404);
+      const role = returnRole(order, user);
+      if (!role || (step === 'reject' && role !== 'admin'))
+        return errorEnvelope('only the owning seller may do this', 403);
+      const from = {
+        dispute: ['return_requested'],
+        approve: ['return_requested', 'return_disputed'],
+        reject: ['return_disputed'],
+      }[step];
+      if (!from.includes(order.status) || !order.return_request)
+        return errorEnvelope('order cannot be returned', 409);
+      const body = (await request.json().catch(() => ({}))) as {
+        note?: string;
+      };
+      change(order, body.note ?? '');
+      return envelope(order.return_request);
+    },
+  );
+
 const sameCheckout = (order: StoredOrder) =>
   [...db.orders.values()].filter((o) => o.checkout?.id === order.checkout?.id);
 
@@ -339,7 +383,7 @@ const sameCheckout = (order: StoredOrder) =>
 function toOrder(order: StoredOrder, viewerId = order.user_id): Order {
   const seller = db.users.get(order.seller_id ?? 0);
   const isBuyer = viewerId === order.user_id;
-  const paid = ['paid', 'shipped', 'completed'].includes(order.status);
+  const paid = !['pending_payment', 'cancelled'].includes(order.status);
   return {
     ...order,
     seller: seller
@@ -368,6 +412,56 @@ export const resetCartOrders = () => {
 };
 
 export const orderHandlers = [
+  http.get(apiUrl('/api/orders/_balance'), ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const sum = (statuses: string[]) =>
+      [...db.orders.values()]
+        .filter((o) => o.seller_id === user.id && statuses.includes(o.status))
+        .reduce((total, o) => total + o.seller_amount, 0);
+    return envelope({
+      held: sum(['paid', 'shipped', 'return_requested', 'return_disputed']),
+      released: sum(['completed']),
+    });
+  }),
+  http.post(apiUrl('/api/orders/:id/return'), async ({ request, params }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const order = db.orders.get(Number(params.id));
+    if (!order || order.user_id !== user.id)
+      return errorEnvelope('order not found', 404);
+    if (order.status !== 'shipped')
+      return errorEnvelope('order cannot be returned', 409);
+    const body = (await request.json()) as { reason: string; detail: string };
+    order.status = 'return_requested';
+    order.expires_at = days(3);
+    order.return_request = {
+      order_id: order.id,
+      reason: body.reason,
+      detail: body.detail,
+      seller_note: '',
+      decision: '',
+      created_at: new Date().toISOString(),
+    };
+    return envelope(order.return_request);
+  }),
+  returnHandler('dispute', (order, note) => {
+    order.status = 'return_disputed';
+    order.return_request!.seller_note = note;
+  }),
+  returnHandler('approve', (order) => {
+    order.status = 'refunded';
+    order.return_request!.decision = 'approved';
+    order.refund = {
+      amount: order.total,
+      reason: 'returned',
+      created_at: new Date().toISOString(),
+    };
+  }),
+  returnHandler('reject', (order) => {
+    order.status = 'completed';
+    order.return_request!.decision = 'rejected';
+  }),
   http.get(apiUrl('/api/orders'), ({ request }) => {
     const user = findUserByRequest(request);
     if (!user) return errorEnvelope('unauthorized', 401);
@@ -379,7 +473,11 @@ export const orderHandlers = [
       return errorEnvelope('seller_id must equal current user', 400);
     }
     let orders: StoredOrder[];
-    if (sellerId !== null) {
+    if (url.searchParams.get('scope') === 'all') {
+      if (!user.is_admin)
+        return errorEnvelope('only an admin may do this', 403);
+      orders = [...db.orders.values()];
+    } else if (sellerId !== null) {
       orders = [...db.orders.values()].filter((o) =>
         findSellerOrder(o, user.id),
       );
@@ -396,7 +494,9 @@ export const orderHandlers = [
     const order = db.orders.get(Number(params.id));
     if (
       !order ||
-      (order.user_id !== user.id && !findSellerOrder(order, user.id))
+      (order.user_id !== user.id &&
+        !user.is_admin &&
+        !findSellerOrder(order, user.id))
     ) {
       return errorEnvelope('order not found', 404);
     }
@@ -486,6 +586,9 @@ export const orderHandlers = [
           subtotal: ownSubtotal,
           discount_amount: ownDiscount,
           total: ownSubtotal - ownDiscount,
+          seller_amount: ownSubtotal,
+          refund: null,
+          return_request: null,
           voucher_id: voucherId,
           voucher_code: voucherCode,
           expires_at: expiresAt,
@@ -576,6 +679,7 @@ export const orderHandlers = [
       )
         continue;
       order.status = 'paid';
+      order.expires_at = days(3);
       order.updated_at = payment.paid_at;
       emitNotification({
         user_id: order.user_id,
@@ -626,9 +730,12 @@ export const orderHandlers = [
     const order = db.orders.get(Number(params.id));
     if (!order || order.user_id !== user.id)
       return errorEnvelope('order not found', 404);
-    if (order.status !== 'shipped') {
-      return errorEnvelope('order cannot be completed yet', 400);
+    if (
+      !['shipped', 'return_requested', 'return_disputed'].includes(order.status)
+    ) {
+      return errorEnvelope('order cannot be completed', 409);
     }
+    if (order.return_request) order.return_request.decision = 'withdrawn';
     order.status = 'completed';
     order.updated_at = new Date().toISOString();
     emitNotification({
@@ -674,6 +781,7 @@ export const orderHandlers = [
       };
       db.shipments.set(shipment.id, shipment);
       order.status = 'shipped';
+      order.expires_at = days(7);
       order.updated_at = now;
       emitNotification({
         user_id: order.user_id,
@@ -691,7 +799,9 @@ export const orderHandlers = [
     const order = db.orders.get(Number(params.id));
     if (!order) return errorEnvelope('order not found', 404);
     const allowed =
-      order.user_id === user.id || findSellerOrder(order, user.id);
+      order.user_id === user.id ||
+      user.is_admin ||
+      findSellerOrder(order, user.id);
     if (!allowed) return errorEnvelope('order not found', 404);
     const shipment = [...db.shipments.values()].find(
       (s) => s.order_id === order.id,

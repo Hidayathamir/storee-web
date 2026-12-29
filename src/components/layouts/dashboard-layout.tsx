@@ -165,6 +165,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       label: 'Admin',
       items: [
         {
+          name: 'All orders',
+          to: paths.app.adminOrders.getHref(),
+          icon: ClipboardList,
+        },
+        {
           name: 'Categories',
           to: paths.app.sellerCategories.getHref(),
           icon: Tags,
