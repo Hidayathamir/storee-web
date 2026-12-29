@@ -4,6 +4,7 @@ import type { Product, ProductReview } from '@/types/api';
 
 import { db, findUserByRequest, nextId, type StoredReview } from '../db';
 
+import { emitNotification } from './cart-orders';
 import { apiUrl, envelope, errorEnvelope, listEnvelope } from './shared';
 
 // The reason the catalog reads the shared store is because e2e seeds create products through the API, so listing must return those created records instead of a fixed sample.
@@ -452,6 +453,14 @@ export const productHandlers = [
         return errorEnvelope('only the owning seller may do this', 403);
       const review = findReview(params);
       if (!review) return errorEnvelope('review not found', 404);
+      if (!review.seller_replied_at)
+        emitNotification({
+          user_id: review.user_id,
+          type: 'review_replied',
+          title: 'Reply to your review',
+          message: `The seller of ${db.products.get(review.product_id)!.name} answered your review.`,
+          product_id: review.product_id,
+        });
       review.seller_reply = text;
       review.seller_replied_at = new Date().toISOString();
       return envelope(toReview(review));
