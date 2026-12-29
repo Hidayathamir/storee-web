@@ -151,6 +151,7 @@ export type Cart = {
   id: number;
   user_id: number;
   items: CartItem[];
+  bundle_discount: number;
   total: number;
   created_at: string;
   updated_at: string;
@@ -158,6 +159,7 @@ export type Cart = {
 
 export type CartPreview = {
   subtotal: number;
+  bundle_discount: number;
   discount_amount: number;
   shipping_cost: number;
   shipping_discount: number;
@@ -235,6 +237,7 @@ export type OrderCheckout = {
 export type Checkout = {
   id: number;
   subtotal: number;
+  bundle_discount: number;
   discount_amount: number;
   shipping_cost: number;
   shipping_discount: number;
@@ -315,6 +318,7 @@ export type Order = {
   voucher_id: number | null;
   voucher_code: string;
   shipping_voucher_code: string;
+  bundle_discount: number;
   discount_amount: number;
   seller_amount: number;
   shipping_cost: number;
@@ -605,4 +609,14 @@ export type ProductReport = {
   note: string;
   resolved_at: string | null;
   created_at: string;
+};
+
+export type BundleDeal = {
+  id: number;
+  name: string;
+  min_quantity: number;
+  percent: number;
+  starts_at: string;
+  ends_at: string;
+  products: Product[];
 };

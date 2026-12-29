@@ -5,6 +5,10 @@ import { Link, useNavigate, useParams, useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
+import {
+  DealBadge,
+  DealProducts,
+} from '@/features/bundle-deals/components/product-deals';
 import { useAddCartItem } from '@/features/cart/api/cart';
 import {
   useRecommendedProducts,
@@ -177,6 +181,7 @@ const ProductDetailRoute = () => {
               An admin removed this product. Reason: {product.removed_reason}
             </p>
           )}
+          <DealBadge productId={product.id} />
           <p className="whitespace-pre-line text-sm text-muted-foreground">
             {product.description}
           </p>
@@ -375,6 +380,7 @@ const ProductDetailRoute = () => {
         sellerId={product.seller_id}
       />
       <div className="mt-8">
+        <DealProducts productId={product.id} />
         <SimilarProducts productId={product.id} />
       </div>
     </main>

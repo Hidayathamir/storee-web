@@ -5,6 +5,7 @@ import { env } from '@/config/env';
 import { seedStore } from '../db';
 
 import { authHandlers } from './auth';
+import { bundleDealHandlers } from './bundle-deals';
 import {
   addressHandlers,
   cartHandlers,
@@ -21,6 +22,7 @@ import { resetSellerCategories, sellerHandlers } from './seller';
 
 export const handlers = [
   ...authHandlers,
+  ...bundleDealHandlers,
   ...productReportHandlers,
   ...productHandlers,
   ...cartHandlers,

@@ -435,10 +435,20 @@ const CheckoutRoute = () => {
               <span>Subtotal</span>
               <span>
                 {formatPrice(
-                  previewQuery.data?.subtotal ?? cartQuery.data?.total,
+                  previewQuery.data?.subtotal ??
+                    cartQuery.data?.items.reduce(
+                      (sum, i) => sum + i.subtotal,
+                      0,
+                    ),
                 )}
               </span>
             </p>
+            {!!previewQuery.data?.bundle_discount && (
+              <p className="flex justify-between">
+                <span>Bundle deal</span>
+                <span>-{formatPrice(previewQuery.data.bundle_discount)}</span>
+              </p>
+            )}
             <p className="flex justify-between">
               <span>Discount</span>
               <span>

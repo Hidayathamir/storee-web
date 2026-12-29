@@ -194,6 +194,13 @@ export const createAppRouter = (queryClient: QueryClient) =>
             import('./routes/app/seller/categories').then(convert(queryClient)),
         },
         {
+          path: paths.app.sellerBundleDeals.path,
+          lazy: () =>
+            import('./routes/app/seller/bundle-deals').then(
+              convert(queryClient),
+            ),
+        },
+        {
           path: paths.app.sellerFlashSales.path,
           lazy: () =>
             import('./routes/app/seller/flash-sales').then(

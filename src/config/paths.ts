@@ -160,6 +160,10 @@ export const paths = {
       path: 'seller/categories',
       getHref: () => '/app/seller/categories',
     },
+    sellerBundleDeals: {
+      path: 'seller/bundle-deals',
+      getHref: () => '/app/seller/bundle-deals',
+    },
     sellerFlashSales: {
       path: 'seller/flash-sales',
       getHref: () => '/app/seller/flash-sales',
