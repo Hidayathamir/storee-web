@@ -9,6 +9,7 @@ import {
   makeSuffix,
   makeUser,
   type SeededUser,
+  placeOrder,
 } from './helpers';
 
 // The reason this spec seeds via the real API is because it drives the real wishlist and notification UI against the live backend (npm run test:e2e:live).
@@ -41,12 +42,7 @@ async function seedPaidOrder(): Promise<{
     { variant_id: variantId, quantity: 1 },
     buyer.token,
   );
-  const order = await api<{ id: number }>(
-    'POST',
-    '/api/orders',
-    { address_id: address.id },
-    buyer.token,
-  );
+  const order = await placeOrder(buyer.token, address.id);
   const payment = await api<{ id: number; token: string }>(
     'POST',
     `/api/orders/${order.id}/pay`,
@@ -131,20 +127,16 @@ test('mark one and mark all read clears badge', async ({ page }) => {
     { variant_id: variantId, quantity: 1 },
     first.buyer.token,
   );
-  const secondOrder = await api<{ id: number }>(
-    'POST',
-    '/api/orders',
-    {
-      address_id: (
-        await api<{ id: number }[]>(
-          'GET',
-          '/api/addresses',
-          undefined,
-          first.buyer.token,
-        )
-      )[0].id,
-    },
+  const secondOrder = await placeOrder(
     first.buyer.token,
+    (
+      await api<{ id: number }[]>(
+        'GET',
+        '/api/addresses',
+        undefined,
+        first.buyer.token,
+      )
+    )[0].id,
   );
   const secondPayment = await api<{ id: number; token: string }>(
     'POST',

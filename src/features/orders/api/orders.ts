@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-query';
 
 import { apiGet, apiPost } from '@/lib/api-client';
-import { ListResponse, Order, Payment, Shipment } from '@/types/api';
+import { Checkout, ListResponse, Order, Payment, Shipment } from '@/types/api';
 
 export type OrdersParams = {
   cursor?: string;
@@ -67,13 +67,13 @@ export function useOrder({
 export const createOrder = (body: {
   address_id: number;
   voucher_code?: string;
-}) => apiPost<Order>('/api/orders', body);
+}) => apiPost<Checkout>('/api/orders', body);
 export function useCreateOrder({
   mutationConfig,
 }: {
   mutationConfig?: Omit<
     UseMutationOptions<
-      Order,
+      Checkout,
       Error,
       { address_id: number; voucher_code?: string }
     >,
@@ -111,8 +111,7 @@ export function usePayOrder({
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: payOrder,
-    onSuccess: (_d, vars) =>
-      queryClient.invalidateQueries({ queryKey: ['order', vars.id] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['order'] }),
     ...mutationConfig,
   });
 }
@@ -130,9 +129,10 @@ export function useCancelOrder({
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: cancelOrder,
-    onSuccess: (_d, id) => {
+    // The reason every order is refreshed is because a cancel also cancels the other orders of the checkout.
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['orders'] });
-      queryClient.invalidateQueries({ queryKey: ['order', id] });
+      queryClient.invalidateQueries({ queryKey: ['order'] });
     },
     ...mutationConfig,
   });

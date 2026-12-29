@@ -1,9 +1,10 @@
 import CartRoute from '@/app/routes/app/store/cart';
 import CheckoutRoute from '@/app/routes/app/store/checkout';
+import OrderDetailRoute from '@/app/routes/app/store/order-detail';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
 import { markSession } from '@/lib/session';
 import { db } from '@/testing/mocks/db';
-import { renderApp, screen } from '@/testing/test-utils';
+import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 beforeEach(() => {
   document.cookie = 'access_token=test-jwt-token';
@@ -48,4 +49,44 @@ test.each([
   expect(
     screen.queryAllByRole('link', { name: /^categories$/i }).length > 0,
   ).toBe(visible);
+});
+
+const openOrder = () =>
+  renderApp(<OrderDetailRoute />, {
+    path: '/app/orders/:orderId',
+    url: '/app/orders/99',
+  });
+
+test('the buyer sees which orders one payment covers', async () => {
+  const order = db.orders.get(99)!;
+  const checkout = { id: 7, total: 2000000, order_ids: [99, 100] };
+  db.orders.set(99, { ...order, checkout });
+  db.orders.set(100, { ...order, id: 100, checkout });
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  await openOrder();
+
+  expect(
+    await screen.findByRole('link', { name: /order #100/i }),
+  ).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /cancel order/i }));
+  expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/2 orders/));
+  expect(db.orders.get(99)!.status).toBe('pending_payment');
+
+  confirm.mockReturnValue(true);
+  await userEvent.click(screen.getByRole('button', { name: /cancel order/i }));
+  await waitFor(() => expect(db.orders.get(100)!.status).toBe('cancelled'));
+  confirm.mockRestore();
+});
+
+test('a seller gets the address and the ship form, not the buyer buttons', async () => {
+  const order = db.orders.get(99)!;
+  db.orders.set(99, { ...order, user_id: 2, status: 'paid' });
+  await openOrder();
+
+  expect(
+    await screen.findByRole('button', { name: /ship order/i }),
+  ).toBeInTheDocument();
+  expect(screen.getByText(/deliver to/i)).toBeInTheDocument();
+  expect(screen.queryByText(/waiting for the seller/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/paid together/i)).not.toBeInTheDocument();
 });

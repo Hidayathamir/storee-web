@@ -163,6 +163,10 @@ export function seedStore(): void {
   });
   db.orders.set(99, {
     id: 99,
+    seller_id: 1,
+    seller: null,
+    checkout: { id: 99, total: 1498000, order_ids: [99] },
+    address: null,
     user_id: mockUser.id,
     address_id: 1,
     status: 'pending_payment',

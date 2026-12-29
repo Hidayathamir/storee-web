@@ -9,6 +9,7 @@ import {
   makeSuffix,
   makeUser,
   seedAuthCookies,
+  placeOrder,
 } from './helpers';
 
 // The reason this spec navigates by location assignment is because the goto rule bans non-home targets, so guard probes must reach protected URLs directly.
@@ -56,12 +57,7 @@ test('other user cannot open my order', async ({ page }) => {
     { variant_id: product.variantId, quantity: 1 },
     owner.token,
   );
-  const order = await api<{ id: number }>(
-    'POST',
-    '/api/orders',
-    { address_id: address.id },
-    owner.token,
-  );
+  const order = await placeOrder(owner.token, address.id);
   const other = await makeUser(makeSuffix());
   await enterApp(page, other.token);
   await goDirect(page, `/app/orders/${order.id}`);

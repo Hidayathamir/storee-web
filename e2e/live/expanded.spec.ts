@@ -12,10 +12,10 @@ import {
   makeUser,
   makeVoucher,
   PASSWORD,
+  placeOrder,
 } from './helpers';
 
 // The reason this spec seeds via the real API is because it drives the real UI against the live backend (npm run test:e2e:live, VITE_APP_API_URL default http://localhost:23001; workers=1, tests share the seeded user).
-
 
 const suffix = makeSuffix();
 let token = '';
@@ -54,8 +54,6 @@ test.beforeAll(async () => {
   );
 });
 
-
-
 test('register via UI creates account', async ({ page }) => {
   const name = `Reg ${suffix}`;
   const uname = `reg${suffix}`;
@@ -76,7 +74,9 @@ test('register via UI creates account', async ({ page }) => {
   for (let attempt = 0; attempt < 4; attempt++) {
     let ok = false;
     try {
-      await expect.poll(hasCookie, { timeout: 5_000, intervals: [250, 500, 1_000] }).toBe(true);
+      await expect
+        .poll(hasCookie, { timeout: 5_000, intervals: [250, 500, 1_000] })
+        .toBe(true);
       ok = true;
     } catch {
       ok = false;
@@ -195,12 +195,7 @@ test('cancel a pending order via UI', async ({ page }) => {
     { variant_id: variantId, quantity: 1 },
     token,
   );
-  const order = await api<{ id: number }>(
-    'POST',
-    '/api/orders',
-    { address_id: addressId },
-    token,
-  );
+  const order = await placeOrder(token, addressId);
 
   await enterApp(page, token);
   await page
