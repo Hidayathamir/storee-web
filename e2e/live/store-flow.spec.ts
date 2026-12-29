@@ -61,6 +61,13 @@ test('buyer buys a product and seller sees variant manager', async ({
   if (page.url().endsWith('/app/orders')) {
     await page.getByRole('link', { name: /pending payment/i }).click();
   }
+  // The reason this waits for either state is because the page has none of them while the order loads.
+  await expect(
+    page
+      .getByText(/^paid$/i)
+      .or(page.getByRole('button', { name: /pay now/i }))
+      .first(),
+  ).toBeVisible();
   // The reason this re-clicks Pay now until Paid shows is because payment creation is rate-limited (429 toast), so the order stays pending_payment.
   for (let attempt = 0; attempt < 6; attempt++) {
     if (
