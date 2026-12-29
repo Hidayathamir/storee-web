@@ -129,8 +129,8 @@ export function useCancelOrder({
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: cancelOrder,
-    // The reason every order is refreshed is because a cancel also cancels the other orders of the checkout.
-    onSuccess: () => {
+    // The reason every order is refreshed is because a cancel also cancels the other orders of the checkout, and a failure means that the page is old.
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['order'] });
     },

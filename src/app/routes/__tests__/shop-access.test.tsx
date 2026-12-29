@@ -80,7 +80,12 @@ test('the buyer sees which orders one payment covers', async () => {
 
 test('a seller gets the address and the ship form, not the buyer buttons', async () => {
   const order = db.orders.get(99)!;
-  db.orders.set(99, { ...order, user_id: 2, status: 'paid' });
+  db.orders.set(99, {
+    ...order,
+    user_id: 2,
+    status: 'paid',
+    delivery_address: db.addresses.get(1)!,
+  });
   await openOrder();
 
   expect(
@@ -89,4 +94,16 @@ test('a seller gets the address and the ship form, not the buyer buttons', async
   expect(screen.getByText(/deliver to/i)).toBeInTheDocument();
   expect(screen.queryByText(/waiting for the seller/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/paid together/i)).not.toBeInTheDocument();
+});
+
+test('a failed cancel shows the new state of the order', async () => {
+  await openOrder();
+  const button = await screen.findByRole('button', { name: /cancel order/i });
+  db.orders.get(99)!.status = 'paid';
+  await userEvent.click(button);
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('button', { name: /cancel order/i }),
+    ).not.toBeInTheDocument(),
+  );
 });

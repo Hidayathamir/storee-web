@@ -222,7 +222,17 @@ export type Order = {
   seller: Product['seller'];
   // The reason the checkout can be null is because sellers must not see the other orders of the buyer.
   checkout: OrderCheckout | null;
-  address: Address | null;
+  // The reason this can be null is because sellers get the address only after payment.
+  delivery_address: Pick<
+    Address,
+    | 'recipient_name'
+    | 'phone'
+    | 'province'
+    | 'city'
+    | 'district'
+    | 'postal_code'
+    | 'detail'
+  > | null;
   user_id: number;
   address_id: number;
   status: string;

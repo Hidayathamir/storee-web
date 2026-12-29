@@ -166,7 +166,7 @@ export function seedStore(): void {
     seller_id: 1,
     seller: null,
     checkout: { id: 99, total: 1498000, order_ids: [99] },
-    address: null,
+    delivery_address: null,
     user_id: mockUser.id,
     address_id: 1,
     status: 'pending_payment',

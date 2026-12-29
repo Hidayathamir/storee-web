@@ -265,7 +265,7 @@ export const mockOrder: StoredOrder = {
   seller_id: 1,
   seller: null,
   checkout: { id: 99, total: 1498000, order_ids: [99] },
-  address: null,
+  delivery_address: null,
   user_id: 1,
   address_id: 1,
   status: 'pending_payment',
@@ -351,8 +351,7 @@ function toOrder(order: StoredOrder, viewerId = order.user_id): Order {
         }
       : order.seller,
     checkout: isBuyer ? order.checkout : null,
-    address:
-      isBuyer || paid ? (db.addresses.get(order.address_id) ?? null) : null,
+    delivery_address: isBuyer || paid ? order.delivery_address : null,
   };
 }
 
@@ -480,7 +479,7 @@ export const orderHandlers = [
           seller_id: sellerId,
           seller: null,
           checkout,
-          address: null,
+          delivery_address: address,
           user_id: user.id,
           address_id: address.id,
           status: 'pending_payment',

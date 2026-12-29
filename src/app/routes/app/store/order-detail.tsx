@@ -62,11 +62,12 @@ const OrderDetailRoute = () => {
       });
       if (payment.token)
         await confirmPayment({ id: payment.id, token: payment.token });
-      await queryClient.invalidateQueries({ queryKey: ['order'] });
-      await queryClient.invalidateQueries({ queryKey: ['orders'] });
     } catch {
       // The reason there is no catch body is because api-client already shows the error toast.
     } finally {
+      // The reason a failure also refreshes is because it often means that the order changed in another tab.
+      await queryClient.invalidateQueries({ queryKey: ['order'] });
+      await queryClient.invalidateQueries({ queryKey: ['orders'] });
       setPaying(false);
     }
   };
@@ -228,16 +229,16 @@ const OrderDetailRoute = () => {
           </div>
         </section>
 
-        {order.address && (
+        {order.delivery_address && (
           <section className="rounded border bg-card p-4 text-sm">
             <h2 className="font-semibold">Deliver to</h2>
             <p className="mt-1">
-              <strong>{order.address.recipient_name}</strong> ·{' '}
-              {order.address.phone}
+              <strong>{order.delivery_address.recipient_name}</strong> ·{' '}
+              {order.delivery_address.phone}
               <br />
-              {order.address.detail}, {order.address.district},{' '}
-              {order.address.city}, {order.address.province}{' '}
-              {order.address.postal_code}
+              {order.delivery_address.detail}, {order.delivery_address.district}
+              , {order.delivery_address.city}, {order.delivery_address.province}{' '}
+              {order.delivery_address.postal_code}
             </p>
           </section>
         )}
