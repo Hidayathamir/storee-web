@@ -4,7 +4,7 @@ import { ReactNode } from 'react';
 
 import { env } from '@/config/env';
 
-import { pollEvery, useChatSignal } from '../chat-signal';
+import { pollEvery, useLiveSignal } from '../live-signal';
 
 class FakeSocket {
   static all: FakeSocket[] = [];
@@ -20,7 +20,7 @@ class FakeSocket {
 const start = () => {
   const queryClient = new QueryClient();
   const reload = vi.spyOn(queryClient, 'invalidateQueries');
-  const { unmount } = renderHook(() => useChatSignal(), {
+  const { unmount } = renderHook(() => useLiveSignal(), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     ),
@@ -35,7 +35,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-test('a signal loads the chats, and polling slows down only while connected', async () => {
+test('a signal loads its own data, and polling slows down only while connected', async () => {
   const { reload, unmount } = start();
   const [socket] = FakeSocket.all;
   expect(socket.url).toBe(`${env.API_URL.replace('http', 'ws')}/api/chats/_ws`);
@@ -48,7 +48,17 @@ test('a signal loads the chats, and polling slows down only while connected', as
   expect(reload).toHaveBeenCalledTimes(1);
   socket.onmessage!({ data: '{"type":"chat"}' });
   expect(reload).toHaveBeenCalledTimes(2);
-  expect(reload).toHaveBeenLastCalledWith({ queryKey: ['chats'] });
+  const isReloaded = (key: string) =>
+    reload.mock.lastCall![0]!.predicate!({ queryKey: [key, 1] } as never);
+  expect(isReloaded('chats')).toBe(true);
+  expect(isReloaded('notifications')).toBe(false);
+  await vi.advanceTimersByTimeAsync(1_000);
+  socket.onmessage!({ data: '{"type":"notification"}' });
+  expect(reload).toHaveBeenCalledTimes(3);
+  expect(isReloaded('chats')).toBe(false);
+  expect(isReloaded('notifications-unread')).toBe(true);
+  expect(isReloaded('order')).toBe(true);
+  expect(isReloaded('products')).toBe(false);
 
   unmount();
   expect(socket.close).toHaveBeenCalled();

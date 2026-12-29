@@ -42,7 +42,7 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - Register/login (username), verify-email, profile (edit + password change).
 - Storefront: product search/filter, category filter, flash-sale products.
 - Product detail: variant picker, wishlist toggle, reviews.
-- Cart, checkout (address + voucher), mock pay/confirm, orders (pay/cancel/complete), addresses CRUD, wishlist, notifications.
+- Cart, checkout (address + voucher), mock pay/confirm, orders (pay/cancel/complete), addresses CRUD, wishlist, notifications (new ones appear at once, over the same connection as chat).
 - Chat with a seller from the product or order page (the product page attaches a product card to the first message); photos are made smaller, without their hidden data, before they are sent; a seller can also write to a buyer from the order page; a user can block or report a chat partner, and an admin reads the reported messages on the "Chat reports" page. A WebSocket tells the page at once that a chat changed; without it the page asks every few seconds. `VITE_APP_API_URL` with `https` uses `wss`.
 - Reviews with stars, text and up to 5 photos, and filters by stars and photos; the seller replies on the product page or on the "Reviews" page (`/app/seller/reviews`). A completed order links to the review form.
 - A shop dashboard (`/app/seller`): what the seller must do, the sales of the last 7, 30 or 90 days, and the best products.
