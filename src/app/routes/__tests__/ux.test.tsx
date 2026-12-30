@@ -129,6 +129,10 @@ test('a new product gets its price and stock in one form', async () => {
   await userEvent.type(screen.getByLabelText(/^name$/i), 'Lampu Meja');
   await userEvent.type(screen.getByLabelText('Price (Rp)'), '45000');
   await userEvent.type(screen.getByLabelText('Stock'), '7');
+  await userEvent.selectOptions(
+    screen.getByLabelText('Category'),
+    screen.getAllByRole('option', { name: 'Elektronik' })[0],
+  );
   await userEvent.click(screen.getByRole('button', { name: /^create$/i }));
 
   expect(

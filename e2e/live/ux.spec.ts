@@ -89,6 +89,9 @@ test('a new user opens a shop with one form', async ({ page }) => {
     ),
   });
   await page.getByRole('button', { name: /^create$/i }).click();
+  await expect(page.getByText('Required', { exact: true })).toBeVisible();
+  await page.getByLabel('Category').selectOption({ index: 1 });
+  await page.getByRole('button', { name: /^create$/i }).click();
   await expect(page.getByText('Your product is for sale')).toBeVisible({
     timeout: 15_000,
   });
