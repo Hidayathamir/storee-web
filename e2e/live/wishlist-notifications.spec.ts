@@ -178,16 +178,17 @@ test('mark one and mark all read clears badge', async ({ page }) => {
   await expect(page.getByText(/[1-9]\d* unread/)).toBeVisible({
     timeout: 120_000,
   });
-  const markButtons = page.getByRole('button', { name: /mark read/i });
-  const before = await markButtons.count();
+  const unreadRows = page.getByRole('link', { name: /view order.*new$/i });
+  const before = await unreadRows.count();
   expect(before).toBeGreaterThan(0);
-  await markButtons.first().click();
-  await expect.poll(async () => markButtons.count()).toBeLessThan(before);
+  await unreadRows.first().click();
+  await expect(page).toHaveURL(/\/app\/orders\/\d+/);
+  await page.goBack();
+  await expect(page.getByText(/\d+ unread/)).toBeVisible();
+  await expect.poll(async () => unreadRows.count()).toBeLessThan(before);
   await page.getByRole('button', { name: /mark all read/i }).click();
   await expect(page.getByText(/^0 unread$/)).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole('button', { name: /^mark read$/i })).toHaveCount(
-    0,
-  );
+  await expect(unreadRows).toHaveCount(0);
 });
 
 test('notification click opens order detail', async ({ page }) => {

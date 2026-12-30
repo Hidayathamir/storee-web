@@ -11,6 +11,9 @@ import { useUser } from '@/lib/auth';
 import { Product } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { formatPrice, formatSold } from '@/utils/format';
+import { salePrice } from '@/utils/sale-price';
+
+import { SaleTag } from './sale-tag';
 
 export const ProductCard = ({ product }: { product: Product }) => {
   const loggedIn = !!useUser().data;
@@ -29,19 +32,7 @@ export const ProductCard = ({ product }: { product: Product }) => {
     else addWish.mutate(product.id);
   };
 
-  const flashPrice = product.variants
-    .map((v) => v.flash_sale_price)
-    .filter((v): v is number => v != null && v > 0)
-    .sort((a, b) => a - b)[0];
-  const regularPrice =
-    flashPrice != null
-      ? (product.variants.find((v) => v.flash_sale_price === flashPrice)
-          ?.price ?? product.price)
-      : product.price;
-  const discountPercent =
-    flashPrice != null && regularPrice != null && regularPrice > flashPrice
-      ? Math.round(((regularPrice - flashPrice) / regularPrice) * 100)
-      : 0;
+  const { now, before, percent } = salePrice(product);
 
   return (
     <div className="group relative overflow-hidden rounded-lg border bg-card shadow-sm transition-shadow hover:shadow-md">
@@ -62,10 +53,8 @@ export const ProductCard = ({ product }: { product: Product }) => {
             />
           )}
         </div>
-        {discountPercent > 0 && (
-          <span className="absolute left-2 top-2 rounded-full bg-destructive px-2 py-1 text-xs font-semibold text-destructive-foreground">
-            -{discountPercent}%
-          </span>
+        {percent > 0 && (
+          <SaleTag percent={percent} className="absolute left-0 top-2" />
         )}
         {(product.images?.length ?? 0) > 1 && (
           <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
@@ -113,12 +102,12 @@ export const ProductCard = ({ product }: { product: Product }) => {
             </p>
           )}
           <p className="flex flex-wrap items-baseline gap-2">
-            <span className="text-base font-semibold text-card-foreground">
-              {formatPrice(flashPrice ?? regularPrice)}
+            <span className="text-base font-bold text-buy">
+              {formatPrice(now)}
             </span>
-            {discountPercent > 0 && (
+            {before != null && (
               <span className="text-sm text-muted-foreground line-through">
-                {formatPrice(regularPrice)}
+                {formatPrice(before)}
               </span>
             )}
           </p>

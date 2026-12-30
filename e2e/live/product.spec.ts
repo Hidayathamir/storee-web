@@ -97,9 +97,9 @@ test('out-of-stock variant cannot be added', async ({ page }) => {
   const oosButton = page.getByRole('button', { name: /^XXL/ });
   await expect(oosButton).toBeVisible();
   await expect(oosButton).toBeDisabled();
-  await expect(
-    page.getByRole('button', { name: /add to cart/i }),
-  ).toBeDisabled();
+  await page.getByRole('button', { name: /add to cart/i }).click();
+  await expect(page.getByRole('alert')).toHaveText(/choose a variant/i);
+  await expect(page).toHaveURL(/\/products\/\d+/);
   await page.getByRole('link', { name: /cart/i }).first().click();
   await expect(page).toHaveURL(/\/app\/cart/);
   await expect(page.getByText(/your cart is empty/i)).toBeVisible({

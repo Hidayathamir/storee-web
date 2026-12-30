@@ -63,6 +63,21 @@ test('increase and decrease quantity updates total', async ({ page }) => {
   });
 });
 
+test('the plus and minus buttons change the quantity', async ({ page }) => {
+  const buyerToken = await seedCart(1);
+  await openCart(page, buyerToken);
+  const more = page.getByRole('button', { name: 'One more' });
+  const less = page.getByRole('button', { name: 'One less' });
+  await expect(less).toBeDisabled();
+  await more.click();
+  await more.click();
+  await expect(page.getByLabel(/quantity/i)).toHaveValue('3');
+  await expect(page.getByText(/total:\s*rp\s?300\.000/i)).toBeVisible();
+  await less.click();
+  await expect(page.getByText(/total:\s*rp\s?200\.000/i)).toBeVisible();
+  await expect(page.getByLabel(/quantity/i)).toHaveValue('2');
+});
+
 test('quantity below 1 rejected or clamped', async ({ page }) => {
   const buyerToken = await seedCart(2);
   await openCart(page, buyerToken);

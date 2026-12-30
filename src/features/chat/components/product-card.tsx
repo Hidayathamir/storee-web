@@ -24,7 +24,9 @@ export const ProductCard = ({ product }: { product: ChatProduct }) => (
     <span className="min-w-0">
       <span className="block truncate font-medium">{product.name}</span>
       {product.price !== null && (
-        <span className="block">{formatPrice(product.price)}</span>
+        <span className="block font-semibold text-buy">
+          {formatPrice(product.price)}
+        </span>
       )}
     </span>
   </Link>

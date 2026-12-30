@@ -1,21 +1,15 @@
-import { Link } from 'react-router';
-
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { QueryState } from '@/components/ui/query-state';
-import { paths } from '@/config/paths';
 import {
   useMarkAllRead,
-  useMarkRead,
   useNotificationsList,
 } from '@/features/notifications/api/notifications';
-import { cn } from '@/utils/cn';
-import { formatDate } from '@/utils/format';
+import { NotificationRow } from '@/features/notifications/components/notification-row';
 
 const NotificationsRoute = () => {
   const listQuery = useNotificationsList();
-  const markRead = useMarkRead();
   const markAll = useMarkAllRead();
   const items = listQuery.data?.items ?? [];
   const unread = listQuery.data?.unread_count ?? 0;
@@ -50,53 +44,13 @@ const NotificationsRoute = () => {
         </div>
       )}
 
-      <div className="space-y-2">
+      <ul className="divide-y overflow-hidden rounded-lg border bg-card empty:hidden">
         {items.map((n) => (
-          <div
-            key={n.id}
-            className={cn(
-              'rounded border bg-card p-3 text-sm',
-              !n.read_at && 'border-primary bg-accent',
-            )}
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 flex-1 basis-48">
-                <p className="font-medium">{n.title}</p>
-                <p className="text-foreground">{n.message}</p>
-                <p className="text-xs text-muted-foreground">
-                  {formatDate(n.created_at)}
-                </p>
-              </div>
-              {!n.read_at && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  isLoading={markRead.isPending}
-                  onClick={() => markRead.mutate(n.id)}
-                >
-                  Mark read
-                </Button>
-              )}
-              {!!n.order_id && (
-                <Link
-                  to={paths.app.order.getHref(n.order_id)}
-                  className="inline-flex min-h-11 shrink-0 items-center rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent"
-                >
-                  View order
-                </Link>
-              )}
-              {!!n.product_id && (
-                <Link
-                  to={`${paths.product.getHref(n.product_id)}${n.type === 'review_replied' ? '#reviews' : ''}`}
-                  className="inline-flex min-h-11 shrink-0 items-center rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent"
-                >
-                  {n.type === 'review_replied' ? 'View reply' : 'View product'}
-                </Link>
-              )}
-            </div>
-          </div>
+          <li key={n.id}>
+            <NotificationRow notification={n} />
+          </li>
         ))}
-      </div>
+      </ul>
     </ContentLayout>
   );
 };

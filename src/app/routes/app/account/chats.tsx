@@ -7,7 +7,8 @@ import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useConversations } from '@/features/chat/api/chats';
 import { PeerAvatar, peerName } from '@/features/chat/components/peer-avatar';
-import { formatDate } from '@/utils/format';
+import { cn } from '@/utils/cn';
+import { formatChatDay, formatTime, isSameDay } from '@/utils/format';
 
 const ChatsRoute = () => {
   const query = useConversations();
@@ -32,32 +33,48 @@ const ChatsRoute = () => {
           </p>
         </div>
       )}
-      <ul className="space-y-2">
+      <ul className="divide-y overflow-hidden rounded-lg border bg-card empty:hidden">
         {items.map(({ peer, last_chat, unread_count }) => (
           <li key={peer.id}>
             <Link
               to={paths.app.chat.getHref(peer.id)}
-              className="flex items-center gap-3 rounded border bg-card p-3 hover:shadow-sm"
+              className="flex items-center gap-3 p-4 hover:bg-accent"
             >
-              <PeerAvatar peer={peer} />
+              <PeerAvatar peer={peer} className="size-12" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">
-                  {peerName(peer)}
-                </span>
-                <span className="block truncate text-sm text-muted-foreground">
-                  {last_chat.sender_id !== peer.id && 'You: '}
-                  {last_chat.has_photo ? 'Photo' : last_chat.content}
-                </span>
-              </span>
-              <span className="shrink-0 text-right text-xs text-muted-foreground">
-                <span className="block">
-                  {formatDate(last_chat.created_at)}
-                </span>
-                {unread_count > 0 && (
-                  <span className="mt-1 inline-block rounded-full bg-primary px-2 font-semibold text-primary-foreground">
-                    {unread_count} new
+                <span className="flex items-baseline justify-between gap-3">
+                  <span
+                    className={cn(
+                      'truncate text-base',
+                      unread_count > 0 ? 'font-semibold' : 'font-medium',
+                    )}
+                  >
+                    {peerName(peer)}
                   </span>
-                )}
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {isSameDay(last_chat.created_at, Date.now())
+                      ? formatTime(last_chat.created_at)
+                      : formatChatDay(last_chat.created_at)}
+                  </span>
+                </span>
+                <span className="mt-0.5 flex items-center justify-between gap-3">
+                  <span
+                    className={cn(
+                      'truncate text-sm',
+                      unread_count > 0
+                        ? 'font-medium text-foreground'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    {last_chat.sender_id !== peer.id && 'You: '}
+                    {last_chat.has_photo ? 'Photo' : last_chat.content}
+                  </span>
+                  {unread_count > 0 && (
+                    <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                      {unread_count} new
+                    </span>
+                  )}
+                </span>
               </span>
             </Link>
           </li>

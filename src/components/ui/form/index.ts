@@ -6,3 +6,4 @@ export * from './form-drawer';
 export * from './label';
 export * from './switch';
 export * from './form-panel';
+export * from './quantity-input';

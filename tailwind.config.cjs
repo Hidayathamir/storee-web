@@ -15,6 +15,7 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: ['Inter Variable', ...defaultTheme.fontFamily.sans],
+        display: ['Rubik Variable', ...defaultTheme.fontFamily.sans],
       },
       colors: {
         border: 'hsl(var(--border))',
@@ -29,6 +30,10 @@ module.exports = {
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',
           foreground: 'hsl(var(--secondary-foreground))',
+        },
+        buy: {
+          DEFAULT: 'hsl(var(--buy))',
+          foreground: 'hsl(var(--buy-foreground))',
         },
         destructive: {
           DEFAULT: 'hsl(var(--destructive))',

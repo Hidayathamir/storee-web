@@ -51,6 +51,8 @@ export function useUpdateCartItem({
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: updateCartItem,
+    // The reason the changes wait for each other is because two quick clicks could otherwise arrive in the wrong order.
+    scope: { id: 'cart-quantity' },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cart'] }),
     ...mutationConfig,
   });

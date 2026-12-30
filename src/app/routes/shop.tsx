@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react';
+import { ReactNode } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 
 import { StoreLayout } from '@/components/layouts/store-layout';
@@ -20,6 +21,7 @@ import { useShop } from '@/features/shops/api/get-shop';
 import { BanButton } from '@/features/users/components/ban-button';
 import { useUser } from '@/lib/auth';
 import { Shop } from '@/types/api';
+import { cn } from '@/utils/cn';
 
 const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
   { value: 'newest', label: 'Newest' },
@@ -30,7 +32,7 @@ const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
 ];
 
 const linkClass =
-  'inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent';
+  'inline-flex min-h-11 items-center rounded-md border border-primary-foreground/50 px-4 text-sm font-medium hover:bg-white/10';
 
 const ShopActions = ({ shop }: { shop: Shop }) => {
   const user = useUser().data;
@@ -54,7 +56,11 @@ const ShopActions = ({ shop }: { shop: Shop }) => {
     <>
       {user ? (
         <Button
-          variant={isFollowing ? 'outline' : 'default'}
+          variant={isFollowing ? 'ghost' : 'secondary'}
+          className={cn(
+            isFollowing &&
+              'border border-primary-foreground/50 hover:bg-white/10 hover:text-primary-foreground',
+          )}
           disabled={!status.data}
           isLoading={follow.isPending || unfollow.isPending}
           onClick={() => (isFollowing ? unfollow : follow).mutate(shop.id)}
@@ -83,74 +89,69 @@ const ShopActions = ({ shop }: { shop: Shop }) => {
   );
 };
 
+type ShopFactProps = { label: string; children: ReactNode };
+
+const ShopFact = ({ label, children }: ShopFactProps) => (
+  <div className="flex flex-col-reverse gap-0.5 px-2 py-4 text-center">
+    <dt className="text-xs text-muted-foreground sm:text-sm">{label}</dt>
+    <dd className="flex items-center justify-center gap-1 font-display text-lg font-semibold sm:text-xl">
+      {children}
+    </dd>
+  </div>
+);
+
 const ShopHeader = ({ shop }: { shop: Shop }) => (
-  <header className="rounded-lg border bg-card p-4 sm:p-6">
-    <div className="flex flex-wrap items-center gap-4">
+  <header className="overflow-hidden rounded-lg border bg-card">
+    <div className="flex flex-wrap items-center gap-4 bg-primary p-4 text-primary-foreground sm:p-6">
       {shop.avatar_url ? (
         <img
           src={shop.avatar_url}
           alt=""
-          className="size-16 shrink-0 rounded-full object-cover"
+          className="size-20 shrink-0 rounded-full object-cover ring-2 ring-primary-foreground"
         />
       ) : (
         <span
           aria-hidden="true"
-          className="flex size-16 shrink-0 items-center justify-center rounded-full bg-primary text-2xl font-semibold text-primary-foreground"
+          className="flex size-20 shrink-0 items-center justify-center rounded-full bg-primary-foreground font-display text-3xl font-semibold text-primary"
         >
           {(shop.name || shop.username).charAt(0).toUpperCase()}
         </span>
       )}
       <div className="min-w-0 flex-1 basis-48">
-        <h1 className="break-words text-2xl font-bold">
+        <h1 className="break-words text-2xl font-bold sm:text-3xl">
           {shop.name || shop.username}
         </h1>
-        <p className="break-words text-sm text-muted-foreground">
+        <p className="break-words text-sm text-primary-foreground/80">
           @{shop.username}
+          {shop.joined_at &&
+            ` · Joined ${new Date(shop.joined_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
         <ShopActions shop={shop} />
       </div>
     </div>
-    <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-      <div>
-        <dt className="text-muted-foreground">Rating</dt>
-        <dd className="flex items-center gap-1 font-medium">
-          {shop.review_count > 0 ? (
-            <>
-              <Star
-                className="size-4 fill-amber-400 text-amber-400"
-                aria-hidden="true"
-              />
-              {shop.average_rating.toFixed(1)} ({shop.review_count})
-            </>
-          ) : (
-            'No reviews yet'
-          )}
-        </dd>
-      </div>
-      <div>
-        <dt className="text-muted-foreground">Products</dt>
-        <dd className="font-medium">{shop.product_count}</dd>
-      </div>
-      <div>
-        <dt className="text-muted-foreground">Followers</dt>
-        <dd className="font-medium">{shop.follower_count}</dd>
-      </div>
-      {shop.joined_at && (
-        <div>
-          <dt className="text-muted-foreground">Joined</dt>
-          <dd className="font-medium">
-            {new Date(shop.joined_at).toLocaleDateString('en-GB', {
-              month: 'long',
-              year: 'numeric',
-            })}
-          </dd>
-        </div>
-      )}
+    <dl className="grid grid-cols-3 divide-x">
+      <ShopFact label={shop.review_count > 0 ? 'Rating' : 'No reviews yet'}>
+        {shop.review_count > 0 ? (
+          <>
+            <Star
+              className="size-5 fill-amber-400 text-amber-400"
+              aria-hidden="true"
+            />
+            {shop.average_rating.toFixed(1)} ({shop.review_count})
+          </>
+        ) : (
+          '–'
+        )}
+      </ShopFact>
+      <ShopFact label="Products">{shop.product_count}</ShopFact>
+      <ShopFact label="Followers">{shop.follower_count}</ShopFact>
     </dl>
     {shop.bio && (
-      <p className="mt-4 whitespace-pre-line break-words text-sm">{shop.bio}</p>
+      <p className="whitespace-pre-line break-words border-t p-4 text-sm">
+        {shop.bio}
+      </p>
     )}
   </header>
 );

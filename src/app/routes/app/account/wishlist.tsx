@@ -2,21 +2,14 @@ import { Link } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
-import { Button } from '@/components/ui/button';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
-import { useAddCartItem } from '@/features/cart/api/cart';
-import {
-  useRemoveFromWishlist,
-  useWishlist,
-} from '@/features/wishlist/api/wishlist';
+import { useWishlist } from '@/features/wishlist/api/wishlist';
+import { WishlistCard } from '@/features/wishlist/components/wishlist-card';
 import { useUser } from '@/lib/auth';
-import { formatPrice } from '@/utils/format';
 
 const WishlistRoute = () => {
   const wishlistQuery = useWishlist();
-  const removeWish = useRemoveFromWishlist();
-  const addCart = useAddCartItem();
   const userId = useUser().data?.id;
   const items = wishlistQuery.data?.items ?? [];
 
@@ -47,72 +40,15 @@ const WishlistRoute = () => {
             </Link>
           </div>
         )}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
         {items.map((item) => (
-          <div
+          <WishlistCard
             key={item.id}
-            className="overflow-hidden rounded-lg border bg-card shadow-sm"
-          >
-            {item.product ? (
-              <Link
-                to={paths.product.getHref(item.product.id)}
-                className="block"
-              >
-                <div className="flex aspect-square items-center justify-center bg-muted">
-                  {item.product.images?.[0] ? (
-                    <img
-                      src={item.product.images[0]}
-                      alt={item.product.name}
-                      loading="lazy"
-                      decoding="async"
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-muted-foreground">No image</span>
-                  )}
-                </div>
-                <div className="p-3">
-                  <p className="truncate text-sm font-medium">
-                    {item.product.name}
-                  </p>
-                  <p className="text-sm font-semibold">
-                    {formatPrice(item.product.price)}
-                  </p>
-                </div>
-              </Link>
-            ) : (
-              <p className="p-3 text-sm">
-                Product #{item.product_id} unavailable
-              </p>
-            )}
-            <div className="flex flex-wrap gap-2 px-3 pb-3">
-              {item.product?.variants?.[0] &&
-                item.product.seller_id !== userId && (
-                  <Button
-                    size="sm"
-                    isLoading={addCart.isPending}
-                    onClick={() =>
-                      addCart.mutate({
-                        variant_id: item.product!.variants![0].id,
-                        quantity: 1,
-                      })
-                    }
-                  >
-                    Add to cart
-                  </Button>
-                )}
-              <Button
-                size="sm"
-                variant="outline"
-                isLoading={removeWish.isPending}
-                onClick={() => removeWish.mutate(item.product_id)}
-              >
-                Remove
-              </Button>
-            </div>
-          </div>
+            item={item}
+            isOwn={item.product?.seller_id === userId}
+          />
         ))}
-      </div>
+      </ul>
     </ContentLayout>
   );
 };

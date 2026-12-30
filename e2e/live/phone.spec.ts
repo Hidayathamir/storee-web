@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import {
   enterApp,
+  makeAddress,
   makeCategory,
   makeProduct,
   makeSuffix,
@@ -58,4 +59,37 @@ test('a seller has the cart and the product list on a phone', async ({
   await expect(page.getByRole('heading', { name: /create/i })).toBeVisible();
   await page.getByRole('link', { name: /^cart/i }).click();
   await expect(page).toHaveURL(/\/app\/cart/);
+});
+
+test('a buyer on a phone always sees the button to buy', async ({ page }) => {
+  const suffix = makeSuffix();
+  const seller = await makeUser(suffix);
+  const buyer = await makeUser(`b${suffix}`);
+  await makeAddress(buyer.token);
+  const category = await makeCategory(seller.token, suffix);
+  const product = await makeProduct(seller.token, suffix, category.id);
+  await enterApp(page, buyer.token);
+  await page.setViewportSize(PHONE);
+  await page.goto('/');
+  await searchAndOpen(page, product.name);
+  const add = page.getByRole('button', { name: 'Add to cart' });
+  await expect(add).toBeInViewport({ ratio: 1 });
+  await page.locator('#reviews').scrollIntoViewIfNeeded();
+  await expect(add).toBeInViewport({ ratio: 1 });
+  await expectFits(page);
+  await add.click();
+  await expect(page).toHaveURL(/\/app\/cart/);
+  const checkout = page.getByRole('link', { name: 'Checkout' });
+  await expect(checkout).toBeInViewport({ ratio: 1 });
+  await expectFits(page);
+  await checkout.click();
+  const place = page.getByRole('button', { name: /place order/i });
+  await expect(place).toBeInViewport({ ratio: 1 });
+  await expect(place).toBeEnabled();
+  await expectFits(page);
+  await place.click();
+  await expect(page).toHaveURL(/\/app\/orders\/\d+/);
+  const steps = page.getByRole('list', { name: 'Order steps' });
+  await expect(steps.locator('[aria-current]')).toHaveText('Shipped');
+  await expectFits(page);
 });

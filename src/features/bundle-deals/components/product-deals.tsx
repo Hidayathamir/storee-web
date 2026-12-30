@@ -8,7 +8,7 @@ export const DealBadge = ({ productId }: ProductDealsProps) => {
   const deal = useProductBundleDeals(productId).data?.items[0];
   if (!deal) return null;
   return (
-    <p className="w-fit rounded border border-primary px-2 py-1 text-sm font-medium text-primary">
+    <p className="w-fit rounded border border-buy px-2 py-1 text-sm font-medium text-buy">
       {dealText(deal)}
     </p>
   );

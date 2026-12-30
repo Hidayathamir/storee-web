@@ -31,7 +31,23 @@ test('storefront search filters via _search endpoint', async () => {
   await userEvent.click(screen.getByRole('button', { name: /search/i }));
 
   expect(
-    await screen.findByText('Keyboard Mekanik RGB 75%'),
+    await screen.findByRole('heading', { name: /results for/i }),
+  ).toBeInTheDocument();
+  expect(
+    await screen.findByRole('link', { name: /Keyboard Mekanik RGB 75%/ }),
+  ).toBeInTheDocument();
+});
+
+test('the home page of a small shop shows each product once', async () => {
+  await renderApp(<Storefront />, { user: null });
+  await waitFor(() =>
+    expect(screen.getAllByText('Keyboard Mekanik RGB 75%')).toHaveLength(1),
+  );
+  expect(
+    screen.queryByRole('region', { name: 'Best sellers' }),
+  ).not.toBeInTheDocument();
+  expect(
+    await screen.findByRole('region', { name: 'Categories' }),
   ).toBeInTheDocument();
 });
 
