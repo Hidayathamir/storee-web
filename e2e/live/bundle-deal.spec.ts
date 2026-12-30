@@ -78,6 +78,7 @@ test('a seller makes a bundle deal and a buyer gets the discount', async ({
   await page.getByRole('link', { name: /checkout/i }).click();
   await expect(page.getByText(/^-Rp\s20\.000/)).toBeVisible();
   await page.getByRole('button', { name: /place order/i }).click();
+  await expect(page).toHaveURL(/\/app\/orders\/\d+/, { timeout: 20_000 });
   await page
     .getByRole('link', { name: /orders/i })
     .first()

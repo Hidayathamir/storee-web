@@ -450,7 +450,7 @@ const CheckoutRoute = () => {
                     />
                   )}
                   <span>
-                    {itemName(i)} × {i.quantity}
+                    {itemName(i)} ×&nbsp;{i.quantity}
                   </span>
                 </span>
                 <span>{formatPrice(i.subtotal)}</span>

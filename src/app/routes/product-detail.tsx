@@ -1,6 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Link,
   useLocation,
@@ -12,14 +11,13 @@ import {
 import { StoreLayout } from '@/components/layouts/store-layout';
 import { Button } from '@/components/ui/button';
 import { QuantityInput } from '@/components/ui/form';
-import { useNotifications } from '@/components/ui/notifications';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
   DealBadge,
   DealProducts,
 } from '@/features/bundle-deals/components/product-deals';
-import { getCart, useAddCartItem } from '@/features/cart/api/cart';
+import { useBuy } from '@/features/cart/api/buy';
 import {
   useRecommendedProducts,
   useRecordView,
@@ -118,9 +116,7 @@ const ProductDetail = () => {
   const variantsRef = useRef<HTMLDivElement>(null);
   const user = useUser().data;
   const loggedIn = !!user;
-  const addCart = useAddCartItem();
-  const queryClient = useQueryClient();
-  const notify = useNotifications((s) => s.addNotification);
+  const { mutate: buy, isPending: isBuying } = useBuy();
   const statusQuery = useWishlistStatus({
     productId,
     queryConfig: { enabled: loggedIn },
@@ -138,34 +134,6 @@ const ProductDetail = () => {
   useEffect(() => {
     if (viewedId) recordView(viewedId);
   }, [viewedId, recordView]);
-  const { mutate: addToCart } = addCart;
-  const buy = useCallback(
-    (variant: number, count: number, isNow: boolean) =>
-      addToCart(
-        { variant_id: variant, quantity: count },
-        {
-          onSuccess: async () => {
-            const openCart = () => navigate(paths.app.cart.getHref());
-            if (!isNow) {
-              notify({
-                type: 'success',
-                title: 'Added to cart',
-                action: { text: 'View cart', onClick: openCart },
-              });
-              return;
-            }
-            const cart = await queryClient
-              .fetchQuery({ queryKey: ['cart'], queryFn: getCart })
-              .catch(() => undefined);
-            // The reason a cart with other products opens first is because the checkout buys everything in it.
-            if (cart?.items.length === 1)
-              navigate(paths.app.checkout.getHref());
-            else openCart();
-          },
-        },
-      ),
-    [addToCart, navigate, notify, queryClient],
-  );
   const [searchParams, setSearchParams] = useSearchParams();
   const isBack = searchParams.has(RESUME_PARAM);
   const loadedId = product?.id;
@@ -176,7 +144,7 @@ const ProductDetail = () => {
     if (!choice || isOwn) return;
     setVariantId(choice.variant_id);
     setQuantity(choice.quantity);
-    buy(choice.variant_id, choice.quantity, choice.buy_now);
+    buy(choice);
   }, [isBack, loggedIn, loadedId, isOwn, setSearchParams, buy]);
   const variants = product?.variants ?? [];
   const selectedVariant =
@@ -227,7 +195,7 @@ const ProductDetail = () => {
       );
       return;
     }
-    buy(selectedVariant.id, quantity, isNow);
+    buy({ variant_id: selectedVariant.id, quantity, buy_now: isNow });
   };
 
   return (
@@ -445,7 +413,7 @@ const ProductDetail = () => {
                       variant="outline"
                       className="border-buy px-3 text-buy hover:text-buy md:px-6"
                       onClick={() => handleBuy(false)}
-                      disabled={addCart.isPending}
+                      disabled={isBuying}
                     >
                       Add to cart
                     </Button>
@@ -453,7 +421,7 @@ const ProductDetail = () => {
                       variant="buy"
                       className="px-4 md:px-8"
                       onClick={() => handleBuy(true)}
-                      disabled={addCart.isPending}
+                      disabled={isBuying}
                     >
                       Buy now
                     </Button>

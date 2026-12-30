@@ -56,14 +56,14 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - On a phone, only the home, product and shop pages have the product search.
 - A login or a new account opens the shop, or the page where the user came from. "My account" opens a page with links to everything of the user.
 - A user without a product sees "Start selling". The first product opens the shop and the seller menu.
-- "Add to cart" stays on the product page and shows a link to the cart. "Buy now" opens the checkout, or the cart when it has other products, because the checkout buys the whole cart.
+- "Add to cart" stays on the product page and shows a link to the cart. "Buy now" opens the checkout, or the cart when it has other products, because the checkout buys the whole cart. "Buy now" also sets the quantity in the cart to the number on the page.
 - A guest who buys logs in first. The chosen product, variant and quantity then go into the cart.
 - The checkout lists the vouchers for the cart, the biggest saving first. A voucher that does not work yet says why. A code can still be typed.
 - The buyer chooses card or bank transfer. Both are a test, no real money moves.
 - "Confirm receipt", "Cancel order" and all deletes ask first.
 - A buyer can cancel an order until the seller ships it, and gets the money back when it was paid. An order that ended has "Buy again".
 - Buyers see the options of a variant, not the SKU.
-- Orange means "buy": prices, sale labels, "Add to cart", "Checkout", "Place order", "Pay now", cart count. Red is for delete and ban only. All other buttons are navy.
+- Orange means "buy": prices, sale labels, "Add to cart", "Checkout", "Place order", "Pay now", cart count. Red is for delete, ban and cancel an order only. All other buttons are navy.
 - Titles use Rubik; other text uses Inter.
 - A small shop (all products on one list page) shows no "Recommended" or "Recently viewed" rows on the home page.
 - A product page shows the price under the name (a range until the buyer chooses a variant). Variant buttons show the options; the SKU shows only when several variants have no options.

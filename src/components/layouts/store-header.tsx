@@ -1,4 +1,4 @@
-import { Search, User2 } from 'lucide-react';
+import { Search } from 'lucide-react';
 import * as React from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 
@@ -9,6 +9,7 @@ import { cn } from '@/utils/cn';
 
 import { CartLink } from './cart-link';
 import { NotificationLink } from './notification-link';
+import { UserPhoto } from './user-photo';
 
 const SearchForm = ({ className }: { className?: string }) => {
   const navigate = useNavigate();
@@ -71,7 +72,8 @@ type StoreHeaderProps = {
 };
 
 export const StoreHeader = ({ menu, account }: StoreHeaderProps) => {
-  const loggedIn = !!useUser().data;
+  const user = useUser();
+  const loggedIn = !!user.data;
   const { pathname } = useLocation();
   return (
     <header className="sticky top-0 z-30 bg-primary text-primary-foreground">
@@ -113,7 +115,7 @@ export const StoreHeader = ({ menu, account }: StoreHeaderProps) => {
                 aria-label="My account"
                 className="inline-flex size-11 items-center justify-center rounded-md hover:bg-white/10"
               >
-                <User2 className="size-6" aria-hidden="true" />
+                <UserPhoto url={user.data?.avatar_url} />
               </Link>
             </>
           ) : (

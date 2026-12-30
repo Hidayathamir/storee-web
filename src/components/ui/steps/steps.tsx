@@ -41,7 +41,7 @@ export const Steps = ({
           <span
             aria-hidden="true"
             className={cn(
-              'relative flex size-10 items-center justify-center rounded-full border-2',
+              'relative z-[1] flex size-10 items-center justify-center rounded-full border-2',
               isDone && 'border-primary bg-primary text-primary-foreground',
               isCurrent && !isDone && 'border-primary bg-card text-primary',
               !isDone &&

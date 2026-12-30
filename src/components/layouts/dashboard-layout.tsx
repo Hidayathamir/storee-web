@@ -42,6 +42,7 @@ import {
 } from '../ui/dropdown';
 
 import { StoreHeader } from './store-header';
+import { UserPhoto } from './user-photo';
 
 type SideNavigationItem = {
   name: string;
@@ -307,15 +308,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 className="overflow-hidden rounded-full hover:bg-white/10 hover:text-primary-foreground"
               >
                 <span className="sr-only">Open user menu</span>
-                {user.data?.avatar_url ? (
-                  <img
-                    src={user.data.avatar_url}
-                    alt=""
-                    className="size-8 rounded-full object-cover"
-                  />
-                ) : (
-                  <User2 className="size-6 rounded-full" aria-hidden="true" />
-                )}
+                <UserPhoto url={user.data?.avatar_url} />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

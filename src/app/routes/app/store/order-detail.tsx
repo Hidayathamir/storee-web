@@ -182,7 +182,14 @@ const OrderDetailRoute = () => {
                 body="The seller gets the money, and you cannot ask for a return after this."
                 cancelButtonText="Not yet"
                 isDone={complete.isSuccess}
-                triggerButton={<Button size="sm">Confirm receipt</Button>}
+                triggerButton={
+                  <Button
+                    size="sm"
+                    variant={order.return_request ? 'outline' : 'default'}
+                  >
+                    Confirm receipt
+                  </Button>
+                }
                 confirmButton={
                   <Button
                     isLoading={complete.isPending}
@@ -332,7 +339,7 @@ const OrderDetailRoute = () => {
                     {isBuyer
                       ? itemName(i)
                       : `${i.product_name} (${i.variant_sku})`}{' '}
-                    × {i.quantity}
+                    ×&nbsp;{i.quantity}
                     {isBuyer && order.status === 'completed' && (
                       <Link
                         to={`${paths.product.getHref(i.product_id)}#reviews`}

@@ -24,7 +24,7 @@ test('login with wrong password does not call onSuccess', async () => {
   await userEvent.type(screen.getByLabelText(/password/i), 'wrongpassword');
   await userEvent.click(screen.getByRole('button', { name: /log in/i }));
 
-  await screen.findByText(/invalid credentials/i);
+  await screen.findByText(/password is wrong/i);
   expect(onSuccess).not.toHaveBeenCalled();
 });
 

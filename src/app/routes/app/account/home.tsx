@@ -1,6 +1,7 @@
 import {
   Bell,
   ChevronRight,
+  Flag,
   Heart,
   MapPin,
   MessageSquare,
@@ -65,7 +66,6 @@ const AccountHomeRoute = () => {
   const unreadChats = useUnreadChats().data?.unread_count;
   const unread = useUnreadCount().data?.unread_count;
   if (!user) return null;
-  const canSell = user.is_seller || user.is_admin;
 
   return (
     <ContentLayout title="My account">
@@ -145,7 +145,26 @@ const AccountHomeRoute = () => {
           />
         </ul>
 
-        {canSell ? (
+        {user.is_admin && (
+          <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+            <Row
+              to={paths.app.adminOrders.getHref()}
+              name="All orders and returns"
+              icon={ReceiptText}
+            />
+            <Row
+              to={paths.app.adminProductReports.getHref()}
+              name="Product reports"
+              icon={Flag}
+            />
+            <Row
+              to={paths.app.adminChatReports.getHref()}
+              name="Chat reports"
+              icon={Flag}
+            />
+          </ul>
+        )}
+        {user.is_seller ? (
           <ul className="divide-y overflow-hidden rounded-lg border bg-card">
             <Row
               to={paths.app.sellerDashboard.getHref()}

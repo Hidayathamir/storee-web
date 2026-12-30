@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Form, Input } from '@/components/ui/form';
 import { paths } from '@/config/paths';
+import { ApiError } from '@/lib/api-client';
 import { useLogin, loginInputSchema } from '@/lib/auth';
 
 type LoginFormProps = {
@@ -11,6 +12,7 @@ type LoginFormProps = {
 
 export const LoginForm = ({ onSuccess }: LoginFormProps) => {
   const login = useLogin({ onSuccess });
+  const isWrong = login.error instanceof ApiError && login.error.status === 401;
   const [searchParams] = useSearchParams();
   const redirectTo = searchParams.get('redirectTo');
 
@@ -38,6 +40,11 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
               error={formState.errors['password']}
               registration={register('password')}
             />
+            {isWrong && (
+              <p role="alert" className="text-sm font-medium text-destructive">
+                The username or the password is wrong.
+              </p>
+            )}
             <div>
               <Button
                 isLoading={login.isPending}

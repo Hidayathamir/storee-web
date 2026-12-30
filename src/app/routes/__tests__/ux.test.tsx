@@ -5,6 +5,7 @@ import SellerProductsRoute from '@/app/routes/app/seller/products';
 import CheckoutRoute from '@/app/routes/app/store/checkout';
 import OrderDetailRoute from '@/app/routes/app/store/order-detail';
 import ProductDetailRoute from '@/app/routes/product-detail';
+import { addCartItem } from '@/features/cart/api/cart';
 import { markSession } from '@/lib/session';
 import { db } from '@/testing/mocks/db';
 import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
@@ -46,6 +47,28 @@ test('the choice of a guest goes into the cart after the login, one time', async
     expect(screen.getByTestId('address')).toHaveTextContent(/^$/),
   );
   expect(sessionStorage.getItem('storee_pending_cart')).toBeNull();
+});
+
+test('"Buy now" buys the number on the page, also when it is in the cart', async () => {
+  signIn();
+  db.cartItems.clear();
+  const [product] = db.products.values();
+  db.products.set(product.id, { ...product, seller_id: 2 });
+  const variant = product.variants![0];
+  await addCartItem({ variant_id: variant.id, quantity: 3 });
+  savePendingCart({
+    product_id: product.id,
+    variant_id: variant.id,
+    quantity: 2,
+    buy_now: true,
+  });
+  await renderApp(<ProductDetailRoute />, {
+    path: '/products/:productId',
+    url: `/products/${product.id}?resume=1`,
+  });
+  await waitFor(() =>
+    expect([...db.cartItems.values()].map((i) => i.quantity)).toEqual([2]),
+  );
 });
 
 test('a buyer picks a voucher from the list and can remove it', async () => {
