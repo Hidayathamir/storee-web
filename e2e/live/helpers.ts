@@ -364,3 +364,9 @@ export const openEmailLink = async (page: Page, link: string) => {
   await page.goto('about:blank');
   await page.goto(link);
 };
+
+export async function addToCart(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /add to cart/i }).click();
+  await page.getByRole('button', { name: /view cart/i }).click();
+  await expect(page).toHaveURL(/\/app\/cart/, { timeout: 15_000 });
+}

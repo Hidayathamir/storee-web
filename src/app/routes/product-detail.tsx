@@ -1,17 +1,25 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useLocation } from 'react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router';
 
 import { StoreLayout } from '@/components/layouts/store-layout';
 import { Button } from '@/components/ui/button';
 import { QuantityInput } from '@/components/ui/form';
+import { useNotifications } from '@/components/ui/notifications';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
   DealBadge,
   DealProducts,
 } from '@/features/bundle-deals/components/product-deals';
-import { useAddCartItem } from '@/features/cart/api/cart';
+import { getCart, useAddCartItem } from '@/features/cart/api/cart';
 import {
   useRecommendedProducts,
   useRecordView,
@@ -32,6 +40,11 @@ import { useUser } from '@/lib/auth';
 import type { ProductVariant } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { formatPrice, formatSold } from '@/utils/format';
+import {
+  RESUME_PARAM,
+  savePendingCart,
+  takePendingCart,
+} from '@/utils/pending-cart';
 import { plural } from '@/utils/plural';
 import { percentOff } from '@/utils/sale-price';
 
@@ -106,6 +119,8 @@ const ProductDetail = () => {
   const user = useUser().data;
   const loggedIn = !!user;
   const addCart = useAddCartItem();
+  const queryClient = useQueryClient();
+  const notify = useNotifications((s) => s.addNotification);
   const statusQuery = useWishlistStatus({
     productId,
     queryConfig: { enabled: loggedIn },
@@ -123,6 +138,46 @@ const ProductDetail = () => {
   useEffect(() => {
     if (viewedId) recordView(viewedId);
   }, [viewedId, recordView]);
+  const { mutate: addToCart } = addCart;
+  const buy = useCallback(
+    (variant: number, count: number, isNow: boolean) =>
+      addToCart(
+        { variant_id: variant, quantity: count },
+        {
+          onSuccess: async () => {
+            const openCart = () => navigate(paths.app.cart.getHref());
+            if (!isNow) {
+              notify({
+                type: 'success',
+                title: 'Added to cart',
+                action: { text: 'View cart', onClick: openCart },
+              });
+              return;
+            }
+            const cart = await queryClient
+              .fetchQuery({ queryKey: ['cart'], queryFn: getCart })
+              .catch(() => undefined);
+            // The reason a cart with other products opens first is because the checkout buys everything in it.
+            if (cart?.items.length === 1)
+              navigate(paths.app.checkout.getHref());
+            else openCart();
+          },
+        },
+      ),
+    [addToCart, navigate, notify, queryClient],
+  );
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isBack = searchParams.has(RESUME_PARAM);
+  const loadedId = product?.id;
+  useEffect(() => {
+    if (!isBack || !loggedIn || !loadedId) return;
+    const choice = takePendingCart(loadedId);
+    setSearchParams({}, { replace: true });
+    if (!choice || isOwn) return;
+    setVariantId(choice.variant_id);
+    setQuantity(choice.quantity);
+    buy(choice.variant_id, choice.quantity, choice.buy_now);
+  }, [isBack, loggedIn, loadedId, isOwn, setSearchParams, buy]);
   const variants = product?.variants ?? [];
   const selectedVariant =
     variants.find((v) => v.id === variantId) ??
@@ -154,20 +209,25 @@ const ProductDetail = () => {
     ? selectedVariant.stock === 0
     : variants.every((v) => v.stock === 0);
 
-  const handleAddToCart = () => {
-    if (!loggedIn) {
-      navigate(paths.auth.login.getHref(location.pathname));
-      return;
-    }
+  const handleBuy = (isNow: boolean) => {
     if (!selectedVariant) {
       setIsAsking(true);
       variantsRef.current?.scrollIntoView?.({ block: 'center' });
       return;
     }
-    addCart.mutate(
-      { variant_id: selectedVariant.id, quantity },
-      { onSuccess: () => navigate(paths.app.cart.getHref()) },
-    );
+    if (!loggedIn) {
+      savePendingCart({
+        product_id: product.id,
+        variant_id: selectedVariant.id,
+        quantity,
+        buy_now: isNow,
+      });
+      navigate(
+        paths.auth.login.getHref(`${location.pathname}?${RESUME_PARAM}=1`),
+      );
+      return;
+    }
+    buy(selectedVariant.id, quantity, isNow);
   };
 
   return (
@@ -375,15 +435,30 @@ const ProductDetail = () => {
                     size="small"
                   />
                 </div>
-                <Button
-                  variant="buy"
-                  className="shrink-0 px-8 text-base"
-                  onClick={handleAddToCart}
-                  isLoading={addCart.isPending}
-                  disabled={isSoldOut}
-                >
-                  {isSoldOut ? 'Sold out' : 'Add to cart'}
-                </Button>
+                {isSoldOut ? (
+                  <Button variant="buy" disabled className="shrink-0 px-8">
+                    Sold out
+                  </Button>
+                ) : (
+                  <div className="flex shrink-0 gap-2">
+                    <Button
+                      variant="outline"
+                      className="border-buy px-3 text-buy hover:text-buy md:px-6"
+                      onClick={() => handleBuy(false)}
+                      disabled={addCart.isPending}
+                    >
+                      Add to cart
+                    </Button>
+                    <Button
+                      variant="buy"
+                      className="px-4 md:px-8"
+                      onClick={() => handleBuy(true)}
+                      disabled={addCart.isPending}
+                    >
+                      Buy now
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
             {product.seller && !isOwn && (
@@ -431,7 +506,7 @@ const ProductDetail = () => {
             )}
             {!loggedIn && (
               <Link to={paths.auth.login.getHref(location.pathname)}>
-                <Button variant="outline">Log in to wishlist</Button>
+                <Button variant="outline">Add to wishlist</Button>
               </Link>
             )}
           </div>

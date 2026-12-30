@@ -48,6 +48,8 @@ test('create product via UI appears in public listing', async ({ page }) => {
     .first()
     .fill(name);
   await page.getByLabel(/category/i).selectOption(String(categoryId));
+  await page.getByLabel('Price (Rp)').fill('45000');
+  await page.getByLabel('Stock', { exact: true }).fill('7');
   await page.getByRole('combobox', { name: 'Status' }).selectOption('active');
   await page.getByRole('button', { name: /^create$/i }).click();
   await expect(page.getByText(name).first()).toBeVisible({ timeout: 15_000 });

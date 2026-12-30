@@ -1,6 +1,6 @@
 import { http } from 'msw';
 
-import type { Voucher } from '@/types/api';
+import type { CartVoucher, Voucher } from '@/types/api';
 
 import { db, findUserByRequest, nextId } from '../db';
 
@@ -84,6 +84,21 @@ export function validateVoucherCode(
       : Math.min(subtotal, Number(voucher.discount_value) || 0);
   return { ok: true, discount_amount, voucher };
 }
+
+export const cartVouchers = (subtotal: number): CartVoucher[] =>
+  [...db.vouchers.values()]
+    .map((voucher) => {
+      const result = validateVoucherCode(
+        voucher.code,
+        subtotal,
+        voucher.discount_type === 'shipping',
+      );
+      return result.ok
+        ? { ...voucher, saving: result.discount_amount, reason: '' }
+        : { ...voucher, saving: 0, reason: result.message };
+    })
+    .filter((voucher) => voucher.reason !== 'voucher expired')
+    .sort((a, b) => b.saving - a.saving);
 
 export const promoHandlers = [
   // The reason flash sales live in the shared store is because product detail must expose an active sale's price for seeded variants, so creates by e2e seeding must be visible to catalog reads.

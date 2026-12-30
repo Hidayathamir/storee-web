@@ -131,6 +131,7 @@ test('cancel pending order (regression)', async ({ page }) => {
     { timeout: 15_000 },
   );
   await page.getByRole('button', { name: /cancel order/i }).click();
+  await page.getByRole('button', { name: /yes, cancel/i }).click();
   await expect(page.getByText(/cancelled/i).first()).toBeVisible({
     timeout: 15_000,
   });
@@ -167,6 +168,7 @@ test('complete only after shipped', async ({ page }) => {
     timeout: 15_000,
   });
   await page.getByRole('button', { name: /confirm receipt/i }).click();
+  await page.getByRole('button', { name: /yes, i have it/i }).click();
   await expect(page.getByText(/completed/i).first()).toBeVisible({
     timeout: 15_000,
   });

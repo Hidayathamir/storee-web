@@ -68,11 +68,11 @@ test('other user cannot open my order', async ({ page }) => {
   await expect(page.locator('body')).not.toContainText(`Order #${order.id}`);
 });
 
-test('logged-in user on login page redirects to app', async ({ page }) => {
+test('logged-in user on login page redirects to the shop', async ({ page }) => {
   const user = await makeUser(makeSuffix());
   await seedAuthCookies(page, user.token);
   await page.goto('/');
   await goDirect(page, '/auth/login');
-  await expect(page).toHaveURL(/\/app/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/products$/, { timeout: 15_000 });
   await expect(page.getByLabel(/username/i)).toHaveCount(0);
 });

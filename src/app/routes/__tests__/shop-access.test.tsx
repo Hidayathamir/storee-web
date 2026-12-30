@@ -66,20 +66,16 @@ test('the buyer sees which orders one payment covers', async () => {
   const checkout = { id: 7, total: 2000000, order_ids: [99, 100] };
   db.orders.set(99, { ...order, checkout });
   db.orders.set(100, { ...order, id: 100, checkout });
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
   await openOrder();
 
   expect(
     await screen.findByRole('link', { name: /order #100/i }),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /cancel order/i }));
-  expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/2 orders/));
+  expect(screen.getByText(/2 orders/)).toBeInTheDocument();
   expect(db.orders.get(99)!.status).toBe('pending_payment');
-
-  confirm.mockReturnValue(true);
-  await userEvent.click(screen.getByRole('button', { name: /cancel order/i }));
+  await userEvent.click(screen.getByRole('button', { name: /yes, cancel/i }));
   await waitFor(() => expect(db.orders.get(100)!.status).toBe('cancelled'));
-  confirm.mockRestore();
 });
 
 test('a seller gets the address and the ship form, not the buyer buttons', async () => {

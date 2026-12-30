@@ -167,7 +167,7 @@ test('order detail shows items and pay button for pending order', async () => {
   });
   expect(await screen.findByText(/Order #99/)).toBeInTheDocument();
   expect(
-    screen.getByText(/Keyboard Mekanik RGB 75% \(KB-RGB75-BLK\) × 2/),
+    screen.getByText(/Keyboard Mekanik RGB 75%.* × 2/),
   ).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /pay now/i })).toBeInTheDocument();
   expect(
@@ -300,6 +300,7 @@ test('order detail cancels a pending order', async () => {
   });
   expect(await screen.findByText(/Order #99/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /cancel order/i }));
+  await userEvent.click(screen.getByRole('button', { name: /yes, cancel/i }));
   expect(await screen.findByText(/Cancelled/)).toBeInTheDocument();
 });
 
@@ -357,6 +358,9 @@ test('order detail confirms receipt for a shipped order', async () => {
   ).toBeInTheDocument();
   await userEvent.click(
     screen.getByRole('button', { name: /confirm receipt/i }),
+  );
+  await userEvent.click(
+    screen.getByRole('button', { name: /yes, i have it/i }),
   );
   await waitFor(() =>
     expect(

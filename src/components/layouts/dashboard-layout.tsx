@@ -3,22 +3,23 @@ import {
   Ban,
   BarChart3,
   Bell,
-  Heart,
-  Home,
-  MapPin,
-  MessageCircle,
-  Package,
+  CircleUser,
   ClipboardList,
   Flag,
   Gift,
+  Heart,
+  Home,
+  MapPin,
   Menu,
-  User2,
+  MessageCircle,
+  Package,
   Star,
   Store,
   Tags,
-  Zap,
-  Wallet,
   Ticket,
+  User2,
+  Wallet,
+  Zap,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, useNavigate, useNavigation } from 'react-router';
@@ -106,9 +107,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const unreadQuery = useUnreadCount();
   const unreadChats = useUnreadChats().data?.unread_count ?? 0;
   const unreadCount = unreadQuery.data?.unread_count ?? 0;
-  // The reason the Seller group is hidden for buyers is because only users who own a product can use seller pages; is_seller comes from _current.
   const isAdmin = user.data?.is_admin ?? false;
-  const isSeller = user.data?.is_seller ?? false;
+  // The reason a buyer gets one seller link is because the other seller pages are empty until the first product exists.
+  const canSell = isAdmin || (user.data?.is_seller ?? false);
 
   const navigationGroups: { label: string; items: SideNavigationItem[] }[] = [
     {
@@ -145,6 +146,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       label: 'Store',
       items: [
         { name: 'Store', to: paths.products.getHref(), icon: Home },
+        {
+          name: 'My account',
+          to: paths.app.root.getHref(),
+          end: true,
+          icon: CircleUser,
+        },
         { name: 'Orders', to: paths.app.orders.getHref(), icon: Package },
         {
           name: 'Chat',
@@ -170,59 +177,63 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     },
     {
       label: 'Seller',
-      items: [
-        {
-          name: 'Shop dashboard',
-          to: paths.app.sellerDashboard.getHref(),
-          end: true,
-          icon: BarChart3,
-        },
-        {
-          name: 'Seller orders',
-          to: paths.app.sellerOrders.getHref(),
-          icon: ClipboardList,
-        },
-        {
-          name: 'Balance',
-          to: paths.app.sellerPayouts.getHref(),
-          icon: Wallet,
-        },
-        {
-          name: 'Seller products',
-          to: paths.app.sellerProducts.getHref(),
-          icon: Store,
-        },
-        {
-          name: 'Reviews',
-          to: paths.app.sellerReviews.getHref(),
-          icon: Star,
-        },
-        {
-          name: 'Bundle deals',
-          to: paths.app.sellerBundleDeals.getHref(),
-          icon: Gift,
-        },
-        {
-          name: 'Flash sales',
-          to: paths.app.sellerFlashSales.getHref(),
-          icon: Zap,
-        },
-        {
-          name: 'Vouchers',
-          to: paths.app.sellerVouchers.getHref(),
-          icon: Ticket,
-        },
-      ],
+      items: canSell
+        ? [
+            {
+              name: 'Shop dashboard',
+              to: paths.app.sellerDashboard.getHref(),
+              end: true,
+              icon: BarChart3,
+            },
+            {
+              name: 'Seller orders',
+              to: paths.app.sellerOrders.getHref(),
+              icon: ClipboardList,
+            },
+            {
+              name: 'Balance',
+              to: paths.app.sellerPayouts.getHref(),
+              icon: Wallet,
+            },
+            {
+              name: 'Seller products',
+              to: paths.app.sellerProducts.getHref(),
+              icon: Store,
+            },
+            {
+              name: 'Reviews',
+              to: paths.app.sellerReviews.getHref(),
+              icon: Star,
+            },
+            {
+              name: 'Bundle deals',
+              to: paths.app.sellerBundleDeals.getHref(),
+              icon: Gift,
+            },
+            {
+              name: 'Flash sales',
+              to: paths.app.sellerFlashSales.getHref(),
+              icon: Zap,
+            },
+            {
+              name: 'Vouchers',
+              to: paths.app.sellerVouchers.getHref(),
+              icon: Ticket,
+            },
+          ]
+        : [
+            {
+              name: 'Start selling',
+              to: paths.app.sellerProducts.getHref(),
+              icon: Store,
+            },
+          ],
     },
   ];
 
   const renderNav = (compact = false) =>
     navigationGroups
-      .filter(
-        (group) =>
-          (group.label !== 'Seller' || isSeller || isAdmin) &&
-          (group.label !== 'Admin' || isAdmin),
-      )
+      .filter((group) => group.label !== 'Admin' || isAdmin)
       .map((group) => (
         <div key={group.label} className="space-y-1">
           <p className="px-2 pt-3 text-xs font-semibold uppercase tracking-wider text-primary-foreground/60">
@@ -312,14 +323,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 onClick={() => navigate(paths.app.profile.getHref())}
                 className="block px-4 py-2 text-sm text-foreground"
               >
-                Your Profile
+                Your profile
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 className="block w-full px-4 py-2 text-sm text-foreground"
                 onClick={() => logout.mutate({})}
               >
-                Sign Out
+                Log out
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

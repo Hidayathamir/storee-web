@@ -52,14 +52,24 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 
 ### Page rules
 
-- All pages share one navy top bar: search, cart with a count, orders, account. Account, seller and admin pages add a side menu.
+- All pages share one navy top bar: search, notifications and cart with a count, orders, account. Account, seller and admin pages add a side menu.
+- On a phone, only the home, product and shop pages have the product search.
+- A login or a new account opens the shop, or the page where the user came from. "My account" opens a page with links to everything of the user.
+- A user without a product sees "Start selling". The first product opens the shop and the seller menu.
+- "Add to cart" stays on the product page and shows a link to the cart. "Buy now" opens the checkout, or the cart when it has other products, because the checkout buys the whole cart.
+- A guest who buys logs in first. The chosen product, variant and quantity then go into the cart.
+- The checkout lists the vouchers for the cart, the biggest saving first. A voucher that does not work yet says why. A code can still be typed.
+- The buyer chooses card or bank transfer. Both are a test, no real money moves.
+- "Confirm receipt", "Cancel order" and all deletes ask first.
+- A buyer can cancel an order until the seller ships it, and gets the money back when it was paid. An order that ended has "Buy again".
+- Buyers see the options of a variant, not the SKU.
 - Orange means "buy": prices, sale labels, "Add to cart", "Checkout", "Place order", "Pay now", cart count. Red is for delete and ban only. All other buttons are navy.
 - Titles use Rubik; other text uses Inter.
 - A small shop (all products on one list page) shows no "Recommended" or "Recently viewed" rows on the home page.
 - A product page shows the price under the name (a range until the buyer chooses a variant). Variant buttons show the options; the SKU shows only when several variants have no options.
 - "Add to cart" without a chosen variant asks the buyer to choose one.
 - On a phone, the main button and the price or total stay at the bottom, and filters and seller forms are closed until the user opens them.
-- An order shows its steps from paid to received.
+- An order shows its steps from paid to received. The last finished step is bold. A seller finds the ship form directly below the steps.
 - Seller and admin lists share one row style: photo, title, status, and an action menu. "Photos and stock" opens the photos and variants of a product.
 - An empty page says what to do next. An error shows a "Try again" button.
 - Success and info messages close after 5 seconds; errors and warnings stay.
@@ -68,7 +78,7 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 
 ### Seller (`/app/seller/*`, login required)
 
-- Products: create/delete, image upload, search reindex, variant manager (add/edit/delete).
+- Products: create with price, stock and photos in one form (a draft until all of it is saved), delete, image upload, search reindex, variant manager (add/edit/delete).
 - Categories, flash sales, vouchers: full CRUD incl. inline edit forms.
 - Ship order: courier/tracking form on paid order detail.
 - Follows: profile lists sellers followed; follow/unfollow by seller ID (product responses carry no seller ID).

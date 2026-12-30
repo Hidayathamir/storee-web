@@ -1,6 +1,6 @@
 import { Package } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
@@ -18,7 +18,10 @@ const OrdersRoute = () => {
     () => ordersQuery.data?.pages.flatMap((p) => p.items) ?? [],
     [ordersQuery.data],
   );
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [searchParams] = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState<string>(
+    searchParams.get('status') ?? 'all',
+  );
 
   // The reason filtering happens client-side is because the counts on the chips must reflect all loaded orders, not only the current server-filtered page.
   const statusCounts = useMemo(() => {
@@ -38,6 +41,15 @@ const OrdersRoute = () => {
       value: status,
       label: `${orderStatusLabel(status)} (${count})`,
     })),
+    // The reason an empty status keeps its button is because a link can open this page with a status that no order has.
+    ...(statusFilter === 'all' || statusCounts.has(statusFilter)
+      ? []
+      : [
+          {
+            value: statusFilter,
+            label: `${orderStatusLabel(statusFilter)} (0)`,
+          },
+        ]),
   ];
 
   return (

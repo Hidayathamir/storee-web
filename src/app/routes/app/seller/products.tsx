@@ -1,4 +1,6 @@
 import { Package } from 'lucide-react';
+import { useState } from 'react';
+import type { FieldError } from 'react-hook-form';
 import { Link } from 'react-router';
 import { z } from 'zod';
 
@@ -8,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Form, Input, Select, Textarea, FormPanel } from '@/components/ui/form';
 import { List } from '@/components/ui/list-row';
+import { useNotifications } from '@/components/ui/notifications';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
@@ -15,16 +18,10 @@ import {
   useCategories,
 } from '@/features/categories/api/get-categories';
 import { useProducts } from '@/features/products/api/get-products';
-import { useCreateProduct } from '@/features/seller/api/products';
+import { useCreateListing } from '@/features/seller/api/create-listing';
 import { ProductItem } from '@/features/seller/components/product-item';
-import { productSchema } from '@/features/seller/utils/product-schema';
+import { newProductSchema } from '@/features/seller/utils/product-schema';
 import { useUser } from '@/lib/auth';
-import { randomId } from '@/utils/random-id';
-import { slugify } from '@/utils/slugify';
-
-// The reason the address gets a random end is because two shops can sell a product with the same name, but an address must be unique.
-const newSlug = (name: string) =>
-  `${slugify(name).slice(0, 200) || 'product'}-${randomId().slice(0, 8)}`;
 
 const SellerProductsRoute = () => {
   const userQuery = useUser();
@@ -33,14 +30,22 @@ const SellerProductsRoute = () => {
     params: { limit: 50, seller_id: userQuery.data?.id },
     queryConfig: { enabled: !!userQuery.data?.id },
   });
-  const createProduct = useCreateProduct();
+  const createListing = useCreateListing();
+  const notify = useNotifications((s) => s.addNotification);
+  const [created, setCreated] = useState(0);
   const categories = flattenCategories(categoriesQuery.data ?? []);
   const products = productsQuery.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
     <ContentLayout title="Seller products">
       <Head title="Seller products" />
-      {userQuery.data && (
+      {userQuery.data && !userQuery.data.is_seller && (
+        <p className="mb-4 rounded-lg border bg-card p-4 text-sm">
+          Welcome, seller. Create your first product to open your shop. After
+          that, you find your orders, balance and vouchers in the menu.
+        </p>
+      )}
+      {userQuery.data?.is_seller && (
         <Link
           to={paths.shop.getHref(userQuery.data.id)}
           className="mb-4 inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
@@ -49,26 +54,49 @@ const SellerProductsRoute = () => {
         </Link>
       )}
       <div className="grid gap-6 lg:grid-cols-3">
-        <FormPanel title="Create product" openLabel="New product">
+        <FormPanel key={created} title="Create product" openLabel="New product">
           <Form
-            schema={productSchema}
+            schema={newProductSchema}
             options={{
               defaultValues: {
                 name: '',
                 description: '',
                 weight_grams: 1000,
-              } as z.infer<typeof productSchema>,
+              } as z.infer<typeof newProductSchema>,
             }}
             onSubmit={(v) =>
-              createProduct.mutate({
-                name: v.name,
-                slug: newSlug(v.name),
-                category_id: Number(v.category_id),
-                description: v.description,
-                status: v.status,
-                weight_grams: v.weight_grams,
-                images: [],
-              })
+              createListing.mutate(
+                {
+                  name: v.name,
+                  category_id: Number(v.category_id),
+                  description: v.description,
+                  status: v.status,
+                  weight_grams: v.weight_grams,
+                  price: v.price,
+                  stock: v.stock,
+                  photos: [...(v.photos ?? [])],
+                },
+                {
+                  onSuccess: ({ isComplete }) => {
+                    setCreated((n) => n + 1);
+                    if (!isComplete)
+                      notify({
+                        type: 'warning',
+                        title: 'Saved as a draft',
+                        message:
+                          'The price or a photo is missing. Open “Photos and stock” to add it, then set the product to active.',
+                      });
+                    else
+                      notify({
+                        type: 'success',
+                        title:
+                          v.status === 'active'
+                            ? 'Your product is for sale'
+                            : 'Draft saved',
+                      });
+                  },
+                },
+              )
             }
           >
             {({ register, formState }) => {
@@ -88,14 +116,27 @@ const SellerProductsRoute = () => {
                       value: c.id,
                     }))}
                   />
-                  <Select
-                    label="Status"
-                    registration={register('status')}
-                    error={formState.errors['status']}
-                    options={[
-                      { label: 'Draft', value: 'draft' },
-                      { label: 'Active', value: 'active' },
-                    ]}
+                  <div className="grid grid-cols-2 gap-3">
+                    <Input
+                      type="number"
+                      label="Price (Rp)"
+                      registration={register('price')}
+                      error={formState.errors['price']}
+                    />
+                    <Input
+                      type="number"
+                      label="Stock"
+                      registration={register('stock')}
+                      error={formState.errors['stock']}
+                    />
+                  </div>
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    label="Photos (at most 5)"
+                    registration={register('photos')}
+                    error={formState.errors['photos'] as FieldError}
                   />
                   <Input
                     label="Weight in grams (with packaging)"
@@ -108,10 +149,19 @@ const SellerProductsRoute = () => {
                     registration={register('description')}
                     error={formState.errors['description']}
                   />
+                  <Select
+                    label="Status"
+                    registration={register('status')}
+                    error={formState.errors['status']}
+                    options={[
+                      { label: 'Active: buyers can see it', value: 'active' },
+                      { label: 'Draft: only you can see it', value: 'draft' },
+                    ]}
+                  />
                   <Button
                     type="submit"
                     size="sm"
-                    isLoading={createProduct.isPending}
+                    isLoading={createListing.isPending}
                   >
                     Create
                   </Button>
@@ -141,7 +191,7 @@ const SellerProductsRoute = () => {
             <EmptyState
               icon={Package}
               title="No products yet"
-              hint="Create a product, then add a photo, a price and the stock."
+              hint="Create your first product with a photo, a price and the stock."
             />
           )}
           {productsQuery.hasNextPage && (

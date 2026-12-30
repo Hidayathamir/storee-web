@@ -79,7 +79,7 @@ export const createAppRouter = (queryClient: QueryClient) =>
         {
           index: true,
           lazy: () =>
-            import('./routes/app/store/cart').then(convert(queryClient)),
+            import('./routes/app/account/home').then(convert(queryClient)),
         },
         {
           path: paths.app.cart.path,

@@ -198,8 +198,10 @@ test('variant edit sends stock only when the seller changed it', async () => {
   await renderApp(<SellerProductsRoute />, { user: null });
   const save = async (label: RegExp, value: string) => {
     await chooseAction(/^actions for variant/i, 'Edit variant');
-    await userEvent.clear(screen.getByLabelText(label));
-    await userEvent.type(screen.getByLabelText(label), value);
+    // The reason the last field is used is because the form for a new product also has a stock.
+    const field = screen.getAllByLabelText(label).at(-1)!;
+    await userEvent.clear(field);
+    await userEvent.type(field, value);
     await userEvent.click(
       screen.getByRole('button', { name: /save variant/i }),
     );

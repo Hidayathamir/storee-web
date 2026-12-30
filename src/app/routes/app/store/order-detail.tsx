@@ -5,6 +5,7 @@ import { Link, useParams, useLocation } from 'react-router';
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { ConfirmationDialog } from '@/components/ui/dialog';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
@@ -15,21 +16,28 @@ import {
   usePayOrder,
   useShipment,
 } from '@/features/orders/api/orders';
+import { BuyAgain } from '@/features/orders/components/buy-again';
 import { OrderReturn } from '@/features/orders/components/order-return';
 import {
   OrderSteps,
   orderStatusLabel,
 } from '@/features/orders/components/order-status';
+import {
+  DEFAULT_PAYMENT_METHOD,
+  PaymentMethods,
+} from '@/features/orders/components/payment-methods';
 import { ShipmentTracking } from '@/features/orders/components/shipment-tracking';
 import { ShipOrderForm } from '@/features/seller/components/ship-order-form';
 import { useUser } from '@/lib/auth';
 import { formatPrice, formatDate } from '@/utils/format';
+import { itemName } from '@/utils/item-name';
 
 const REFUND_REASONS: Record<string, string> = {
   late_payment: 'the payment came after the deadline.',
   not_shipped: 'the seller did not ship in time.',
   returned: 'the return was approved.',
   shop_closed: 'the shop is closed.',
+  buyer_cancelled: 'the buyer cancelled the order before it was shipped.',
 };
 
 const OrderDetailRoute = () => {
@@ -48,6 +56,7 @@ const OrderDetailRoute = () => {
   const cancel = useCancelOrder();
   const complete = useCompleteOrder();
   const [paying, setPaying] = useState(false);
+  const [method, setMethod] = useState(DEFAULT_PAYMENT_METHOD);
 
   const order = orderQuery.data;
   const shipment = shipmentQuery.data;
@@ -79,7 +88,7 @@ const OrderDetailRoute = () => {
     try {
       const payment = await pay.mutateAsync({
         id: order.id,
-        method: 'mock_card',
+        method,
       });
       if (payment.token)
         await confirmPayment({ id: payment.id, token: payment.token });
@@ -91,18 +100,6 @@ const OrderDetailRoute = () => {
       await queryClient.invalidateQueries({ queryKey: ['orders'] });
       setPaying(false);
     }
-  };
-
-  const handleCancel = () => {
-    if (!order) return;
-    if (
-      others.length > 0 &&
-      !window.confirm(
-        `One payment covers ${others.length + 1} orders. Cancel all of them?`,
-      )
-    )
-      return;
-    cancel.mutate(order.id);
   };
 
   if (orderQuery.isLoading || orderQuery.isError) {
@@ -126,6 +123,12 @@ const OrderDetailRoute = () => {
     order.status === 'pending_payment';
 
   const deadline = formatDate(order.expires_at);
+  const cancelText =
+    order.status === 'paid'
+      ? `You get ${formatPrice(order.total)} back. The seller did not ship it yet.`
+      : others.length > 0
+        ? `One payment covers ${others.length + 1} orders. This cancels all of them.`
+        : 'You did not pay yet, so you lose no money.';
   const canReceive =
     isBuyer &&
     ['shipped', 'return_requested', 'return_disputed'].includes(order.status);
@@ -150,25 +153,50 @@ const OrderDetailRoute = () => {
                 </Button>
               </>
             )}
-            {isBuyer && order.status === 'pending_payment' && (
-              <Button
-                size="sm"
-                variant="outline"
-                isLoading={cancel.isPending}
-                onClick={handleCancel}
-              >
-                Cancel order
-              </Button>
+            {isBuyer && ['pending_payment', 'paid'].includes(order.status) && (
+              <ConfirmationDialog
+                title="Cancel this order?"
+                body={cancelText}
+                cancelButtonText="Keep order"
+                isDone={cancel.isSuccess}
+                triggerButton={
+                  <Button size="sm" variant="outline">
+                    Cancel order
+                  </Button>
+                }
+                confirmButton={
+                  <Button
+                    variant="destructive"
+                    isLoading={cancel.isPending}
+                    onClick={() => cancel.mutate(order.id)}
+                  >
+                    Yes, cancel
+                  </Button>
+                }
+              />
             )}
             {canReceive && (
-              <Button
-                size="sm"
-                isLoading={complete.isPending}
-                onClick={() => complete.mutate(order.id)}
-              >
-                Confirm receipt
-              </Button>
+              <ConfirmationDialog
+                icon="info"
+                title="Did you receive everything?"
+                body="The seller gets the money, and you cannot ask for a return after this."
+                cancelButtonText="Not yet"
+                isDone={complete.isSuccess}
+                triggerButton={<Button size="sm">Confirm receipt</Button>}
+                confirmButton={
+                  <Button
+                    isLoading={complete.isPending}
+                    onClick={() => complete.mutate(order.id)}
+                  >
+                    Yes, I have it
+                  </Button>
+                }
+              />
             )}
+            {isBuyer &&
+              ['completed', 'cancelled', 'refunded'].includes(order.status) && (
+                <BuyAgain order={order} />
+              )}
             {chatWith && (
               <Link
                 to={paths.app.chat.getHref(chatWith.id)}
@@ -192,6 +220,31 @@ const OrderDetailRoute = () => {
           </div>
         </div>
 
+        {isBuyer && order.status === 'pending_payment' && !expired && (
+          <section className="rounded border bg-card p-4">
+            <h2 className="mb-2 font-semibold">Payment</h2>
+            <PaymentMethods value={method} onChange={setMethod} />
+          </section>
+        )}
+        {order.status === 'paid' && canShip && (
+          <section className="space-y-3 rounded border border-primary bg-card p-4">
+            <h2 className="font-semibold">Ship this order</h2>
+            <p className="text-sm text-muted-foreground">
+              Send it before {deadline}. After that, the order is cancelled and
+              the buyer gets a refund.
+            </p>
+            <ShipOrderForm
+              orderId={order.id}
+              courier={`${order.shipping_courier} ${order.shipping_service}`.trim()}
+            />
+          </section>
+        )}
+        {order.status === 'paid' && isBuyer && (
+          <p className="text-sm text-muted-foreground">
+            Paid — waiting for the seller to ship before {deadline}. Without a
+            shipment you get a refund.
+          </p>
+        )}
         {canReceive && (
           <p className="text-sm text-muted-foreground">
             Confirm only when you have the goods. Then the seller gets the
@@ -276,7 +329,10 @@ const OrderDetailRoute = () => {
                     </span>
                   )}
                   <span>
-                    {i.product_name} ({i.variant_sku}) × {i.quantity}
+                    {isBuyer
+                      ? itemName(i)
+                      : `${i.product_name} (${i.variant_sku})`}{' '}
+                    × {i.quantity}
                     {isBuyer && order.status === 'completed' && (
                       <Link
                         to={`${paths.product.getHref(i.product_id)}#reviews`}
@@ -357,23 +413,6 @@ const OrderDetailRoute = () => {
 
         {shipment && shipment.id > 0 && (
           <ShipmentTracking shipment={shipment} />
-        )}
-        {order.status === 'paid' && canShip && (
-          <>
-            <p className="text-sm text-muted-foreground">
-              Ship before {deadline}, or the order is cancelled and refunded.
-            </p>
-            <ShipOrderForm
-              orderId={order.id}
-              courier={`${order.shipping_courier} ${order.shipping_service}`.trim()}
-            />
-          </>
-        )}
-        {order.status === 'paid' && isBuyer && (
-          <p className="text-sm text-muted-foreground">
-            Paid — waiting for the seller to ship before {deadline}. Without a
-            shipment you get a refund.
-          </p>
         )}
       </div>
     </ContentLayout>

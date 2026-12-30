@@ -20,7 +20,7 @@ import {
 import { quoteShipping } from '../shipping';
 
 import { bundleDiscounts } from './bundle-deals';
-import { validateVoucherCode } from './promo';
+import { cartVouchers, validateVoucherCode } from './promo';
 import { apiUrl, envelope, errorEnvelope, listEnvelope } from './shared';
 
 export const mockAddress: Address = {
@@ -181,6 +181,14 @@ export const cartHandlers = [
       return errorEnvelope('cart item not found', 404);
     db.cartItems.delete(item.id);
     return envelope('removed');
+  }),
+  http.get(apiUrl('/api/cart/vouchers'), ({ request }) => {
+    const user = findUserByRequest(request);
+    if (!user) return errorEnvelope('unauthorized', 401);
+    const items = userCartItems(user.id);
+    if (items.length === 0) return envelope({ items: [] });
+    const goods = cartSubtotal(user.id) - bundleDiscounts(items).total;
+    return envelope({ items: cartVouchers(goods) });
   }),
   http.post(apiUrl('/api/cart/preview'), async ({ request }) => {
     const user = findUserByRequest(request);
@@ -924,8 +932,25 @@ export const orderHandlers = [
       return errorEnvelope('order not found', 404);
     if (order.status === 'cancelled')
       return errorEnvelope('order already cancelled', 409);
+    if (order.status === 'paid') {
+      order.status = 'cancelled';
+      order.updated_at = new Date().toISOString();
+      order.refund = {
+        amount: order.total,
+        reason: 'buyer_cancelled',
+        created_at: order.updated_at,
+      };
+      emitNotification({
+        user_id: order.user_id,
+        type: 'order_cancelled',
+        title: 'Order cancelled and refunded',
+        message: `You cancelled order #${order.id}. We refunded your money.`,
+        order_id: order.id,
+      });
+      return envelope(toOrder(order));
+    }
     if (order.status !== 'pending_payment') {
-      return errorEnvelope('only pending orders can be cancelled', 400);
+      return errorEnvelope('order cannot be cancelled', 409);
     }
     for (const o of sameCheckout(order)) {
       o.status = 'cancelled';

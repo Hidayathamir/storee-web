@@ -34,6 +34,7 @@ const ICONS: Record<string, React.ElementType> = {
   seller_to_ship: Package,
   seller_paid_out: Wallet,
   seller_not_shipped: Clock,
+  seller_cancelled: CircleX,
   seller_refunded: RotateCcw,
   seller_return_requested: RotateCcw,
   product_removed: PackageX,

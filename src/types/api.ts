@@ -566,6 +566,8 @@ export type Voucher = {
   created_at: string;
   updated_at: string;
 };
+// The reason a voucher in the cart can have a reason is because the buyer must see why it does not work yet.
+export type CartVoucher = Voucher & { saving: number; reason: string };
 export type CreateVoucherRequest = {
   code: string;
   discount_type: 'amount' | 'percent' | 'shipping';

@@ -117,6 +117,7 @@ test('the seller gets the money after the receipt', async ({ page }) => {
   );
   await openOrder(page, buyer.token, id);
   await page.getByRole('button', { name: /confirm receipt/i }).click();
+  await page.getByRole('button', { name: /yes, i have it/i }).click();
   await expect(page.getByText(/status:\s*completed/i)).toBeVisible();
   const after = await api<{ held: number; released: number }>(
     'GET',

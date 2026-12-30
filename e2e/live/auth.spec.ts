@@ -89,7 +89,7 @@ test('session persists after reload; logout returns to login', async ({
     page.getByRole('link', { name: /notifications/i }).first(),
   ).toBeVisible({ timeout: 15_000 });
   await page.locator('header').getByRole('button').last().click();
-  await page.getByRole('menuitem', { name: /sign out/i }).click();
+  await page.getByRole('menuitem', { name: /log out/i }).click();
   await expect(page).toHaveURL(/\/auth\/login/, { timeout: 15_000 });
   await expect
     .poll(async () =>

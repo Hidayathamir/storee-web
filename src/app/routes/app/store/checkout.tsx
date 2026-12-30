@@ -20,15 +20,25 @@ import {
   PROVINCE_LIST_ID,
   ProvinceOptions,
 } from '@/features/addresses/components/province-options';
-import { useCart, useCartPreview } from '@/features/cart/api/cart';
+import {
+  useCart,
+  useCartPreview,
+  useCartVouchers,
+} from '@/features/cart/api/cart';
 import {
   confirmPayment,
   useCreateOrder,
   usePayOrder,
 } from '@/features/orders/api/orders';
-import { ShippingQuote } from '@/types/api';
+import {
+  DEFAULT_PAYMENT_METHOD,
+  PaymentMethods,
+} from '@/features/orders/components/payment-methods';
+import { VoucherPicker } from '@/features/vouchers/components/voucher-picker';
+import { CartVoucher, ShippingQuote } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { formatPrice } from '@/utils/format';
+import { itemName } from '@/utils/item-name';
 
 const addressSchema = z.object({
   recipient_name: z.string().min(1, 'Required'),
@@ -71,6 +81,7 @@ const CheckoutRoute = () => {
     return () => clearTimeout(t);
   }, [voucherCode, shippingVoucherCode]);
   const [paying, setPaying] = useState(false);
+  const [method, setMethod] = useState(DEFAULT_PAYMENT_METHOD);
   const [showAddressForm, setShowAddressForm] = useState(false);
 
   const addresses = addressesQuery.data ?? [];
@@ -79,6 +90,15 @@ const CheckoutRoute = () => {
     selectedAddressId ??
     addresses.find((a) => a.is_default)?.id ??
     addresses[0]?.id;
+
+  const vouchersQuery = useCartVouchers(
+    !!cartQuery.data?.items.length && !hasUnavailable,
+  );
+  const toggleVoucher = (voucher: CartVoucher) => {
+    const isShipping = voucher.discount_type === 'shipping';
+    const set = isShipping ? setShippingVoucherCode : setVoucherCode;
+    set((code) => (code === voucher.code ? '' : voucher.code));
+  };
 
   const [couriers, setCouriers] = useState<Record<number, string>>({});
   const previewQuery = useCartPreview({
@@ -125,7 +145,7 @@ const CheckoutRoute = () => {
       created = true;
       const payment = await payOrder.mutateAsync({
         id: orders[0].id,
-        method: 'mock_card',
+        method,
       });
       if (payment.token) {
         await confirmPayment({ id: payment.id, token: payment.token });
@@ -349,6 +369,11 @@ const CheckoutRoute = () => {
 
           <section className="rounded border bg-card p-4">
             <h2 className="font-semibold">Voucher</h2>
+            <VoucherPicker
+              vouchers={vouchersQuery.data?.items ?? []}
+              chosen={[voucherCode, shippingVoucherCode]}
+              onToggle={toggleVoucher}
+            />
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <input
                 aria-label="Voucher code (optional)"
@@ -394,6 +419,11 @@ const CheckoutRoute = () => {
               </div>
             )}
           </section>
+
+          <section className="rounded border bg-card p-4">
+            <h2 className="mb-2 font-semibold">Payment</h2>
+            <PaymentMethods value={method} onChange={setMethod} />
+          </section>
         </div>
 
         <aside className="mt-4 rounded-lg border bg-card p-4 lg:mt-0 lg:rounded-b-none lg:border-b-0">
@@ -420,7 +450,7 @@ const CheckoutRoute = () => {
                     />
                   )}
                   <span>
-                    {i.product_name} × {i.quantity}
+                    {itemName(i)} × {i.quantity}
                   </span>
                 </span>
                 <span>{formatPrice(i.subtotal)}</span>
