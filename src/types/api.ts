@@ -89,6 +89,7 @@ export type ProductVariant = {
   price: number;
   flash_sale_price: number | null;
   flash_available: number;
+  flash_ends_at?: string | null;
   stock: number;
   options: VariantOption[];
   created_at: string;
@@ -566,6 +567,9 @@ export type Voucher = {
   min_spend: number;
   usage_limit: number;
   used_count: number;
+  // The reason 0 is possible is because only a percent voucher can have a maximum.
+  max_discount: number;
+  starts_at: string;
   expires_at: string;
   created_at: string;
   updated_at: string;
@@ -580,6 +584,8 @@ export type CreateVoucherRequest = {
   min_spend?: number;
   usage_limit?: number;
   per_user_limit?: number;
+  max_discount?: number;
+  starts_at?: string;
 };
 export type UpdateVoucherRequest = CreateVoucherRequest;
 export type CreateShipmentRequest = {

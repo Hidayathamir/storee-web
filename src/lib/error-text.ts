@@ -29,7 +29,11 @@ const TEXTS: Record<string, string> = {
     'Only the shop of this order can do this.',
   'recipient is not a shop or a customer':
     'You can only write to a shop or to your customers.',
-  'voucher already redeemed': 'You already used this voucher.',
+  'voucher already redeemed':
+    'Buyers used this voucher, so only the limit and the end can change.',
+  'voucher code is taken':
+    'Another voucher on Storee has this code. Choose a different one.',
+  'voucher not started': 'This voucher does not work yet.',
   'voucher no longer available': 'This voucher is used up.',
   'registration conflict':
     'This username or email cannot be used. Try another one, or log in.',

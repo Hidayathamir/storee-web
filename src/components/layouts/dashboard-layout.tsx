@@ -220,6 +220,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     },
   ];
 
+  // The reason a tap closes the menu is because the layout stays while the page changes, so an open menu would hide the new page.
+  const [isMenuOpen, setMenuOpen] = useState(false);
   const renderNav = (compact = false) =>
     navigationGroups
       .filter(
@@ -236,6 +238,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               key={item.name}
               to={item.to}
               end={item.end}
+              onClick={() => setMenuOpen(false)}
               className={({ isActive }) =>
                 cn(
                   'group flex w-full items-center rounded-md px-2 py-1 font-medium text-primary-foreground/80 hover:bg-white/10 hover:text-primary-foreground',
@@ -269,7 +272,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       </a>
       <StoreHeader
         menu={
-          <Drawer>
+          <Drawer open={isMenuOpen} onOpenChange={setMenuOpen}>
             <DrawerTrigger asChild>
               <Button
                 size="icon"

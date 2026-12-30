@@ -17,6 +17,11 @@ let categoryId = 0;
 let productId = 0;
 let productName = '';
 let variantId = 0;
+// The reason this moves the clock is because a datetime-local field takes the time of the user, not UTC.
+const toLocal = (d: Date) =>
+  new Date(d.getTime() - d.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
 const confirmPages = new WeakSet<Page>();
 // The reason deletes accept the dialog is because confirmDelete uses window.confirm, which Playwright dismisses by default and would silently cancel every delete.
 async function acceptConfirms(page: Page): Promise<void> {
@@ -91,15 +96,19 @@ test('category create edit delete', async ({ page }) => {
   expect(listed.some((c) => c.name === edited)).toBe(false);
 });
 test('flash sale create edit delete', async ({ page }) => {
+  // The reason this test has its own product is because a product is in one flash sale at a time.
+  const own = await makeProduct(seller.token, `own${suffix}`, categoryId, {
+    price: 100000,
+    stock: 10,
+  });
   await openSellerPage(page, /flash sales/i);
   const saleName = `Sale${suffix}`;
   const starts = new Date(Date.now() + 3600 * 1000);
   const ends = new Date(Date.now() + 2 * 3600 * 1000);
-  const toLocal = (d: Date) => d.toISOString().slice(0, 16);
   await page.getByLabel(/^name$/i).fill(saleName);
   await page.getByLabel(/starts at/i).fill(toLocal(starts));
   await page.getByLabel(/ends at/i).fill(toLocal(ends));
-  await page.locator('select').first().selectOption(String(variantId));
+  await page.locator('select').first().selectOption(String(own.variantId));
   await page.getByLabel(/flash price/i).fill('80000');
   await page.getByLabel(/flash stock/i).fill('3');
   await page
@@ -154,7 +163,6 @@ test('flash sale invalid dates rejected', async ({ page }) => {
   await openSellerPage(page, /flash sales/i);
   const starts = new Date(Date.now() + 2 * 3600 * 1000);
   const ends = new Date(Date.now() - 3600 * 1000);
-  const toLocal = (d: Date) => d.toISOString().slice(0, 16);
   await page.getByLabel(/^name$/i).fill(`Bad${suffix}`);
   await page.getByLabel(/starts at/i).fill(toLocal(starts));
   await page.getByLabel(/ends at/i).fill(toLocal(ends));

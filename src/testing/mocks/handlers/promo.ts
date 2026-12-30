@@ -12,7 +12,7 @@ export const mockFlashSale = {
   seller_id: 1,
   name: 'Flash Sale Payday',
   starts_at: now,
-  ends_at: '2027-01-01T00:00:00Z',
+  ends_at: '2099-01-01T00:00:00Z',
   variants: [
     {
       id: 1,
@@ -38,7 +38,9 @@ export const mockVoucher = {
   min_spend: 100000,
   usage_limit: 5,
   used_count: 0,
-  expires_at: '2027-01-01T00:00:00Z',
+  max_discount: 0,
+  starts_at: now,
+  expires_at: '2099-01-01T00:00:00Z',
   created_at: now,
   updated_at: now,
 };
@@ -75,10 +77,13 @@ export function validateVoucherCode(
   if (voucher.min_spend != null && subtotal < voucher.min_spend) {
     return { ok: false, message: 'voucher minimum spend not met' };
   }
+  if (new Date(voucher.starts_at).getTime() > Date.now())
+    return { ok: false, message: 'voucher not started' };
   const discount_amount =
     voucher.discount_type === 'percent'
       ? Math.min(
           subtotal,
+          voucher.max_discount || Infinity,
           Math.round((subtotal * Number(voucher.discount_value)) / 100),
         )
       : Math.min(subtotal, Number(voucher.discount_value) || 0);
@@ -97,7 +102,10 @@ export const cartVouchers = (subtotal: number): CartVoucher[] =>
         ? { ...voucher, saving: result.discount_amount, reason: '' }
         : { ...voucher, saving: 0, reason: result.message };
     })
-    .filter((voucher) => voucher.reason !== 'voucher expired')
+    .filter(
+      (voucher) =>
+        !['voucher expired', 'voucher not started'].includes(voucher.reason),
+    )
     .sort((a, b) => b.saving - a.saving);
 
 export const promoHandlers = [
@@ -128,6 +136,18 @@ export const promoHandlers = [
     ) {
       return errorEnvelope('flash sale window invalid', 400);
     }
+    const chosen = (body.variants ?? []).map((v) => Number(v.variant_id));
+    const isTaken = [...db.flashSales.values()].some(
+      (sale) =>
+        sale.starts_at < String(body.ends_at) &&
+        sale.ends_at > String(body.starts_at) &&
+        sale.variants.some((v) => chosen.includes(v.variant_id)),
+    );
+    if (isTaken)
+      return errorEnvelope(
+        'a product is in another flash sale at this time',
+        409,
+      );
     for (const v of body.variants ?? []) {
       if (Number(v.flash_stock) < 0)
         return errorEnvelope('flash_stock must not be negative', 400);
@@ -215,6 +235,16 @@ export const promoHandlers = [
       ),
     );
   }),
+  http.get(apiUrl('/api/users/:id/vouchers'), ({ params }) =>
+    listEnvelope(
+      [...db.vouchers.values()].filter(
+        (v) =>
+          v.seller_id === Number(params.id) &&
+          new Date(v.starts_at).getTime() <= Date.now() &&
+          new Date(v.expires_at).getTime() > Date.now(),
+      ),
+    ),
+  ),
   http.get(apiUrl('/api/vouchers/:id'), ({ params }) => {
     const voucher = db.vouchers.get(Number(params.id));
     if (!voucher) return errorEnvelope('voucher not found', 404);
@@ -228,17 +258,23 @@ export const promoHandlers = [
         'only an admin can make a free shipping voucher',
         403,
       );
+    const isTaken = [...db.vouchers.values()].some(
+      (v) => v.code === String(body.code).toUpperCase(),
+    );
+    if (isTaken) return errorEnvelope('voucher code is taken', 409);
     const stamp = new Date().toISOString();
     const voucher: Voucher = {
       id: nextId('vouchers'),
       seller_id: owner && !owner.is_admin ? owner.id : null,
       per_user_limit: Number(body.per_user_limit ?? 1),
-      code: String(body.code ?? ''),
+      code: String(body.code ?? '').toUpperCase(),
       discount_type: String(body.discount_type ?? 'percent'),
       discount_value: Number(body.discount_value ?? 0),
       min_spend: Number(body.min_spend ?? 0),
       usage_limit: Number(body.usage_limit ?? 0),
       used_count: 0,
+      max_discount: Number(body.max_discount ?? 0),
+      starts_at: String(body.starts_at ?? stamp),
       expires_at: String(body.expires_at ?? stamp),
       created_at: stamp,
       updated_at: stamp,
@@ -252,6 +288,8 @@ export const promoHandlers = [
     if (!existing) return errorEnvelope('voucher not found', 404);
     const updated: Voucher = {
       ...existing,
+      max_discount: Number(body.max_discount ?? 0),
+      starts_at: String(body.starts_at ?? existing.starts_at),
       code: body.code === undefined ? existing.code : String(body.code),
       discount_type:
         body.discount_type === undefined

@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { QuantityInput } from '@/components/ui/form';
 import { paths } from '@/config/paths';
+import { splitText } from '@/features/flash-sales/components/flash-info';
 import { CartItem } from '@/types/api';
 import { formatPrice } from '@/utils/format';
 
@@ -33,6 +34,8 @@ export const CartRow = ({ item, isChosen, onChoose }: CartRowProps) => {
     : item.product_name;
   const isOnSale =
     item.flash_sale_price != null && item.flash_sale_price < item.price;
+
+  const split = isOnSale && splitText(quantity, item);
 
   return (
     <li className="flex gap-1 border-t py-3 pr-3 sm:pr-4">
@@ -100,6 +103,7 @@ export const CartRow = ({ item, isChosen, onChoose }: CartRowProps) => {
             )}
           </p>
         )}
+        {split && <p className="text-xs text-muted-foreground">{split}</p>}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
           <QuantityInput
             label="Quantity"

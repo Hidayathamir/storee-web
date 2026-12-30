@@ -20,6 +20,7 @@ import {
 } from '@/features/seller/api/ship-follow';
 import { useShop } from '@/features/shops/api/get-shop';
 import { BanButton } from '@/features/users/components/ban-button';
+import { ShopVouchers } from '@/features/vouchers/components/shop-vouchers';
 import { useUser } from '@/lib/auth';
 import { Shop } from '@/types/api';
 import { cn } from '@/utils/cn';
@@ -289,6 +290,9 @@ const ShopRoute = () => {
       {shop && !shop.banned && (
         <>
           <ShopHeader shop={shop} />
+          <div className="mt-6">
+            <ShopVouchers sellerId={shop.id} />
+          </div>
           <ShopProducts shop={shop} />
         </>
       )}

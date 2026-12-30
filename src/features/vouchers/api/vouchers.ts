@@ -35,6 +35,14 @@ export function useVouchers({
   });
 }
 
+export const useShopVouchers = (sellerId?: number) =>
+  useQuery({
+    queryKey: ['vouchers', 'shop', sellerId],
+    queryFn: () =>
+      apiGet<{ items: Voucher[] }>(`/api/users/${sellerId}/vouchers`),
+    enabled: !!sellerId,
+  });
+
 export const getVoucher = (id: number | string) =>
   apiGet<Voucher>(`/api/vouchers/${id}`);
 

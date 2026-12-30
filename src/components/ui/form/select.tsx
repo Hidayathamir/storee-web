@@ -8,6 +8,7 @@ import { FieldWrapper, FieldWrapperPassThroughProps } from './field-wrapper';
 type Option = {
   label: React.ReactNode;
   value: string | number | string[];
+  disabled?: boolean;
 };
 
 type SelectFieldProps = FieldWrapperPassThroughProps & {
@@ -30,8 +31,8 @@ export const Select = (props: SelectFieldProps) => {
         defaultValue={defaultValue}
         {...registration}
       >
-        {options.map(({ label, value }) => (
-          <option key={label?.toString()} value={value}>
+        {options.map(({ label, value, disabled }) => (
+          <option key={value.toString()} value={value} disabled={disabled}>
             {label}
           </option>
         ))}

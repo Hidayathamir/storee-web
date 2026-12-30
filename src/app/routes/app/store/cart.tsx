@@ -133,7 +133,10 @@ const CartRoute = () => {
           <div className="ml-auto text-right">
             {!!price?.bundle_discount && (
               <p className="text-sm text-buy">
-                Bundle deal: -{formatPrice(price.bundle_discount)}
+                Bundle deal:{' '}
+                <span className="whitespace-nowrap">
+                  -{formatPrice(price.bundle_discount)}
+                </span>
               </p>
             )}
             <p className="font-semibold">
