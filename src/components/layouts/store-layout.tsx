@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Link } from 'react-router';
 
 import { paths } from '@/config/paths';
-import { useUser } from '@/lib/auth';
+import { useLoggedIn } from '@/lib/auth';
 import { cn } from '@/utils/cn';
 
 import { StoreHeader } from './store-header';
@@ -11,7 +11,7 @@ const footerLink =
   'inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium hover:bg-accent';
 
 const StoreFooter = () => {
-  const loggedIn = !!useUser().data;
+  const loggedIn = useLoggedIn();
   return (
     <footer className="border-t bg-card">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-muted-foreground">

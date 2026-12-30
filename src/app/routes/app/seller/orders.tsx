@@ -78,7 +78,7 @@ export const OrderList = ({
       {children}
       <QueryState
         isLoading={ordersQuery.isLoading}
-        isError={ordersQuery.isError}
+        isError={ordersQuery.isLoadingError}
         onRetry={() => ordersQuery.refetch()}
         loadingLabel={`Loading ${title.toLowerCase()}`}
         errorMessage={`Could not load ${title.toLowerCase()}.`}
@@ -106,7 +106,7 @@ export const OrderList = ({
         ))}
       </div>
       {!ordersQuery.isLoading &&
-        !ordersQuery.isError &&
+        !ordersQuery.isLoadingError &&
         orders.length === 0 && (
           <EmptyState
             icon={Package}

@@ -255,6 +255,7 @@ export type OrderReturn = {
   reason: string;
   detail: string;
   seller_note: string;
+  admin_note?: string;
   decision: '' | 'approved' | 'rejected' | 'withdrawn';
   photo_ids: number[];
   created_at: string;

@@ -227,7 +227,7 @@ const ShopProducts = ({ shop }: { shop: Shop }) => {
       </div>
       <QueryState
         isLoading={query.isLoading}
-        isError={query.isError && !query.data}
+        isError={query.isLoadingError}
         onRetry={() => query.refetch()}
         loadingLabel="Loading products"
         errorMessage="Could not load the products."
@@ -275,7 +275,7 @@ const ShopRoute = () => {
       </Link>
       <QueryState
         isLoading={query.isLoading}
-        isError={query.isError && !shop}
+        isError={query.isLoadingError}
         onRetry={() => query.refetch()}
         loadingLabel="Loading shop"
         errorMessage="Could not load this shop."

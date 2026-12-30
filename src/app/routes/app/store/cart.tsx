@@ -54,22 +54,24 @@ const CartRoute = () => {
       <Head title="Cart" />
       <QueryState
         isLoading={cartQuery.isLoading}
-        isError={cartQuery.isError}
+        isError={cartQuery.isLoadingError}
         onRetry={() => cartQuery.refetch()}
         loadingLabel="Loading cart"
         errorMessage="Could not load your cart."
       />
-      {!cartQuery.isLoading && !cartQuery.isError && items.length === 0 && (
-        <EmptyState
-          icon={ShoppingCart}
-          title="Your cart is empty"
-          hint="Add a product to buy it."
-        >
-          <Link to={paths.products.getHref()} className={buttonVariants()}>
-            Browse products
-          </Link>
-        </EmptyState>
-      )}
+      {!cartQuery.isLoading &&
+        !cartQuery.isLoadingError &&
+        items.length === 0 && (
+          <EmptyState
+            icon={ShoppingCart}
+            title="Your cart is empty"
+            hint="Add a product to buy it."
+          >
+            <Link to={paths.products.getHref()} className={buttonVariants()}>
+              Browse products
+            </Link>
+          </EmptyState>
+        )}
 
       <div className="min-h-[calc(100dvh-16rem)] space-y-3 empty:hidden sm:min-h-0">
         {shops.map((shopItems) => {

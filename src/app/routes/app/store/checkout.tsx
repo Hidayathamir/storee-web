@@ -34,6 +34,7 @@ import {
   PaymentMethods,
 } from '@/features/orders/components/payment-methods';
 import { VoucherPicker } from '@/features/vouchers/components/voucher-picker';
+import { ApiError } from '@/lib/api-client';
 import { useUser } from '@/lib/auth';
 import { CartVoucher, ShippingQuote } from '@/types/api';
 import { cn } from '@/utils/cn';
@@ -122,6 +123,26 @@ const CheckoutRoute = () => {
     voucherCode === debounced.discount &&
     shippingVoucherCode === debounced.shipping;
 
+  // The reason the cart is checked is because the order can exist when only the answer got lost, and a buyer who does not know it orders again.
+  const checkLostOrder = async () => {
+    const cart = await cartQuery.refetch();
+    if (cart.isError) {
+      notify({
+        type: 'warning',
+        title: 'We do not know if your order arrived',
+        message: 'Look at “My orders” before you order again.',
+      });
+      return;
+    }
+    if (cart.data?.items.some((item) => itemIds.includes(item.id))) return;
+    notify({
+      type: 'info',
+      title: 'Your order arrived, but it is not paid',
+      message: 'Open it to pay.',
+    });
+    navigate(paths.app.orders.getHref('pending_payment'));
+  };
+
   const handlePlaceOrder = async () => {
     if (!effectiveAddressId) {
       setShowAddressForm(true);
@@ -167,7 +188,11 @@ const CheckoutRoute = () => {
           ? paths.app.orders.getHref()
           : paths.app.order.getHref(orders[0].id),
       );
-    } catch {
+    } catch (error) {
+      if (!created && !(error as ApiError).status) {
+        await checkLostOrder();
+        return;
+      }
       // The reason this catch navigates on is because api-client already showed the error toast: a created order waits for payment, and a refused one needs a change in the cart.
       navigate(created ? paths.app.orders.getHref() : paths.app.cart.getHref());
     } finally {
@@ -200,10 +225,10 @@ const CheckoutRoute = () => {
               )}
             </div>
 
-            {(addressesQuery.isLoading || addressesQuery.isError) && (
+            {(addressesQuery.isLoading || addressesQuery.isLoadingError) && (
               <QueryState
                 isLoading={addressesQuery.isLoading}
-                isError={addressesQuery.isError}
+                isError={addressesQuery.isLoadingError}
                 onRetry={() => addressesQuery.refetch()}
                 loadingLabel="Loading addresses"
                 errorMessage="Could not load your addresses."

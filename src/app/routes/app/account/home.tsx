@@ -1,4 +1,5 @@
 import {
+  Ban,
   Bell,
   ChevronRight,
   Flag,
@@ -9,7 +10,9 @@ import {
   ReceiptText,
   Star,
   Store,
+  Tags,
   Truck,
+  Undo2,
   User2,
   Wallet,
 } from 'lucide-react';
@@ -18,26 +21,33 @@ import { Link } from 'react-router';
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { buttonVariants } from '@/components/ui/button';
 import { paths } from '@/config/paths';
+import { useChatReports } from '@/features/chat/api/chat-reports';
 import { useUnreadChats } from '@/features/chat/api/chats';
 import { useUnreadCount } from '@/features/notifications/api/notifications';
 import { useOrders } from '@/features/orders/api/orders';
+import { useProductReports } from '@/features/products/api/product-reports';
 import { useUser } from '@/lib/auth';
 
+const RETURNS = 'returns';
 const ORDER_LINKS = [
   { name: 'To pay', status: 'pending_payment', icon: Wallet },
   { name: 'To ship', status: 'paid', icon: PackageCheck },
   { name: 'To receive', status: 'shipped', icon: Truck },
+  { name: 'Returns', status: RETURNS, icon: Undo2 },
   { name: 'Completed', status: 'completed', icon: Star },
 ];
+
+const MAX_COUNT = 9;
 
 type RowProps = {
   to: string;
   name: string;
   icon: React.ElementType;
   badge?: number;
+  badgeText?: string;
 };
 
-const Row = ({ to, name, icon: Icon, badge }: RowProps) => (
+const Row = ({ to, name, icon: Icon, badge, badgeText = 'new' }: RowProps) => (
   <li>
     <Link
       to={to}
@@ -47,7 +57,8 @@ const Row = ({ to, name, icon: Icon, badge }: RowProps) => (
       {name}
       {!!badge && (
         <span className="ml-auto rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground">
-          {badge} new
+          {badge > MAX_COUNT && badgeText !== 'new' ? `${MAX_COUNT}+` : badge}{' '}
+          {badgeText}
         </span>
       )}
       <ChevronRight
@@ -62,7 +73,13 @@ const Row = ({ to, name, icon: Icon, badge }: RowProps) => (
   </li>
 );
 
-const MAX_COUNT = 9;
+const useOrderCount = (status: string, enabled: boolean, scope?: 'all') => {
+  const { data } = useOrders({
+    params: { status, scope, limit: MAX_COUNT + 1 },
+    queryConfig: { enabled },
+  });
+  return enabled ? (data?.pages[0]?.items.length ?? 0) : 0;
+};
 
 const OrderLink = ({
   name,
@@ -70,11 +87,10 @@ const OrderLink = ({
   icon: Icon,
 }: (typeof ORDER_LINKS)[number]) => {
   const isOpen = status !== 'completed';
-  const { data } = useOrders({
-    params: { status, limit: MAX_COUNT + 1 },
-    queryConfig: { enabled: isOpen },
-  });
-  const count = isOpen ? (data?.pages[0]?.items.length ?? 0) : 0;
+  const isReturn = status === RETURNS;
+  const count =
+    useOrderCount(isReturn ? 'return_requested' : status, isOpen) +
+    useOrderCount('return_disputed', isReturn);
   return (
     <li>
       <Link
@@ -92,6 +108,48 @@ const OrderLink = ({
         {name}
       </Link>
     </li>
+  );
+};
+
+const AdminRows = () => {
+  const disputes = useOrderCount('return_disputed', true, 'all');
+  const productReports =
+    useProductReports(false).data?.pages[0]?.items.length ?? 0;
+  const chatReports = useChatReports(false).data?.pages[0]?.items.length ?? 0;
+  return (
+    <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+      <Row
+        to={paths.app.adminOrders.getHref()}
+        name="All orders and returns"
+        icon={ReceiptText}
+        badge={disputes}
+        badgeText="to decide"
+      />
+      <Row
+        to={paths.app.adminProductReports.getHref()}
+        name="Product reports"
+        icon={Flag}
+        badge={productReports}
+        badgeText="open"
+      />
+      <Row
+        to={paths.app.adminChatReports.getHref()}
+        name="Chat reports"
+        icon={Flag}
+        badge={chatReports}
+        badgeText="open"
+      />
+      <Row
+        to={paths.app.adminBannedUsers.getHref()}
+        name="Banned users"
+        icon={Ban}
+      />
+      <Row
+        to={paths.app.sellerCategories.getHref()}
+        name="Categories"
+        icon={Tags}
+      />
+    </ul>
   );
 };
 
@@ -143,7 +201,7 @@ const AccountHomeRoute = () => {
               See all
             </Link>
           </div>
-          <ul className="mt-2 grid grid-cols-4 gap-2 text-center text-xs">
+          <ul className="mt-2 grid grid-cols-5 gap-1 text-center text-xs">
             {ORDER_LINKS.map((link) => (
               <OrderLink key={link.status} {...link} />
             ))}
@@ -171,25 +229,7 @@ const AccountHomeRoute = () => {
           />
         </ul>
 
-        {user.is_admin && (
-          <ul className="divide-y overflow-hidden rounded-lg border bg-card">
-            <Row
-              to={paths.app.adminOrders.getHref()}
-              name="All orders and returns"
-              icon={ReceiptText}
-            />
-            <Row
-              to={paths.app.adminProductReports.getHref()}
-              name="Product reports"
-              icon={Flag}
-            />
-            <Row
-              to={paths.app.adminChatReports.getHref()}
-              name="Chat reports"
-              icon={Flag}
-            />
-          </ul>
-        )}
+        {user.is_admin && <AdminRows />}
         {user.is_seller ? (
           <ul className="divide-y overflow-hidden rounded-lg border bg-card">
             <Row

@@ -7,6 +7,7 @@ import SellerProductsRoute from '@/app/routes/app/seller/products';
 import CartRoute from '@/app/routes/app/store/cart';
 import CheckoutRoute from '@/app/routes/app/store/checkout';
 import OrderDetailRoute from '@/app/routes/app/store/order-detail';
+import OrdersRoute from '@/app/routes/app/store/orders';
 import ProductDetailRoute from '@/app/routes/product-detail';
 import { addCartItem } from '@/features/cart/api/cart';
 import { markSession } from '@/lib/session';
@@ -297,4 +298,38 @@ test('a seller reads the option of an order, not the code', async () => {
   expect(
     screen.queryByText(new RegExp(item.variant_sku)),
   ).not.toBeInTheDocument();
+});
+
+test('a return is easy to find for a buyer', async () => {
+  signIn();
+  const order = db.orders.get(99)!;
+  db.orders.clear();
+  db.orders.set(99, { ...order, status: 'return_requested' });
+  db.orders.set(100, { ...order, id: 100, status: 'return_disputed' });
+  const view = await renderApp(<AccountHomeRoute />);
+  const link = await screen.findByRole('link', { name: /2\s*returns/i });
+  expect(link).toHaveAttribute('href', '/app/orders?status=returns');
+  view.unmount();
+  await renderApp(<OrdersRoute />, {
+    path: '/app/orders',
+    url: '/app/orders?status=returns',
+  });
+  expect(
+    await screen.findByRole('button', { name: 'Returns (2)' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getAllByRole('link', { name: /order #/i })).toHaveLength(2);
+});
+
+test('an admin sees what waits for a decision', async () => {
+  signIn();
+  db.users.set(1, { ...db.users.get(1)!, is_admin: true });
+  db.orders.set(99, { ...db.orders.get(99)!, status: 'return_disputed' });
+  await renderApp(<AccountHomeRoute />);
+  expect(
+    await screen.findByRole('link', {
+      name: /all orders and returns\s*1 to decide/i,
+    }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Banned users' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Categories' })).toBeVisible();
 });

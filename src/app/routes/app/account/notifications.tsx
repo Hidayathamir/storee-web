@@ -37,19 +37,21 @@ const NotificationsRoute = () => {
 
       <QueryState
         isLoading={listQuery.isLoading}
-        isError={listQuery.isError}
+        isError={listQuery.isLoadingError}
         onRetry={() => listQuery.refetch()}
         loadingLabel="Loading notifications"
         errorMessage="Could not load notifications."
         skeletonClassName="h-16 w-full"
       />
-      {!listQuery.isLoading && !listQuery.isError && items.length === 0 && (
-        <EmptyState
-          icon={Bell}
-          title="No notifications yet"
-          hint="News about your orders, chats and shops shows here."
-        />
-      )}
+      {!listQuery.isLoading &&
+        !listQuery.isLoadingError &&
+        items.length === 0 && (
+          <EmptyState
+            icon={Bell}
+            title="No notifications yet"
+            hint="News about your orders, chats and shops shows here."
+          />
+        )}
 
       <ul className="divide-y overflow-hidden rounded-lg border bg-card empty:hidden">
         {items.map((n) => (

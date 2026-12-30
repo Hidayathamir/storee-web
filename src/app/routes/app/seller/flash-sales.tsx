@@ -359,7 +359,7 @@ const SellerFlashSalesRoute = () => {
           </List>
           <QueryState
             isLoading={salesQuery.isLoading}
-            isError={salesQuery.isError}
+            isError={salesQuery.isLoadingError}
             onRetry={() => salesQuery.refetch()}
             loadingLabel="Loading flash sales"
             errorMessage="Could not load this list."
@@ -368,7 +368,7 @@ const SellerFlashSalesRoute = () => {
           />
           {sales.length === 0 &&
             !salesQuery.isLoading &&
-            !salesQuery.isError && (
+            !salesQuery.isLoadingError && (
               <EmptyState
                 icon={Zap}
                 title="No flash sales yet"

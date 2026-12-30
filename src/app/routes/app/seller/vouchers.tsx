@@ -309,7 +309,7 @@ const SellerVouchersRoute = () => {
           </List>
           <QueryState
             isLoading={vouchersQuery.isLoading}
-            isError={vouchersQuery.isError}
+            isError={vouchersQuery.isLoadingError}
             onRetry={() => vouchersQuery.refetch()}
             loadingLabel="Loading vouchers"
             errorMessage="Could not load this list."
@@ -318,7 +318,7 @@ const SellerVouchersRoute = () => {
           />
           {vouchers.length === 0 &&
             !vouchersQuery.isLoading &&
-            !vouchersQuery.isError && (
+            !vouchersQuery.isLoadingError && (
               <EmptyState
                 icon={Ticket}
                 title="No vouchers yet"

@@ -1,4 +1,4 @@
-import { Star } from 'lucide-react';
+import { SearchX, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
   Link,
@@ -9,7 +9,8 @@ import {
 } from 'react-router';
 
 import { StoreLayout } from '@/components/layouts/store-layout';
-import { Button } from '@/components/ui/button';
+import { buttonVariants, Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { QuantityInput } from '@/components/ui/form';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
@@ -34,7 +35,8 @@ import {
   useRemoveFromWishlist,
   useWishlistStatus,
 } from '@/features/wishlist/api/wishlist';
-import { useUser } from '@/lib/auth';
+import { ApiError } from '@/lib/api-client';
+import { useLoggedIn, useUser } from '@/lib/auth';
 import type { ProductVariant } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { formatPrice, formatSold } from '@/utils/format';
@@ -111,7 +113,7 @@ const ProductDetail = () => {
   const [isAsking, setIsAsking] = useState(false);
   const variantsRef = useRef<HTMLDivElement>(null);
   const user = useUser().data;
-  const loggedIn = !!user;
+  const loggedIn = useLoggedIn();
   const { mutate: buy, isPending: isBuying } = useBuy();
   const statusQuery = useWishlistStatus({
     productId,
@@ -123,7 +125,7 @@ const ProductDetail = () => {
     ?.wishlisted;
 
   const product = productQuery.data;
-  const isOwn = loggedIn && product?.seller_id === user.id;
+  const isOwn = !!user && product?.seller_id === user.id;
   const { mutate: recordView } = useRecordView();
   const viewedId =
     loggedIn && !isOwn && product?.status === 'active' ? product.id : undefined;
@@ -147,12 +149,26 @@ const ProductDetail = () => {
     variants.find((v) => v.id === variantId) ??
     (variants.length === 1 ? variants[0] : undefined);
 
-  if (productQuery.isLoading || productQuery.isError) {
+  if ((productQuery.error as ApiError | null)?.status === 404)
+    return (
+      <StoreLayout>
+        <EmptyState
+          icon={SearchX}
+          title="This product is not for sale"
+          hint="The shop or Storee removed it. Look for another one."
+        >
+          <Link to={paths.products.getHref()} className={buttonVariants()}>
+            See other products
+          </Link>
+        </EmptyState>
+      </StoreLayout>
+    );
+  if (productQuery.isLoading || productQuery.isLoadingError) {
     return (
       <StoreLayout>
         <QueryState
           isLoading={productQuery.isLoading}
-          isError={productQuery.isError}
+          isError={productQuery.isLoadingError}
           onRetry={() => productQuery.refetch()}
           loadingLabel="Loading product"
           errorMessage="Could not load this product."

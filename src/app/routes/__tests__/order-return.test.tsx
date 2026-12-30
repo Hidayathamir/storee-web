@@ -67,6 +67,7 @@ test('the seller approves a return', async () => {
   await userEvent.click(
     await screen.findByRole('button', { name: /approve refund/i }),
   );
+  await userEvent.click(screen.getByRole('button', { name: /yes, refund/i }));
   expect(await screen.findByText(/went back to the buyer/i)).toHaveTextContent(
     /the return was approved/i,
   );
@@ -86,7 +87,7 @@ test('the seller disputes a return with a reason', async () => {
   expect(await screen.findByText('Required')).toBeInTheDocument();
   await userEvent.type(screen.getByLabelText(/not agree/i), 'It was fine');
   await userEvent.click(screen.getByRole('button', { name: /send dispute/i }));
-  expect(await screen.findByText(/platform decides/i)).toBeInTheDocument();
+  expect(await screen.findByText(/storee decides/i)).toBeInTheDocument();
   expect(
     screen.queryByRole('button', { name: /reject return/i }),
   ).not.toBeInTheDocument();
@@ -110,10 +111,14 @@ test('an admin finds a dispute and rejects the return', async () => {
   await userEvent.click(
     await screen.findByRole('button', { name: /reject return/i }),
   );
+  await userEvent.click(screen.getByRole('button', { name: /reject return/i }));
+  expect(await screen.findByText('Required')).toBeInTheDocument();
+  expect(db.orders.get(99)!.status).toBe('return_disputed');
+  await userEvent.type(screen.getByLabelText(/^reason/i), 'No damage to see');
+  await userEvent.click(screen.getByRole('button', { name: /reject return/i }));
   await waitFor(() => expect(db.orders.get(99)!.status).toBe('completed'));
-  expect(
-    await screen.findByText(/rejected by the platform/i),
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/rejected by storee/i)).toBeInTheDocument();
+  expect(screen.getByText('Storee: No damage to see')).toBeInTheDocument();
 });
 
 test('a seller sees held and released money', async () => {

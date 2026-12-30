@@ -21,7 +21,7 @@ const ChatsRoute = () => {
       <Head title="Chat" />
       <QueryState
         isLoading={query.isLoading}
-        isError={query.isError && !query.data}
+        isError={query.isLoadingError}
         onRetry={() => query.refetch()}
         loadingLabel="Loading chats"
         errorMessage="Could not load your chats."

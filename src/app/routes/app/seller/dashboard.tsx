@@ -261,7 +261,7 @@ const SellerDashboardRoute = () => {
       <Head title="Seller dashboard" />
       <QueryState
         isLoading={query.isLoading && !data}
-        isError={query.isError && !data}
+        isError={query.isLoadingError}
         onRetry={() => query.refetch()}
         loadingLabel="Loading the dashboard"
         errorMessage="Could not load the dashboard."

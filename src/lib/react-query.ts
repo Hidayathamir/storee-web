@@ -5,7 +5,11 @@ export const queryConfig = {
     refetchOnWindowFocus: false,
     retry: false,
     staleTime: 1000 * 60,
+    // The reason a request does not wait for the internet is because a paused request shows no message at all, and a paused order would be sent later, when the buyer does not expect it.
+    networkMode: 'always',
+    refetchOnReconnect: true,
   },
+  mutations: { networkMode: 'always' },
 } satisfies DefaultOptions;
 
 export type ApiFnReturnType<FnType extends (...args: any) => Promise<any>> =

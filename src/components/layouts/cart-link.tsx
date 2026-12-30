@@ -3,11 +3,11 @@ import { Link } from 'react-router';
 
 import { paths } from '@/config/paths';
 import { useCart } from '@/features/cart/api/cart'; // eslint-disable-line import/no-restricted-paths
-import { useUser } from '@/lib/auth';
+import { useLoggedIn } from '@/lib/auth';
 import { plural } from '@/utils/plural';
 
 export const CartLink = () => {
-  const loggedIn = !!useUser().data;
+  const loggedIn = useLoggedIn();
   const count =
     useCart({ queryConfig: { enabled: loggedIn } }).data?.items?.length ?? 0;
   return (

@@ -24,7 +24,7 @@ const AdminBannedUsersRoute = () => {
       <Head title="Banned users" />
       <QueryState
         isLoading={query.isLoading}
-        isError={query.isError && !query.data}
+        isError={query.isLoadingError}
         onRetry={() => query.refetch()}
         loadingLabel="Loading banned users"
         errorMessage="Could not load the banned users."

@@ -21,14 +21,14 @@ const WishlistRoute = () => {
       <Head title="Wishlist" />
       <QueryState
         isLoading={wishlistQuery.isLoading}
-        isError={wishlistQuery.isError}
+        isError={wishlistQuery.isLoadingError}
         onRetry={() => wishlistQuery.refetch()}
         loadingLabel="Loading wishlist"
         errorMessage="Could not load your wishlist."
         skeletonClassName="aspect-square w-full"
       />
       {!wishlistQuery.isLoading &&
-        !wishlistQuery.isError &&
+        !wishlistQuery.isLoadingError &&
         items.length === 0 && (
           <EmptyState
             icon={Heart}

@@ -438,6 +438,9 @@ const returnHandler = (
       const body = (await request.json().catch(() => ({}))) as {
         note?: string;
       };
+      if (role === 'admin' && !body.note?.trim())
+        return errorEnvelope('give a reason for the decision', 400);
+      if (role === 'admin') order.return_request.admin_note = body.note;
       change(order, body.note ?? '');
       return envelope(order.return_request);
     },

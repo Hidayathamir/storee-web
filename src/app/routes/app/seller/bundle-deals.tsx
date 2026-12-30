@@ -185,7 +185,7 @@ const SellerBundleDealsRoute = () => {
           </List>
           <QueryState
             isLoading={dealsQuery.isLoading}
-            isError={dealsQuery.isError}
+            isError={dealsQuery.isLoadingError}
             onRetry={() => dealsQuery.refetch()}
             loadingLabel="Loading bundle deals"
             errorMessage="Could not load the bundle deals."

@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import logo from '@/assets/logo.svg';
 import { paths } from '@/config/paths';
-import { useUser } from '@/lib/auth';
+import { useLoggedIn, useUser } from '@/lib/auth';
 import { cn } from '@/utils/cn';
 
 import { CartLink } from './cart-link';
@@ -73,7 +73,7 @@ type StoreHeaderProps = {
 
 export const StoreHeader = ({ menu, account }: StoreHeaderProps) => {
   const user = useUser();
-  const loggedIn = !!user.data;
+  const loggedIn = useLoggedIn();
   const { pathname } = useLocation();
   return (
     <header className="sticky top-0 z-30 bg-primary text-primary-foreground">

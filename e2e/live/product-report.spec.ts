@@ -40,7 +40,7 @@ test('an admin removes a reported product and puts it back', async ({
   await expect(row).toBeHidden();
 
   await page.reload();
-  await expect(page.getByText(/could not load this product/i)).toBeVisible();
+  await expect(page.getByText(/this product is not for sale/i)).toBeVisible();
 
   const shop = await (await browser.newContext()).newPage();
   await enterApp(shop, seller.token);
@@ -58,7 +58,7 @@ test('an admin removes a reported product and puts it back', async ({
 
   await admin.getByRole('button', { name: 'Resolved' }).click();
   await row.getByRole('button', { name: 'Put back for sale' }).click();
-  await expect(row).toContainText('(active)');
+  await expect(row).toContainText('Buyers can still buy it.');
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     product.name,
