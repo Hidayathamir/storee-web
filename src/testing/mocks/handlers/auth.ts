@@ -41,7 +41,7 @@ export const authHandlers = [
     );
     // The reason re-registering the fixture account replaces it is because unit tests register with the fixture credentials, so the seeded copy must not block them.
     if (duplicate && duplicate.id !== mockUser.id) {
-      return errorEnvelope('email or username already exists', 409);
+      return errorEnvelope('registration conflict', 409);
     }
     if (duplicate) db.users.delete(duplicate.id);
     const now = new Date().toISOString();

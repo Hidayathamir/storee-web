@@ -1,4 +1,4 @@
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 
 import {
   Address,
@@ -508,6 +508,7 @@ export const orderHandlers = [
     const body = (await request.json()) as {
       request_id: string;
       amount: number;
+      from_payout_id?: number;
       bank_name: string;
       account_number: string;
       account_name: string;
@@ -523,12 +524,21 @@ export const orderHandlers = [
         'the amount is more than your available balance',
         409,
       );
-    const { account_number, ...rest } = body;
+    const earlier = body.from_payout_id && db.payouts.get(body.from_payout_id);
+    if (body.from_payout_id && !earlier)
+      return errorEnvelope('payout not found', 404);
+    const account = earlier || {
+      ...body,
+      account_ending: body.account_number.slice(-4),
+    };
     const payout = {
-      ...rest,
+      request_id: body.request_id,
+      amount: body.amount,
+      bank_name: account.bank_name,
+      account_name: account.account_name,
+      account_ending: account.account_ending,
       id: nextId('payouts'),
       seller_id: user.id,
-      account_ending: account_number.slice(-4),
       created_at: new Date().toISOString(),
     };
     db.payouts.set(payout.id, payout);
@@ -624,10 +634,43 @@ export const orderHandlers = [
       detail: body.detail,
       seller_note: '',
       decision: '',
+      photo_ids: [],
       created_at: new Date().toISOString(),
     };
     return envelope(order.return_request);
   }),
+  http.post(
+    apiUrl('/api/orders/:id/return/photos'),
+    async ({ request, params }) => {
+      const user = findUserByRequest(request);
+      if (!user) return errorEnvelope('unauthorized', 401);
+      const order = db.orders.get(Number(params.id));
+      if (!order || order.user_id !== user.id)
+        return errorEnvelope('order not found', 404);
+      const { return_request, status } = order;
+      if (!return_request || !status.startsWith('return_'))
+        return errorEnvelope('the order has no open return', 409);
+      if (return_request.photo_ids.length >= 5)
+        return errorEnvelope('a return can have at most 5 photos', 409);
+      const file = (await request.formData()).get('file') as Blob;
+      const id = nextId('orders');
+      db.returnPhotos.set(id, await file.arrayBuffer());
+      return_request.photo_ids = [...return_request.photo_ids, id];
+      return envelope({ id });
+    },
+  ),
+  http.get(
+    apiUrl('/api/orders/:id/return/photos/:photoId'),
+    ({ request, params }) => {
+      const user = findUserByRequest(request);
+      if (!user) return errorEnvelope('unauthorized', 401);
+      const photo = db.returnPhotos.get(Number(params.photoId));
+      if (!photo) return errorEnvelope('photo not found', 404);
+      return HttpResponse.arrayBuffer(photo, {
+        headers: { 'Content-Type': 'image/jpeg' },
+      });
+    },
+  ),
   returnHandler('dispute', (order, note) => {
     order.status = 'return_disputed';
     order.return_request!.seller_note = note;

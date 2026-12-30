@@ -159,7 +159,7 @@ test('a message that failed is sent again with the same id', async () => {
   expect(send).toBeDisabled();
   await userEvent.type(box, 'Is it in stock?');
   await userEvent.click(send);
-  await screen.findByText('server error');
+  await screen.findByText('Storee has a problem. Try again in a moment.');
   expect(box).toHaveValue('Is it in stock?');
 
   await userEvent.type(box, '{Enter}');
@@ -363,7 +363,7 @@ test('a photo is shown first, and a failed one is sent again with the same id', 
   const send = await screen.findByRole('button', { name: 'Send photo' });
   expect(db.chats.size).toBe(0);
   await userEvent.click(send);
-  await screen.findByText('photo failed');
+  await screen.findByText('Storee has a problem. Try again in a moment.');
   await userEvent.click(screen.getByRole('button', { name: 'Send photo' }));
 
   const image = await screen.findByRole('img', { name: 'Sent by you' });
@@ -461,7 +461,7 @@ test('a user reports a chat once', async () => {
   await userEvent.selectOptions(screen.getByLabelText('Reason'), 'spam');
   await send();
   expect(
-    await screen.findByText('you reported this user already'),
+    await screen.findByText('You reported this user already.'),
   ).toBeInTheDocument();
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 });

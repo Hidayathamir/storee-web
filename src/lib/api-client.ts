@@ -4,6 +4,7 @@ import { useNotifications } from '@/components/ui/notifications';
 import { env } from '@/config/env';
 import { paths } from '@/config/paths';
 
+import { errorText } from './error-text';
 import { clearSession, hasSession } from './session';
 
 export class ApiError extends Error {
@@ -39,8 +40,7 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     const data = error.response?.data;
-    const message =
-      data?.error_message || data?.message || error.message || 'Request failed';
+    const message = errorText(data?.error_message || data?.message, status);
 
     const url = error.config?.url ?? '';
     const isAuthEndpoint =
@@ -61,7 +61,7 @@ api.interceptors.response.use(
     if (!isGuest401 && !isShownOnPage) {
       useNotifications.getState().addNotification({
         type: 'error',
-        title: 'Error',
+        title: 'That did not work',
         message,
       });
     }

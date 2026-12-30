@@ -63,12 +63,18 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - "Confirm receipt", "Cancel order" and all deletes ask first.
 - A buyer can cancel an order until the seller ships it, and gets the money back when it was paid. An order that ended has "Buy again".
 - Buyers see the options of a variant, not the SKU.
+- The buyer picks province, city and district from lists. The names come from [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) (MIT License, Copyright (c) 2017-2025 Cahya DSN) and are in `src/features/addresses/regions.json`.
+- A return request can have 5 photos. Only the buyer, the seller and an admin can open them. An order with a return shows the steps of the return.
+- A payout uses the last bank account again, or another one. The page shows only the last digits of the account.
+- An error says what happened in simple words (`src/lib/error-text.ts`). It never shows the text of a server crash.
+- Seller forms explain each field that is not clear, and the voucher form shows what buyers will see.
+- The side menu has no page that the top bar or "My account" already has: addresses, profile and notifications are there.
 - Orange means "buy": prices, sale labels, "Add to cart", "Checkout", "Place order", "Pay now", cart count. Red is for delete, ban and cancel an order only. All other buttons are navy.
 - Titles use Rubik; other text uses Inter.
 - A small shop (all products on one list page) shows no "Recommended" or "Recently viewed" rows on the home page.
 - A product page shows the price under the name (a range until the buyer chooses a variant). Variant buttons show the options; the SKU shows only when several variants have no options.
 - "Add to cart" without a chosen variant asks the buyer to choose one.
-- On a phone, the main button and the price or total stay at the bottom, and filters and seller forms are closed until the user opens them.
+- On a phone, the buttons that filter a list are one row that scrolls. The main button and the price or total stay at the bottom, and filters and seller forms are closed until the user opens them.
 - An order shows its steps from paid to received. The last finished step is bold. A seller finds the ship form directly below the steps.
 - Seller and admin lists share one row style: photo, title, status, and an action menu. "Photos and stock" opens the photos and variants of a product.
 - An empty page says what to do next. An error shows a "Try again" button.

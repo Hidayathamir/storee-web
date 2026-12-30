@@ -2,14 +2,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   Ban,
   BarChart3,
-  Bell,
   CircleUser,
   ClipboardList,
   Flag,
   Gift,
   Heart,
   Home,
-  MapPin,
   Menu,
   MessageCircle,
   Package,
@@ -17,7 +15,6 @@ import {
   Store,
   Tags,
   Ticket,
-  User2,
   Wallet,
   Zap,
 } from 'lucide-react';
@@ -28,7 +25,6 @@ import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerTrigger } from '@/components/ui/drawer';
 import { paths } from '@/config/paths';
 import { useUnreadChats } from '@/features/chat/api/chats'; // eslint-disable-line import/no-restricted-paths
-import { useUnreadCount } from '@/features/notifications/api/notifications'; // eslint-disable-line import/no-restricted-paths
 import { useLogout, useUser } from '@/lib/auth';
 import { useLiveSignal } from '@/lib/live-signal';
 import { cn } from '@/utils/cn';
@@ -105,9 +101,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     },
   });
   useLiveSignal();
-  const unreadQuery = useUnreadCount();
   const unreadChats = useUnreadChats().data?.unread_count ?? 0;
-  const unreadCount = unreadQuery.data?.unread_count ?? 0;
   const isAdmin = user.data?.is_admin ?? false;
   // The reason a buyer gets one seller link is because the other seller pages are empty until the first product exists.
   const canSell = isAdmin || (user.data?.is_seller ?? false);
@@ -161,19 +155,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           badge: unreadChats,
         },
         { name: 'Wishlist', to: paths.app.wishlist.getHref(), icon: Heart },
-        { name: 'Profile', to: paths.app.profile.getHref(), icon: User2 },
-      ],
-    },
-    {
-      label: 'Account',
-      items: [
-        { name: 'Addresses', to: paths.app.addresses.getHref(), icon: MapPin },
-        {
-          name: 'Notifications',
-          to: paths.app.notifications.getHref(),
-          icon: Bell,
-          badge: unreadCount,
-        },
       ],
     },
     {
@@ -206,6 +187,19 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               to: paths.app.sellerReviews.getHref(),
               icon: Star,
             },
+          ]
+        : [
+            {
+              name: 'Start selling',
+              to: paths.app.sellerProducts.getHref(),
+              icon: Store,
+            },
+          ],
+    },
+    {
+      label: 'Promotions',
+      items: canSell
+        ? [
             {
               name: 'Bundle deals',
               to: paths.app.sellerBundleDeals.getHref(),
@@ -222,19 +216,16 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               icon: Ticket,
             },
           ]
-        : [
-            {
-              name: 'Start selling',
-              to: paths.app.sellerProducts.getHref(),
-              icon: Store,
-            },
-          ],
+        : [],
     },
   ];
 
   const renderNav = (compact = false) =>
     navigationGroups
-      .filter((group) => group.label !== 'Admin' || isAdmin)
+      .filter(
+        ({ label, items }) =>
+          items.length > 0 && (label !== 'Admin' || isAdmin),
+      )
       .map((group) => (
         <div key={group.label} className="space-y-1">
           <p className="px-2 pt-3 text-xs font-semibold uppercase tracking-wider text-primary-foreground/60">

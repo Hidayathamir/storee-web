@@ -48,7 +48,7 @@ export const PhotoButton = ({ peerId }: { peerId: number }) => {
     } catch {
       useNotifications.getState().addNotification({
         type: 'error',
-        title: 'Error',
+        title: 'That did not work',
         message: 'This file is not a photo.',
       });
     } finally {

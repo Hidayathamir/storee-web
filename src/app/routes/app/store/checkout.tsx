@@ -2,12 +2,11 @@ import { keepPreviousData } from '@tanstack/react-query';
 import { MapPin, Truck, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
-import { Form, Input, Textarea } from '@/components/ui/form';
+import { Form } from '@/components/ui/form';
 import { useNotifications } from '@/components/ui/notifications';
 import { QueryState } from '@/components/ui/query-state';
 import { Steps } from '@/components/ui/steps';
@@ -17,9 +16,9 @@ import {
   useCreateAddress,
 } from '@/features/addresses/api/addresses';
 import {
-  PROVINCE_LIST_ID,
-  ProvinceOptions,
-} from '@/features/addresses/components/province-options';
+  AddressFields,
+  addressSchema,
+} from '@/features/addresses/components/address-fields';
 import {
   useCart,
   useCartPreview,
@@ -39,17 +38,6 @@ import { CartVoucher, ShippingQuote } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { formatPrice } from '@/utils/format';
 import { itemName } from '@/utils/item-name';
-
-const addressSchema = z.object({
-  recipient_name: z.string().min(1, 'Required'),
-  phone: z.string().min(1, 'Required'),
-  label: z.enum(['home', 'office', 'other']),
-  province: z.string().min(1, 'Required'),
-  city: z.string().min(1, 'Required'),
-  district: z.string().min(1, 'Required'),
-  postal_code: z.string().min(1, 'Required'),
-  detail: z.string().min(1, 'Required'),
-});
 
 const CHECKOUT_STEPS = [
   { name: 'Address', icon: MapPin },
@@ -236,7 +224,8 @@ const CheckoutRoute = () => {
                     />
                   </span>
                   <span>
-                    <strong>{a.recipient_name}</strong> · {a.phone} · {a.label}
+                    <strong>{a.recipient_name}</strong> · {a.phone} ·{' '}
+                    <span className="capitalize">{a.label}</span>
                     {a.is_default ? ' (default)' : ''}
                     <br />
                     {a.detail}, {a.district}, {a.city}, {a.province}{' '}
@@ -262,50 +251,9 @@ const CheckoutRoute = () => {
                     )
                   }
                 >
-                  {({ register, formState }) => (
+                  {(form) => (
                     <>
-                      <Input
-                        label="Recipient name"
-                        registration={register('recipient_name')}
-                        error={formState.errors['recipient_name']}
-                      />
-                      <Input
-                        label="Phone"
-                        registration={register('phone')}
-                        error={formState.errors['phone']}
-                      />
-                      <Input
-                        label="Label (home/office/other)"
-                        registration={register('label')}
-                        error={formState.errors['label']}
-                      />
-                      <Input
-                        label="Province"
-                        list={PROVINCE_LIST_ID}
-                        registration={register('province')}
-                        error={formState.errors['province']}
-                      />
-                      <ProvinceOptions />
-                      <Input
-                        label="City"
-                        registration={register('city')}
-                        error={formState.errors['city']}
-                      />
-                      <Input
-                        label="District"
-                        registration={register('district')}
-                        error={formState.errors['district']}
-                      />
-                      <Input
-                        label="Postal code"
-                        registration={register('postal_code')}
-                        error={formState.errors['postal_code']}
-                      />
-                      <Textarea
-                        label="Full address detail"
-                        registration={register('detail')}
-                        error={formState.errors['detail']}
-                      />
+                      <AddressFields {...form} />
                       <Button
                         type="submit"
                         size="sm"

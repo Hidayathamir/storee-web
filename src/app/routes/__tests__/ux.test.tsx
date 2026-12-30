@@ -1,6 +1,8 @@
+import { http } from 'msw';
 import { useLocation } from 'react-router';
 
 import AccountHomeRoute from '@/app/routes/app/account/home';
+import ProfileRoute from '@/app/routes/app/account/profile';
 import SellerProductsRoute from '@/app/routes/app/seller/products';
 import CheckoutRoute from '@/app/routes/app/store/checkout';
 import OrderDetailRoute from '@/app/routes/app/store/order-detail';
@@ -8,8 +10,14 @@ import ProductDetailRoute from '@/app/routes/product-detail';
 import { addCartItem } from '@/features/cart/api/cart';
 import { markSession } from '@/lib/session';
 import { db } from '@/testing/mocks/db';
+import { apiUrl, envelope } from '@/testing/mocks/handlers/shared';
+import { server } from '@/testing/mocks/server';
 import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
 import { savePendingCart } from '@/utils/pending-cart';
+
+vi.mock('@/utils/shrink-photo', () => ({
+  shrinkPhoto: (file: File) => Promise.resolve(file),
+}));
 
 const signIn = () => {
   document.cookie = 'access_token=test-jwt-token';
@@ -135,4 +143,47 @@ test('a new product gets its price and stock in one form', async () => {
   await waitFor(() =>
     expect(variant).toMatchObject({ price: 45000, stock: 7 }),
   );
+});
+
+test('a buyer asks for a return with a photo', async () => {
+  signIn();
+  db.orders.set(99, { ...db.orders.get(99)!, status: 'shipped' });
+  // The reason the test has its own upload is because the test browser cannot read a file from a form.
+  server.use(
+    http.post(apiUrl('/api/orders/99/return/photos'), () => {
+      db.orders.get(99)!.return_request!.photo_ids = [5];
+      return envelope({ id: 5 });
+    }),
+  );
+  await renderApp(<OrderDetailRoute />, {
+    path: '/app/orders/:orderId',
+    url: '/app/orders/99',
+  });
+  await userEvent.click(
+    await screen.findByRole('button', { name: /return and refund/i }),
+  );
+  await userEvent.selectOptions(screen.getByLabelText('Reason'), 'damaged');
+  await userEvent.upload(
+    screen.getByLabelText(/photos of the problem/i),
+    new File(['photo'], 'broken.jpg', { type: 'image/jpeg' }),
+  );
+  await userEvent.click(screen.getByRole('button', { name: /send request/i }));
+  expect(await screen.findByText('Return request')).toBeInTheDocument();
+  expect(screen.getByAltText('Return, 1 of 1')).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: /add photo/i }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('list', { name: 'Order steps' })).toHaveTextContent(
+    /Return asked/,
+  );
+});
+
+test('the password has its own form', async () => {
+  signIn();
+  await renderApp(<ProfileRoute />);
+  await userEvent.click(
+    await screen.findByRole('button', { name: /change password/i }),
+  );
+  expect(await screen.findByText('Required')).toBeInTheDocument();
+  expect(screen.getByText(/^at least 12 characters$/i)).toBeInTheDocument();
 });

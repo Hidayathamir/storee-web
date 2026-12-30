@@ -45,6 +45,7 @@ import {
 } from '@/utils/pending-cart';
 import { plural } from '@/utils/plural';
 import { percentOff } from '@/utils/sale-price';
+import { variantName } from '@/utils/variant-name';
 
 const SimilarProducts = ({ productId }: { productId: number }) => (
   <ProductRow
@@ -52,11 +53,6 @@ const SimilarProducts = ({ productId }: { productId: number }) => (
     query={useRecommendedProducts(productId)}
   />
 );
-
-// The reason the SKU is only the last choice is because it is a code for the seller, but without options it is the only difference that the buyer can see.
-const variantName = (variant: ProductVariant, isOnly: boolean) =>
-  variant.options?.map((o) => o.value).join(', ') ||
-  (isOnly ? 'Standard' : variant.sku);
 
 type PriceBlockProps = {
   variants: ProductVariant[];

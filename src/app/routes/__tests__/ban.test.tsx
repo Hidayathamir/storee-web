@@ -144,6 +144,6 @@ test('the login shows the reason of the ban', async () => {
   await userEvent.type(screen.getByLabelText('Password'), 'password1234');
   await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
   expect(
-    await screen.findByText('Your account is banned: Sells fakes'),
+    await screen.findByText('Your account is banned: Sells fakes.'),
   ).toBeInTheDocument();
 });

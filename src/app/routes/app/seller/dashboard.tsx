@@ -295,7 +295,7 @@ const SellerDashboardRoute = () => {
                 ))}
               </div>
             </div>
-            <dl className="grid gap-3 sm:grid-cols-3">
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
               <Figure
                 name="Sales"
                 now={data.current.sales}

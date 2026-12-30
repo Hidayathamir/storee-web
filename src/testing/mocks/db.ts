@@ -85,6 +85,7 @@ export const db = {
   wishlist: new Map<number, WishlistItem>(),
   notifications: new Map<number, Notification>(),
   payouts: new Map<number, StoredPayout>(),
+  returnPhotos: new Map<number, ArrayBuffer>(),
   productReports: new Map<number, StoredProductReport>(),
   // The reason the key is the user is because each user has one list of viewed products, newest first.
   views: new Map<number, number[]>(),

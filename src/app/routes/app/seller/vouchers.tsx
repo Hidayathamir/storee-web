@@ -1,5 +1,6 @@
 import { Ticket } from 'lucide-react';
 import { useState } from 'react';
+import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
@@ -21,12 +22,7 @@ import { useUser } from '@/lib/auth';
 import type { Voucher } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
 import { formatDay } from '@/utils/format';
-
-const toLocalInput = (iso: string) => {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
+import { inDays, toLocalInput } from '@/utils/local-input';
 
 type DiscountType = 'amount' | 'percent' | 'shipping';
 
@@ -36,6 +32,111 @@ const discountTypes = (isPlatform: boolean) => [
   { label: 'Percent', value: 'percent' },
   ...(isPlatform ? [{ label: 'Free shipping', value: 'shipping' }] : []),
 ];
+
+const voucherSchema = z
+  .object({
+    code: z.string().min(1, 'Required').max(100),
+    discount_type: z.enum(['amount', 'percent', 'shipping']),
+    discount_value: z.coerce.number<number | string>().min(1).int(),
+    min_spend: z.coerce.number<number | string>().min(0).int().optional(),
+    usage_limit: z.coerce.number<number | string>().min(0).int().optional(),
+    // The reason an empty field becomes undefined is because the server then applies its default of one use.
+    per_user_limit: z
+      .union([z.number(), z.string()])
+      .optional()
+      .transform((v) => (v === '' || v == null ? undefined : Number(v)))
+      .pipe(z.number().int().min(1).max(5).optional()),
+    expires_at: z.string().min(1, 'Required'),
+  })
+  .refine((v) => v.discount_type !== 'percent' || v.discount_value <= 100, {
+    message: 'Percent discount must be at most 100',
+    path: ['discount_value'],
+  });
+
+type VoucherValues = z.output<typeof voucherSchema>;
+
+type VoucherFieldsProps = {
+  form: UseFormReturn<z.input<typeof voucherSchema>, unknown, VoucherValues>;
+  codeLabel: string;
+  isPlatform: boolean;
+};
+
+const VALUE_HINTS: Record<DiscountType, string> = {
+  amount: 'Rupiah off the products of your shop.',
+  percent: 'From 1 to 100 percent.',
+  shipping: 'The most rupiah that you pay for the shipping.',
+};
+
+const VoucherFields = ({ form, codeLabel, isPlatform }: VoucherFieldsProps) => {
+  const { register, formState, watch } = form;
+  const [type, value, least] = watch([
+    'discount_type',
+    'discount_value',
+    'min_spend',
+  ]);
+  return (
+    <>
+      <Input
+        label={codeLabel}
+        hint="Buyers see this code at checkout, for example HEMAT10."
+        registration={register('code')}
+        error={formState.errors['code']}
+      />
+      <Select
+        label="Discount type"
+        registration={register('discount_type')}
+        error={formState.errors['discount_type']}
+        options={discountTypes(isPlatform)}
+      />
+      <Input
+        label="Discount value"
+        type="number"
+        hint={VALUE_HINTS[type ?? 'amount']}
+        registration={register('discount_value')}
+        error={formState.errors['discount_value']}
+      />
+      <Input
+        label="Min spend"
+        type="number"
+        hint="The buyer must spend this many rupiah. Empty means no minimum."
+        registration={register('min_spend')}
+        error={formState.errors['min_spend']}
+      />
+      <Input
+        label="Usage limit"
+        type="number"
+        hint="For all buyers together. Empty means no limit."
+        registration={register('usage_limit')}
+        error={formState.errors['usage_limit']}
+      />
+      <Input
+        label="Uses per buyer (1-5)"
+        type="number"
+        hint="Empty means one time."
+        registration={register('per_user_limit')}
+        error={formState.errors['per_user_limit']}
+      />
+      <Input
+        label="Expires at"
+        type="datetime-local"
+        registration={register('expires_at')}
+        error={formState.errors['expires_at']}
+      />
+      {Number(value) > 0 && (
+        <p className="rounded-md border border-dashed p-3 text-sm">
+          Buyers see:{' '}
+          <strong>
+            {discountText({
+              discount_type: type ?? 'amount',
+              discount_value: Number(value),
+              min_spend: Number(least) || 0,
+            })}
+          </strong>
+        </p>
+      )}
+    </>
+  );
+};
 
 const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
   const [editing, setEditing] = useState(false);
@@ -78,48 +179,12 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
             )
           }
         >
-          {({ register, formState }) => (
+          {(form) => (
             <>
-              <Input
-                label="Voucher code"
-                registration={register('code')}
-                error={formState.errors['code']}
-              />
-              <Select
-                label="Discount type"
-                registration={register('discount_type')}
-                error={formState.errors['discount_type']}
-                options={discountTypes(isPlatform)}
-              />
-              <Input
-                label="Discount value"
-                type="number"
-                registration={register('discount_value')}
-                error={formState.errors['discount_value']}
-              />
-              <Input
-                label="Min spend"
-                type="number"
-                registration={register('min_spend')}
-                error={formState.errors['min_spend']}
-              />
-              <Input
-                label="Usage limit"
-                type="number"
-                registration={register('usage_limit')}
-                error={formState.errors['usage_limit']}
-              />
-              <Input
-                label="Uses per buyer (1-5)"
-                type="number"
-                registration={register('per_user_limit')}
-                error={formState.errors['per_user_limit']}
-              />
-              <Input
-                label="Expires at"
-                type="datetime-local"
-                registration={register('expires_at')}
-                error={formState.errors['expires_at']}
+              <VoucherFields
+                form={form}
+                codeLabel="Voucher code"
+                isPlatform={isPlatform}
               />
               <Button
                 type="submit"
@@ -181,26 +246,6 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
   );
 };
 
-const voucherSchema = z
-  .object({
-    code: z.string().min(1, 'Required').max(100),
-    discount_type: z.enum(['amount', 'percent', 'shipping']),
-    discount_value: z.coerce.number<number | string>().min(1).int(),
-    min_spend: z.coerce.number<number | string>().min(0).int().optional(),
-    usage_limit: z.coerce.number<number | string>().min(0).int().optional(),
-    // The reason an empty field becomes undefined is because the server then applies its default of one use.
-    per_user_limit: z
-      .union([z.number(), z.string()])
-      .optional()
-      .transform((v) => (v === '' || v == null ? undefined : Number(v)))
-      .pipe(z.number().int().min(1).max(5).optional()),
-    expires_at: z.string().min(1, 'Required'),
-  })
-  .refine((v) => v.discount_type !== 'percent' || v.discount_value <= 100, {
-    message: 'Percent discount must be at most 100',
-    path: ['discount_value'],
-  });
-
 const SellerVouchersRoute = () => {
   const user = useUser().data;
   // The reason an admin has no seller filter is because admins manage the vouchers of the platform and of every shop.
@@ -219,6 +264,12 @@ const SellerVouchersRoute = () => {
         <FormPanel title="Create voucher" openLabel="New voucher">
           <Form
             schema={voucherSchema}
+            options={{
+              defaultValues: {
+                discount_type: 'amount',
+                expires_at: toLocalInput(inDays(30)),
+              },
+            }}
             onSubmit={(v) =>
               createVoucher.mutate({
                 code: v.code,
@@ -231,48 +282,12 @@ const SellerVouchersRoute = () => {
               })
             }
           >
-            {({ register, formState }) => (
+            {(form) => (
               <>
-                <Input
-                  label="Code"
-                  registration={register('code')}
-                  error={formState.errors['code']}
-                />
-                <Select
-                  label="Discount type"
-                  registration={register('discount_type')}
-                  error={formState.errors['discount_type']}
-                  options={discountTypes(isPlatform)}
-                />
-                <Input
-                  label="Discount value"
-                  type="number"
-                  registration={register('discount_value')}
-                  error={formState.errors['discount_value']}
-                />
-                <Input
-                  label="Min spend"
-                  type="number"
-                  registration={register('min_spend')}
-                  error={formState.errors['min_spend']}
-                />
-                <Input
-                  label="Usage limit"
-                  type="number"
-                  registration={register('usage_limit')}
-                  error={formState.errors['usage_limit']}
-                />
-                <Input
-                  label="Uses per buyer (1-5)"
-                  type="number"
-                  registration={register('per_user_limit')}
-                  error={formState.errors['per_user_limit']}
-                />
-                <Input
-                  label="Expires at"
-                  type="datetime-local"
-                  registration={register('expires_at')}
-                  error={formState.errors['expires_at']}
+                <VoucherFields
+                  form={form}
+                  codeLabel="Code"
+                  isPlatform={isPlatform}
                 />
                 <Button
                   type="submit"

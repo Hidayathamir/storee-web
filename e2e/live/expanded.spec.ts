@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  chooseRegion,
   addToCart,
   api,
   enterApp,
@@ -110,10 +111,7 @@ test('buyer buys with voucher and seller ships order', async ({ page }) => {
     await addAddress.click();
     await page.getByLabel(/recipient name/i).fill('E2E Tester');
     await page.getByLabel(/phone/i).fill('081234567890');
-    await page.getByLabel(/label/i).fill('home');
-    await page.getByLabel(/province/i).fill('DKI Jakarta');
-    await page.getByLabel(/city/i).fill('Jakarta');
-    await page.getByLabel(/district/i).fill('Gambir');
+    await chooseRegion(page);
     await page.getByLabel(/postal code/i).fill('10110');
     await page.getByLabel(/full address/i).fill('Jl. Merdeka 1');
     await page.getByRole('button', { name: /save address/i }).click();

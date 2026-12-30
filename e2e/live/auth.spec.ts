@@ -68,9 +68,9 @@ test('register with duplicate email shows error', async ({ page }) => {
   await page.getByLabel(/email/i).fill(existing.email);
   await page.getByLabel(/password/i).fill(PASSWORD);
   await page.getByRole('button', { name: /^register$/i }).click();
-  await expect(
-    page.getByText(/already|exists|duplicate|invalid|failed|error/i).first(),
-  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/cannot be used|already/i).first()).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(page).toHaveURL(/\/auth\/register/);
   await expect
     .poll(async () =>

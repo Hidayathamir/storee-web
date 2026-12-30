@@ -161,8 +161,9 @@ test('a buyer sends a review with a photo, and the seller replies', async ({
   await expect(seen).toBeVisible();
   await guest.getByRole('button', { name: /^5 stars \(/ }).click();
   await expect(seen).toBeVisible();
-  await guest.getByRole('button', { name: /^1 star \(/ }).click();
-  await expect(seen).toHaveCount(0);
+  await expect(guest.getByRole('button', { name: /^1 star \(/ })).toHaveCount(
+    0,
+  );
 });
 
 test('review before delivery blocked', async ({ page }) => {

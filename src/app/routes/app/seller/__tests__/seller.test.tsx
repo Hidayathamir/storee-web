@@ -2,7 +2,13 @@ import { ShipOrderForm } from '@/features/seller/components/ship-order-form';
 import { markSession } from '@/lib/session';
 import { db } from '@/testing/mocks/db';
 import { server } from '@/testing/mocks/server';
-import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
+import {
+  fireEvent,
+  renderApp,
+  screen,
+  userEvent,
+  waitFor,
+} from '@/testing/test-utils';
 
 import SellerCategoriesRoute from '../categories';
 import SellerFlashSalesRoute from '../flash-sales';
@@ -73,12 +79,11 @@ test('seller creates a voucher', async () => {
   await renderApp(<SellerVouchersRoute />, { user: null });
   expect(await screen.findByText('HEMAT10')).toBeInTheDocument();
 
-  await userEvent.type(screen.getByLabelText(/code/i), 'NEW20');
+  await userEvent.type(screen.getByLabelText('Code'), 'NEW20');
   await userEvent.type(screen.getByLabelText(/discount value/i), '20');
-  await userEvent.type(
-    screen.getByLabelText(/expires at/i),
-    '2030-01-01T00:00',
-  );
+  fireEvent.change(screen.getByLabelText(/expires at/i), {
+    target: { value: '2030-01-01T00:00' },
+  });
   await userEvent.click(screen.getByRole('button', { name: /^create/i }));
 
   expect(await screen.findByText('NEW20')).toBeInTheDocument();
@@ -105,11 +110,10 @@ test('seller creates and deletes a flash sale', async () => {
 
   await userEvent.type(screen.getByLabelText(/^name$/i), 'New Sale');
   const starts = screen.getAllByLabelText(/starts at/i)[0];
-  await userEvent.type(starts, '2030-12-25T10:00');
-  await userEvent.type(
-    screen.getAllByLabelText(/ends at/i)[0],
-    '2030-12-26T10:00',
-  );
+  fireEvent.change(starts, { target: { value: '2030-12-25T10:00' } });
+  fireEvent.change(screen.getAllByLabelText(/ends at/i)[0], {
+    target: { value: '2030-12-26T10:00' },
+  });
   await userEvent.type(screen.getByLabelText(/flash price/i), '90000');
   await userEvent.type(screen.getByLabelText(/flash stock/i), '2');
   await userEvent.click(screen.getByRole('button', { name: /^create$/i }));
@@ -294,10 +298,9 @@ test('seller sets how often one buyer can use a voucher', async () => {
   await userEvent.type(screen.getByLabelText(/^code$/i), 'TWICE');
   await userEvent.type(screen.getByLabelText(/discount value/i), '10');
   await userEvent.type(screen.getByLabelText(/uses per buyer/i), '2');
-  await userEvent.type(
-    screen.getByLabelText(/expires at/i),
-    '2030-01-01T00:00',
-  );
+  fireEvent.change(screen.getByLabelText(/expires at/i), {
+    target: { value: '2030-01-01T00:00' },
+  });
   await userEvent.click(screen.getByRole('button', { name: /^create$/i }));
   expect(await screen.findByText('TWICE')).toBeInTheDocument();
   await waitFor(() => expect(bodies).toHaveLength(1));
