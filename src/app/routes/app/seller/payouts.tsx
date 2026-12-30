@@ -20,7 +20,7 @@ const SellerPayoutsRoute = () => {
       <h2 className="mb-3 mt-8 font-semibold">Payouts</h2>
       <QueryState
         isLoading={query.isLoading}
-        isError={query.isError && !query.data}
+        isError={query.isLoadingError}
         onRetry={() => query.refetch()}
         loadingLabel="Loading payouts"
         errorMessage="Could not load the payouts."

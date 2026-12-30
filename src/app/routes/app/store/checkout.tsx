@@ -34,6 +34,7 @@ import {
   PaymentMethods,
 } from '@/features/orders/components/payment-methods';
 import { VoucherPicker } from '@/features/vouchers/components/voucher-picker';
+import { ApiError } from '@/lib/api-client';
 import { useUser } from '@/lib/auth';
 import { CartVoucher, ShippingQuote } from '@/types/api';
 import { cn } from '@/utils/cn';
@@ -49,6 +50,7 @@ const CHECKOUT_STEPS = [
 const CheckoutRoute = () => {
   const navigate = useNavigate();
   const notify = useNotifications((s) => s.addNotification);
+  const clearMessages = () => useNotifications.setState({ notifications: [] });
   const user = useUser().data;
   const cartQuery = useCart();
   const addressesQuery = useAddresses();
@@ -122,12 +124,36 @@ const CheckoutRoute = () => {
     voucherCode === debounced.discount &&
     shippingVoucherCode === debounced.shipping;
 
+  // The reason the cart is checked is because the order can exist when only the answer got lost, and a buyer who does not know it orders again.
+  const checkLostOrder = async () => {
+    const cart = await cartQuery.refetch();
+    if (cart.isError) {
+      notify({
+        type: 'warning',
+        title: 'We do not know if your order arrived',
+        message: 'Look at “My orders” before you order again.',
+      });
+      return;
+    }
+    if (cart.data?.items.some((item) => itemIds.includes(item.id))) return;
+    clearMessages();
+    notify({
+      type: 'info',
+      title: 'Your order arrived, but it is not paid',
+      message: 'Open it to pay.',
+    });
+    navigate(paths.app.orders.getHref('pending_payment'));
+  };
+
   const handlePlaceOrder = async () => {
     if (!effectiveAddressId) {
       setShowAddressForm(true);
       return;
     }
     setPaying(true);
+    // The reason old messages go away is because an old error next to a new success confuses the buyer.
+    clearMessages();
+    const wasOnline = navigator.onLine;
     let created = false;
     try {
       const { orders } = await createOrder.mutateAsync({
@@ -167,7 +193,12 @@ const CheckoutRoute = () => {
           ? paths.app.orders.getHref()
           : paths.app.order.getHref(orders[0].id),
       );
-    } catch {
+    } catch (error) {
+      if (!created && !(error as ApiError).status) {
+        // The reason this stops without internet is because nothing was sent, so no order can exist.
+        if (wasOnline) await checkLostOrder();
+        return;
+      }
       // The reason this catch navigates on is because api-client already showed the error toast: a created order waits for payment, and a refused one needs a change in the cart.
       navigate(created ? paths.app.orders.getHref() : paths.app.cart.getHref());
     } finally {
@@ -200,10 +231,10 @@ const CheckoutRoute = () => {
               )}
             </div>
 
-            {(addressesQuery.isLoading || addressesQuery.isError) && (
+            {(addressesQuery.isLoading || addressesQuery.isLoadingError) && (
               <QueryState
                 isLoading={addressesQuery.isLoading}
-                isError={addressesQuery.isError}
+                isError={addressesQuery.isLoadingError}
                 onRetry={() => addressesQuery.refetch()}
                 loadingLabel="Loading addresses"
                 errorMessage="Could not load your addresses."

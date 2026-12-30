@@ -86,6 +86,7 @@ test('buyer asks for a return and the seller refunds it', async ({ page }) => {
     .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
   await page.getByRole('button', { name: /approve refund/i }).click();
+  await page.getByRole('button', { name: /yes, refund/i }).click();
   await expect(page.getByText(/status:\s*refunded/i)).toBeVisible();
   await expect(page.getByText(/went back to the buyer/i)).toBeVisible();
 });
@@ -103,7 +104,7 @@ test('an admin decides a disputed return', async ({ page }) => {
   await page.getByRole('button', { name: /dispute/i }).click();
   await page.getByLabel(/not agree/i).fill('It was fine');
   await page.getByRole('button', { name: /send dispute/i }).click();
-  await expect(page.getByText(/platform decides/i)).toBeVisible();
+  await expect(page.getByText(/storee decides/i)).toBeVisible();
 
   await page.context().clearCookies();
   await enterApp(page, await adminToken());
@@ -113,8 +114,13 @@ test('an admin decides a disputed return', async ({ page }) => {
     .click();
   await page.getByRole('link', { name: new RegExp(`Order #${id}\\b`) }).click();
   await page.getByRole('button', { name: /reject return/i }).click();
+  await page.getByLabel(/^reason/i).fill('No damage to see');
+  await page.getByRole('button', { name: /reject return/i }).click();
   await expect(page.getByText(/status:\s*completed/i)).toBeVisible();
-  await expect(page.getByText(/rejected by the platform/i)).toBeVisible();
+  await expect(page.getByText(/rejected by storee/i)).toBeVisible();
+  await page.context().clearCookies();
+  await openOrder(page, buyer.token, id);
+  await expect(page.getByText('Storee: No damage to see')).toBeVisible();
 });
 
 test('the seller gets the money after the receipt', async ({ page }) => {

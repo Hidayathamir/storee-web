@@ -26,7 +26,7 @@ const SellerReviewsRoute = () => {
       </label>
       <QueryState
         isLoading={query.isLoading}
-        isError={query.isError && !query.data}
+        isError={query.isLoadingError}
         onRetry={() => query.refetch()}
         loadingLabel="Loading reviews"
         errorMessage="Could not load the reviews."

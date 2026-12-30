@@ -129,7 +129,7 @@ test('search with no matches shows empty state', async ({ page }) => {
 test('unknown product id shows 404', async ({ page }) => {
   await page.goto('/');
   await goDirect(page, '/products/999999999');
-  await expect(page.getByText(/product not found/i)).toBeVisible({
+  await expect(page.getByText(/this product is not for sale/i)).toBeVisible({
     timeout: 15_000,
   });
 });

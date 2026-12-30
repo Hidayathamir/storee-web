@@ -41,7 +41,7 @@ const AdminChatReportRoute = () => {
       </Link>
       <QueryState
         isLoading={query.isLoading}
-        isError={query.isError && !query.data}
+        isError={query.isLoadingError}
         onRetry={() => query.refetch()}
         loadingLabel="Loading the report"
         errorMessage="Could not load this report."

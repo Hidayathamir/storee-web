@@ -3,11 +3,13 @@ import type { FieldError } from 'react-hook-form';
 import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
+import { ConfirmationDialog } from '@/components/ui/dialog';
+import { ActionDialog } from '@/components/ui/dialog/action-dialog';
 import { Form, Input, Select, Textarea } from '@/components/ui/form';
 import { Order } from '@/types/api';
 import { formatDate } from '@/utils/format';
 
-import { useChangeReturn } from '../api/orders';
+import { ReturnAction, useChangeReturn } from '../api/orders';
 import { MAX_RETURN_PHOTOS, useSendReturn } from '../api/return-photos';
 
 import { ReturnPhotos } from './return-photos';
@@ -23,7 +25,7 @@ const REASONS = [
 const DECISIONS = {
   '': '',
   approved: 'Approved. The buyer got a refund.',
-  rejected: 'Rejected by the platform. The seller got the money.',
+  rejected: 'Rejected by Storee. The seller got the money.',
   withdrawn: 'Ended, because the buyer confirmed the receipt.',
 };
 
@@ -40,6 +42,58 @@ const requestSchema = z.object({
 const disputeSchema = z.object({
   note: z.string().trim().min(1, 'Required').max(1000),
 });
+
+const decisionSchema = z.object({
+  note: z.string().trim().min(1, 'Required').max(1000),
+});
+
+const DECISION_BUTTONS = [
+  {
+    step: 'approve',
+    label: 'Approve refund',
+    title: 'Refund the buyer?',
+    description: 'The buyer gets all the money back. You cannot undo this.',
+    success: 'The buyer gets the money back',
+  },
+  {
+    step: 'reject',
+    label: 'Reject return',
+    title: 'Pay the seller?',
+    description:
+      'The order is completed and the seller gets the money. You cannot undo this.',
+    success: 'The seller gets the money',
+  },
+] as const;
+
+type JudgeProps = {
+  onDecide: (action: ReturnAction) => Promise<unknown>;
+  canReject: boolean;
+};
+
+const Judge = ({ onDecide, canReject }: JudgeProps) =>
+  DECISION_BUTTONS.filter(({ step }) => step === 'approve' || canReject).map(
+    ({ step, label, title, description, success }) => (
+      <ActionDialog
+        key={step}
+        label={label}
+        title={title}
+        description={description}
+        submitLabel={label}
+        triggerVariant={step === 'approve' ? 'default' : 'outline'}
+        schema={decisionSchema}
+        success={{ title: success }}
+        onSubmit={({ note }) => onDecide({ step, note })}
+      >
+        {({ register, formState }) => (
+          <Textarea
+            label="Reason (the buyer and the seller see it)"
+            registration={register('note')}
+            error={formState.errors.note}
+          />
+        )}
+      </ActionDialog>
+    ),
+  );
 
 type OrderReturnProps = {
   order: Order;
@@ -132,6 +186,9 @@ export const OrderReturn = ({
       {request.seller_note && (
         <p className="whitespace-pre-wrap">Seller: {request.seller_note}</p>
       )}
+      {request.admin_note && (
+        <p className="whitespace-pre-wrap">Storee: {request.admin_note}</p>
+      )}
       {request.decision && (
         <p className="mt-1 font-medium">{DECISIONS[request.decision]}</p>
       )}
@@ -144,43 +201,39 @@ export const OrderReturn = ({
       {isDisputed && (
         <p className="mt-1 text-muted-foreground">
           {request.seller_note
-            ? 'The seller does not agree. The platform decides.'
-            : 'The platform decides.'}
+            ? 'The seller does not agree. Storee decides.'
+            : 'Storee decides.'}
         </p>
       )}
       {canApprove && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            isLoading={change.isPending}
-            onClick={() => {
-              if (window.confirm('Refund the buyer? You cannot undo this.'))
-                change.mutate({ step: 'approve' });
-            }}
-          >
-            Approve refund
-          </Button>
-          {isRequested && !open && (
+        <div className="my-3 flex flex-wrap gap-2">
+          {isJudge ? (
+            <Judge onDecide={change.mutateAsync} canReject={isDisputed} />
+          ) : (
+            <ConfirmationDialog
+              title="Refund the buyer?"
+              body="The buyer gets all the money back. You cannot undo this."
+              cancelButtonText="Not yet"
+              isDone={change.isSuccess}
+              triggerButton={<Button size="sm">Approve refund</Button>}
+              confirmButton={
+                <Button
+                  isLoading={change.isPending}
+                  onClick={() => change.mutate({ step: 'approve' })}
+                >
+                  Yes, refund
+                </Button>
+              }
+            />
+          )}
+          {isRequested && isSeller && !open && (
             <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
               Dispute
             </Button>
           )}
-          {isDisputed && isJudge && (
-            <Button
-              size="sm"
-              variant="outline"
-              isLoading={change.isPending}
-              onClick={() => {
-                if (window.confirm('Pay the seller? You cannot undo this.'))
-                  change.mutate({ step: 'reject' });
-              }}
-            >
-              Reject return
-            </Button>
-          )}
         </div>
       )}
-      {canApprove && isRequested && open && (
+      {isRequested && isSeller && open && (
         <Form
           schema={disputeSchema}
           onSubmit={(v) => change.mutate({ step: 'dispute', note: v.note })}

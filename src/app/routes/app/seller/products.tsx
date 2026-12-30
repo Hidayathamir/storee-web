@@ -178,7 +178,7 @@ const SellerProductsRoute = () => {
           <h2 className="mb-3 font-semibold">Your catalog</h2>
           <QueryState
             isLoading={productsQuery.isLoading}
-            isError={productsQuery.isError}
+            isError={productsQuery.isLoadingError}
             onRetry={() => productsQuery.refetch()}
             loadingLabel="Loading products"
             errorMessage="Could not load this list."

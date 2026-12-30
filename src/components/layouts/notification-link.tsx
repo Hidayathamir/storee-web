@@ -3,10 +3,10 @@ import { Link } from 'react-router';
 
 import { paths } from '@/config/paths';
 import { useUnreadCount } from '@/features/notifications/api/notifications'; // eslint-disable-line import/no-restricted-paths
-import { useUser } from '@/lib/auth';
+import { useLoggedIn } from '@/lib/auth';
 
 export const NotificationLink = () => {
-  const loggedIn = !!useUser().data;
+  const loggedIn = useLoggedIn();
   const count =
     useUnreadCount({ queryConfig: { enabled: loggedIn } }).data?.unread_count ??
     0;

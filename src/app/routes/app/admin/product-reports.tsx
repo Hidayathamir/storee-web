@@ -69,8 +69,11 @@ const ReportRow = ({ report }: { report: ProductReport }) => {
         </>
       }
     >
-      <p>
-        {productReportReason(report.reason)} ({report.product_status})
+      <p>{productReportReason(report.reason)}</p>
+      <p className="text-muted-foreground">
+        {report.product_status === 'active'
+          ? 'Buyers can still buy it.'
+          : 'Buyers cannot buy it.'}
       </p>
       {report.note && <p className="break-words">{report.note}</p>}
       <p className="break-words text-muted-foreground">
@@ -106,7 +109,7 @@ const AdminProductReportsRoute = () => {
       </div>
       <QueryState
         isLoading={query.isLoading}
-        isError={query.isError && !query.data}
+        isError={query.isLoadingError}
         onRetry={() => query.refetch()}
         loadingLabel="Loading product reports"
         errorMessage="Could not load the product reports."

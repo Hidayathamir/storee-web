@@ -68,6 +68,14 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - Buyers see the options of a variant, not the SKU.
 - The buyer picks province, city and district from lists. The names come from [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) (MIT License, Copyright (c) 2017-2025 Cahya DSN) and are in `src/features/addresses/regions.json`.
 - A return request can have 5 photos. Only the buyer, the seller and an admin can open them. An order with a return shows the steps of the return.
+- An admin who decides a return must give a reason. The buyer and the seller see it on the order.
+- "My orders" has a "Returns" tile. The account page of an admin shows how many disputes and reports wait.
+- Without internet, a red bar shows at the top. A tap shows an error at once and is never sent later by itself.
+- When the answer to "Place order" gets lost, the checkout looks at the cart. An empty cart means that the order exists, so the buyer goes to "My orders". If not, the buyer stays and can try again.
+- A page whose file did not load shows "Try again" and opens by itself when the internet is back.
+- Only an answer "not logged in" of the backend ends a login. A server that does not answer never does.
+- A refresh that fails keeps the old page.
+- "Report" in a chat shows only after the other user wrote to you.
 - A payout uses the last bank account again, or another one. The page shows only the last digits of the account.
 - An error says what happened in simple words (`src/lib/error-text.ts`). It never shows the text of a server crash.
 - Seller forms explain each field that is not clear, and the voucher form shows what buyers will see.

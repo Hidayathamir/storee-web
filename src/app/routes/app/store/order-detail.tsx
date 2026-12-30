@@ -102,12 +102,12 @@ const OrderDetailRoute = () => {
     }
   };
 
-  if (orderQuery.isLoading || orderQuery.isError) {
+  if (orderQuery.isLoading || orderQuery.isLoadingError) {
     return (
       <ContentLayout title="Order">
         <QueryState
           isLoading={orderQuery.isLoading}
-          isError={orderQuery.isError}
+          isError={orderQuery.isLoadingError}
           onRetry={() => orderQuery.refetch()}
           loadingLabel="Loading order"
           errorMessage="Could not load this order."

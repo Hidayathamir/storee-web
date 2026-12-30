@@ -180,7 +180,7 @@ const SellerCategoriesRoute = () => {
           </List>
           <QueryState
             isLoading={categoriesQuery.isLoading}
-            isError={categoriesQuery.isError}
+            isError={categoriesQuery.isLoadingError}
             onRetry={() => categoriesQuery.refetch()}
             loadingLabel="Loading categories"
             errorMessage="Could not load this list."
@@ -189,7 +189,7 @@ const SellerCategoriesRoute = () => {
           />
           {categories.length === 0 &&
             !categoriesQuery.isLoading &&
-            !categoriesQuery.isError && (
+            !categoriesQuery.isLoadingError && (
               <EmptyState
                 icon={Tags}
                 title="No categories yet"

@@ -22,7 +22,7 @@ import {
 } from '@/features/products/api/get-products';
 import { ProductCard } from '@/features/products/components/product-card';
 import { ProductRow } from '@/features/products/components/product-row';
-import { useUser } from '@/lib/auth';
+import { useLoggedIn } from '@/lib/auth';
 import { cn } from '@/utils/cn';
 import { formatPriceShort } from '@/utils/format';
 
@@ -106,7 +106,7 @@ const Storefront = () => {
   const [maxPriceInput, setMaxPriceInput] = useState(
     searchParams.get('max_price') ?? '',
   );
-  const loggedIn = !!useUser().data;
+  const loggedIn = useLoggedIn();
 
   // The reason categories load for guests too is because GET /api/categories is public now, so the filter works before login.
   const categoriesQuery = useCategories();
@@ -468,7 +468,7 @@ const Storefront = () => {
           ))}
         </div>
       ) : (
-        active.isError && (
+        active.isLoadingError && (
           <QueryState
             isLoading={false}
             isError
@@ -478,7 +478,7 @@ const Storefront = () => {
           />
         )
       )}
-      {!active.isLoading && !active.isError && items.length === 0 && (
+      {!active.isLoading && !active.isLoadingError && items.length === 0 && (
         <EmptyState
           icon={hasFilters ? SearchX : Store}
           title={hasFilters ? 'No products found' : 'No products yet'}

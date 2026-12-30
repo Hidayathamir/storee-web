@@ -5,9 +5,9 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { HelmetProvider } from 'react-helmet-async';
 
 import { MainErrorFallback } from '@/components/errors/main';
+import { OfflineBar } from '@/components/layouts/offline-bar';
 import { Notifications } from '@/components/ui/notifications';
 import { Spinner } from '@/components/ui/spinner';
-import { AuthLoader } from '@/lib/auth';
 import { queryConfig } from '@/lib/react-query';
 
 type AppProviderProps = {
@@ -38,16 +38,9 @@ export const AppProvider = ({ children }: AppProviderProps) => {
                 <ReactQueryDevtools />
               )}
             <Notifications />
-            <AuthLoader
-              renderLoading={() => (
-                <div className="flex h-screen w-screen items-center justify-center">
-                  <Spinner size="xl" />
-                </div>
-              )}
-              renderError={() => <>{children}</>}
-            >
-              {children}
-            </AuthLoader>
+            <OfflineBar />
+            {/* The reason nothing waits for the user here is because a slow answer would hide the products, which everybody may see. */}
+            {children}
           </QueryClientProvider>
         </HelmetProvider>
       </ErrorBoundary>

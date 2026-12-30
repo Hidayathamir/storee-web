@@ -85,7 +85,7 @@ const FollowingSection = ({ userId }: { userId: number }) => {
       <h2 className="font-semibold">Sellers I follow</h2>
       <QueryState
         isLoading={following.isLoading}
-        isError={following.isError}
+        isError={following.isLoadingError}
         onRetry={() => following.refetch()}
         loadingLabel="Loading sellers you follow"
         errorMessage="Could not load sellers you follow."

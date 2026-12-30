@@ -1,5 +1,5 @@
 import { Package } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
@@ -11,6 +11,12 @@ import { paths } from '@/config/paths';
 import { useOrders } from '@/features/orders/api/orders';
 import { OrderCard } from '@/features/orders/components/order-card';
 import { orderStatusLabel } from '@/features/orders/components/order-status';
+
+// The reason both open return steps share one chip is because a buyer looks for "my return", not for its step.
+const groupOf = (status: string) =>
+  status.startsWith('return_') ? 'returns' : status;
+const groupLabel = (group: string) =>
+  group === 'returns' ? 'Returns' : orderStatusLabel(group);
 
 const OrdersRoute = () => {
   const ordersQuery = useOrders();
@@ -27,19 +33,26 @@ const OrdersRoute = () => {
   const statusCounts = useMemo(() => {
     const counts = new Map<string, number>();
     orders.forEach((o) =>
-      counts.set(o.status, (counts.get(o.status) ?? 0) + 1),
+      counts.set(groupOf(o.status), (counts.get(groupOf(o.status)) ?? 0) + 1),
     );
     return counts;
   }, [orders]);
   const visibleOrders =
     statusFilter === 'all'
       ? orders
-      : orders.filter((o) => o.status === statusFilter);
+      : orders.filter((o) => groupOf(o.status) === statusFilter);
+  const chosen = useRef<HTMLButtonElement>(null);
+  const hasOrders = orders.length > 0;
+  // The reason the page scrolls the filters is because a link can choose one that is outside the screen of a phone.
+  useEffect(() => {
+    const row = chosen.current?.parentElement;
+    if (row) row.scrollLeft = chosen.current!.offsetLeft - row.offsetLeft - 16;
+  }, [hasOrders]);
   const filterOptions = [
     { value: 'all', label: `All (${orders.length})` },
     ...[...statusCounts.entries()].map(([status, count]) => ({
       value: status,
-      label: `${orderStatusLabel(status)} (${count})`,
+      label: `${groupLabel(status)} (${count})`,
     })),
     // The reason an empty status keeps its button is because a link can open this page with a status that no order has.
     ...(statusFilter === 'all' || statusCounts.has(statusFilter)
@@ -47,7 +60,7 @@ const OrdersRoute = () => {
       : [
           {
             value: statusFilter,
-            label: `${orderStatusLabel(statusFilter)} (0)`,
+            label: `${groupLabel(statusFilter)} (0)`,
           },
         ]),
   ];
@@ -57,13 +70,13 @@ const OrdersRoute = () => {
       <Head title="Orders" />
       <QueryState
         isLoading={ordersQuery.isLoading}
-        isError={ordersQuery.isError}
+        isError={ordersQuery.isLoadingError}
         onRetry={() => ordersQuery.refetch()}
         loadingLabel="Loading orders"
         errorMessage="Could not load your orders."
       />
       {!ordersQuery.isLoading &&
-        !ordersQuery.isError &&
+        !ordersQuery.isLoadingError &&
         orders.length === 0 && (
           <EmptyState
             icon={Package}
@@ -85,6 +98,7 @@ const OrdersRoute = () => {
             <button
               key={opt.value}
               type="button"
+              ref={statusFilter === opt.value ? chosen : undefined}
               onClick={() => setStatusFilter(opt.value)}
               aria-pressed={statusFilter === opt.value}
               className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-sm ${

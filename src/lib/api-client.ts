@@ -21,12 +21,17 @@ export const api = Axios.create({
   baseURL: env.API_URL,
   // The reason credentials are sent is because the JWT lives in an HttpOnly cookie set by the backend, and CORS now allows credentialed requests from this origin.
   withCredentials: true,
+  // The reason there is a limit is because a dead connection never answers, and the button would turn for ever.
+  timeout: 30_000,
 });
 
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (config.headers) {
     config.headers.Accept = 'application/json';
   }
+  // The reason a file gets more time is because a photo is slow on a phone with bad internet.
+  if (config.data instanceof FormData)
+    config.timeout = Math.max(config.timeout ?? 0, 120_000);
   return config;
 });
 api.interceptors.response.use(
@@ -57,8 +62,16 @@ api.interceptors.response.use(
     // The reason a wrong email link and a wrong password have no message is because their pages already show the error.
     const isShownOnPage =
       url.includes('/_verify_email') ||
+      (status === 404 &&
+        /^\/api\/products\/\d+(\/wishlist\/status)?$/.test(url)) ||
       (url.includes('/_login') && status === 401);
-    if (!isGuest401 && !isShownOnPage) {
+    // The reason a load without internet has no message is because the bar at the top says it already.
+    const isOfflineLoad =
+      !status && !navigator.onLine && error.config?.method === 'get';
+    // The reason a failed check of the user has no message is because the page shows "Try again", and the message would cover that button.
+    const isUserCheck =
+      url === '/api/users/_current' && error.config?.method === 'get';
+    if (!isGuest401 && !isShownOnPage && !isOfflineLoad && !isUserCheck) {
       useNotifications.getState().addNotification({
         type: 'error',
         title: 'That did not work',

@@ -121,7 +121,7 @@ const AddressesRoute = () => {
         <div className="space-y-3 lg:col-span-2">
           <QueryState
             isLoading={addressesQuery.isLoading}
-            isError={addressesQuery.isError}
+            isError={addressesQuery.isLoadingError}
             onRetry={() => addressesQuery.refetch()}
             loadingLabel="Loading addresses"
             errorMessage="Could not load your addresses."
@@ -131,7 +131,7 @@ const AddressesRoute = () => {
             <AddressCard key={a.id} address={a} />
           ))}
           {!addressesQuery.isLoading &&
-            !addressesQuery.isError &&
+            !addressesQuery.isLoadingError &&
             (addressesQuery.data ?? []).length === 0 && (
               <EmptyState
                 icon={MapPin}

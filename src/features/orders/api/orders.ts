@@ -196,8 +196,8 @@ export function useShipment({
 export type ReturnAction =
   | { step: 'request'; reason: string; detail: string }
   | { step: 'dispute'; note: string }
-  | { step: 'approve' }
-  | { step: 'reject' };
+  | { step: 'approve'; note?: string }
+  | { step: 'reject'; note: string };
 
 export const changeReturn = ({
   orderId,

@@ -2,6 +2,7 @@ import { configureAuth } from 'react-query-auth';
 import { Navigate, useLocation } from 'react-router';
 import { z } from 'zod';
 
+import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { ListResponse, User, UserLoginResponse } from '@/types/api';
 
@@ -18,7 +19,8 @@ const getUser = async (): Promise<User | null> => {
     return user;
   } catch (e) {
     // The reason only 401 clears the session flag is because a 500 or network error must not log the user out.
-    if ((e as { status?: number }).status === 401) clearSession();
+    if ((e as { status?: number }).status !== 401) throw e;
+    clearSession();
     return null;
   }
 };
@@ -26,8 +28,9 @@ const getUser = async (): Promise<User | null> => {
 const logout = async (): Promise<void> => {
   try {
     await apiPost('/api/users/_logout', {});
-  } catch {
-    // The reason logout failures are ignored here is because the cookie may already be gone, and local state must clear regardless.
+  } catch (e) {
+    // The reason only 401 is ignored is because any other failure leaves the login cookie in the browser, and the next person could use it.
+    if ((e as { status?: number }).status !== 401) throw e;
   }
   clearSession();
 };
@@ -98,8 +101,14 @@ const authConfig = {
   logoutFn: logout,
 };
 
-export const { useUser, useLogin, useLogout, useRegister, AuthLoader } =
+export const { useUser, useLogin, useLogout, useRegister } =
   configureAuth(authConfig);
+
+// The reason a user who is not loaded yet counts as logged in is because bad internet must not show "Log in" to a buyer who is logged in.
+export const useLoggedIn = () => {
+  const user = useUser();
+  return !!user.data || (!user.isSuccess && hasSession());
+};
 
 export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const user = useUser();
@@ -110,6 +119,20 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
       <p className="py-10 text-center text-sm text-muted-foreground">
         Loading…
       </p>
+    );
+  }
+
+  if (user.isLoadingError) {
+    return (
+      <main className="p-4">
+        <QueryState
+          isLoading={false}
+          isError
+          onRetry={() => user.refetch()}
+          loadingLabel="Loading"
+          errorMessage="We cannot reach Storee."
+        />
+      </main>
     );
   }
 

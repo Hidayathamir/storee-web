@@ -7,7 +7,7 @@ import {
   useRemoveFromWishlist,
   useWishlistStatus,
 } from '@/features/wishlist/api/wishlist';
-import { useUser } from '@/lib/auth';
+import { useLoggedIn } from '@/lib/auth';
 import { Product } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { formatPrice, formatSold } from '@/utils/format';
@@ -16,7 +16,7 @@ import { salePrice } from '@/utils/sale-price';
 import { SaleTag } from './sale-tag';
 
 export const ProductCard = ({ product }: { product: Product }) => {
-  const loggedIn = !!useUser().data;
+  const loggedIn = useLoggedIn();
   const statusQuery = useWishlistStatus({
     productId: product.id,
     queryConfig: { enabled: loggedIn },

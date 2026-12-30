@@ -88,7 +88,10 @@ const Thread = ({ peerId }: { peerId: number }) => {
         </Link>
         {peer && (
           <>
-            <ReportButton peerId={peerId} name={title} />
+            {/* The reason the button waits is because only a user who wrote to you can be reported. */}
+            {newestFirst.some((m) => m.sender_id === peerId) && (
+              <ReportButton peerId={peerId} name={title} />
+            )}
             <Button
               size="sm"
               variant="outline"
@@ -110,7 +113,7 @@ const Thread = ({ peerId }: { peerId: number }) => {
       </div>
       <QueryState
         isLoading={query.isLoading}
-        isError={query.isError && !query.data}
+        isError={query.isLoadingError}
         onRetry={() => query.refetch()}
         loadingLabel="Loading messages"
         errorMessage="Could not load this chat."

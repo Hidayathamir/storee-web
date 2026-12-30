@@ -212,7 +212,7 @@ export const VariantList = ({ product, onAdd }: VariantListProps) => {
       {variantsQuery.isLoading && (
         <p className="text-sm text-muted-foreground">Loading variants…</p>
       )}
-      {variantsQuery.isError && (
+      {variantsQuery.isLoadingError && (
         <p className="text-sm text-destructive">
           Could not load variants.{' '}
           <button
@@ -225,7 +225,7 @@ export const VariantList = ({ product, onAdd }: VariantListProps) => {
         </p>
       )}
       {!variantsQuery.isLoading &&
-        !variantsQuery.isError &&
+        !variantsQuery.isLoadingError &&
         variants.length === 0 && (
           <p className="text-sm text-muted-foreground">
             No variants yet. Add one, so that buyers can buy this product.
