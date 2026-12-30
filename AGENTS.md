@@ -4,6 +4,15 @@ Frontend repo for backend at `../storee`. Based on bulletproof-react `apps/react
 Keep upstream rules below. Demo domain (teams/discussions/comments) is sample code to replace, not extend.
 API base URL: `VITE_APP_API_URL` (default `http://localhost:23001`).
 
+## Every fault gets a test
+
+When you find a fault, by hand or in any other way, a test was missing. Add it with the fix.
+
+- The test must fail without the fix.
+- Test the general scenario, not only the one page or value where you saw the fault.
+- `e2e/live/phone-width.spec.ts` checks the width of every page on a phone. Add each new page to it.
+- This also counts for faults that you made yourself and fixed before the commit.
+
 ---
 
 # AGENTS.md

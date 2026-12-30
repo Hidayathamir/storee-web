@@ -85,6 +85,12 @@ test('a seller makes a flash sale and a voucher, and a buyer uses both', async (
   await shopper.getByRole('button', { name: /one more/i }).click();
   await expect(shopper.getByText(/^2 for .* each, 1 for the/)).toBeVisible();
   await shopper.getByRole('button', { name: /buy now/i }).click();
+  // The reason this opens the whole list is because only the best three show, and other tests make vouchers too.
+  await expect(
+    shopper.getByRole('list', { name: 'Your vouchers' }),
+  ).toBeVisible();
+  const showAll = shopper.getByRole('button', { name: /show all/i });
+  if (await showAll.isVisible()) await showAll.click();
   await shopper
     .getByRole('button', { name: new RegExp(`50% off.*${code}`) })
     .click();

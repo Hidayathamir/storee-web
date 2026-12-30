@@ -1,7 +1,9 @@
 import SellerBundleDealsRoute from '@/app/routes/app/seller/bundle-deals';
 import SellerFlashSalesRoute from '@/app/routes/app/seller/flash-sales';
 import SellerVouchersRoute from '@/app/routes/app/seller/vouchers';
+import CartRoute from '@/app/routes/app/store/cart';
 import ProductDetailRoute from '@/app/routes/product-detail';
+import ShopRoute from '@/app/routes/shop';
 import { splitText } from '@/features/flash-sales/components/flash-info';
 import { discountText } from '@/features/vouchers/utils/discount-text';
 import { markSession } from '@/lib/session';
@@ -157,4 +159,41 @@ test('the texts of a split price and of a discount are complete', () => {
   expect(discountText({ ...voucher, min_spend: 0, max_discount: 0 })).toBe(
     '50% off',
   );
+});
+
+test('a code that exists says so, and the form keeps the values', async () => {
+  logIn();
+  await renderApp(<SellerVouchersRoute />, { user: null });
+  await userEvent.type(await screen.findByLabelText('Code'), 'hemat10');
+  await userEvent.type(screen.getByLabelText('Discount value'), '5000');
+  await create();
+  expect(
+    await screen.findByText(/another voucher on storee has this code/i),
+  ).toBeVisible();
+  expect(screen.getByLabelText('Code')).toHaveValue('hemat10');
+});
+
+test('a shop shows its vouchers to a guest', async () => {
+  await renderApp(<ShopRoute />, {
+    user: null,
+    path: '/shops/:sellerId',
+    url: '/shops/1',
+  });
+  expect(await screen.findByText('Vouchers of this shop')).toBeVisible();
+  expect(screen.getByText(/HEMAT10/)).toBeVisible();
+});
+
+test('the cart says how many units have the flash price', async () => {
+  logIn();
+  db.cartItems.set(1, {
+    ...db.cartItems.get(1)!,
+    quantity: 3,
+    price: 200,
+    flash_sale_price: 100,
+    flash_available: 1,
+  });
+  await renderApp(<CartRoute />);
+  expect(
+    await screen.findByText(/^1 for Rp\s100 each, 2 for the normal price/),
+  ).toBeVisible();
 });
