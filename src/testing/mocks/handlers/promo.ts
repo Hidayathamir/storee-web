@@ -136,6 +136,8 @@ export const promoHandlers = [
     ) {
       return errorEnvelope('flash sale window invalid', 400);
     }
+    if (new Date(String(body.ends_at)).getTime() <= Date.now())
+      return errorEnvelope('the flash sale must end in the future', 400);
     const chosen = (body.variants ?? []).map((v) => Number(v.variant_id));
     const isTaken = [...db.flashSales.values()].some(
       (sale) =>
@@ -258,6 +260,8 @@ export const promoHandlers = [
         'only an admin can make a free shipping voucher',
         403,
       );
+    if (new Date(String(body.expires_at)).getTime() <= Date.now())
+      return errorEnvelope('the voucher must end in the future', 400);
     const isTaken = [...db.vouchers.values()].some(
       (v) => v.code === String(body.code).toUpperCase(),
     );
