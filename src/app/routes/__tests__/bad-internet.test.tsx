@@ -122,6 +122,7 @@ test('a server without an answer does not send a user to the login', async () =>
   );
   const again = await screen.findByRole('button', { name: 'Try again' });
   expect(screen.queryByText('Login page')).not.toBeInTheDocument();
+  expect(screen.queryByText('That did not work')).not.toBeInTheDocument();
   expect(hasSession()).toBe(true);
   server.resetHandlers();
   await userEvent.click(again);
@@ -188,6 +189,7 @@ test('an order whose answer got lost is shown to the buyer', async () => {
   expect(await screen.findByText('Orders page')).toBeVisible();
   expect(router.state.location.search).toBe('?status=pending_payment');
   expect(screen.getByText(/your order arrived/i)).toBeVisible();
+  expect(screen.queryByText('That did not work')).not.toBeInTheDocument();
 });
 
 test('an order that did not arrive keeps the buyer at the checkout', async () => {
@@ -197,6 +199,20 @@ test('an order that did not arrive keeps the buyer at the checkout', async () =>
   expect(await screen.findByText(/we cannot reach storee/i)).toBeVisible();
   await waitFor(() => expect(pay).toBeEnabled());
   expect(screen.queryByText('Cart page')).not.toBeInTheDocument();
+});
+
+test('without internet the buyer reads that nothing was sent', async () => {
+  const { pay } = await openCheckout();
+  // The reason the cart fails too is because the old code asked for it and then showed a wrong message.
+  server.use(
+    http.post(apiUrl('/api/orders'), noAnswer),
+    http.get(apiUrl('/api/cart'), noAnswer),
+  );
+  goOffline(true);
+  await userEvent.click(pay);
+  expect(await screen.findByText(/we cannot reach storee/i)).toBeVisible();
+  await waitFor(() => expect(pay).toBeEnabled());
+  expect(screen.queryByText(/we do not know/i)).not.toBeInTheDocument();
 });
 
 test('a removed product is not shown as an error', async () => {

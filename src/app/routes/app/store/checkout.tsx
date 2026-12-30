@@ -50,6 +50,7 @@ const CHECKOUT_STEPS = [
 const CheckoutRoute = () => {
   const navigate = useNavigate();
   const notify = useNotifications((s) => s.addNotification);
+  const clearMessages = () => useNotifications.setState({ notifications: [] });
   const user = useUser().data;
   const cartQuery = useCart();
   const addressesQuery = useAddresses();
@@ -135,6 +136,7 @@ const CheckoutRoute = () => {
       return;
     }
     if (cart.data?.items.some((item) => itemIds.includes(item.id))) return;
+    clearMessages();
     notify({
       type: 'info',
       title: 'Your order arrived, but it is not paid',
@@ -149,6 +151,9 @@ const CheckoutRoute = () => {
       return;
     }
     setPaying(true);
+    // The reason old messages go away is because an old error next to a new success confuses the buyer.
+    clearMessages();
+    const wasOnline = navigator.onLine;
     let created = false;
     try {
       const { orders } = await createOrder.mutateAsync({
@@ -190,7 +195,8 @@ const CheckoutRoute = () => {
       );
     } catch (error) {
       if (!created && !(error as ApiError).status) {
-        await checkLostOrder();
+        // The reason this stops without internet is because nothing was sent, so no order can exist.
+        if (wasOnline) await checkLostOrder();
         return;
       }
       // The reason this catch navigates on is because api-client already showed the error toast: a created order waits for payment, and a refused one needs a change in the cart.

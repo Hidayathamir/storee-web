@@ -68,7 +68,10 @@ api.interceptors.response.use(
     // The reason a load without internet has no message is because the bar at the top says it already.
     const isOfflineLoad =
       !status && !navigator.onLine && error.config?.method === 'get';
-    if (!isGuest401 && !isShownOnPage && !isOfflineLoad) {
+    // The reason a failed check of the user has no message is because the page shows "Try again", and the message would cover that button.
+    const isUserCheck =
+      url === '/api/users/_current' && error.config?.method === 'get';
+    if (!isGuest401 && !isShownOnPage && !isOfflineLoad && !isUserCheck) {
       useNotifications.getState().addNotification({
         type: 'error',
         title: 'That did not work',

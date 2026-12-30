@@ -31,7 +31,12 @@ test('a product that did not load opens when the internet is back', async ({
   const { product } = await newProduct();
   await page.goto('/');
   await page.getByPlaceholder(/search products/i).fill(product.name);
+  // The reason the test waits for the answer is because the home page can show the same card, and it goes away while the search runs.
+  const answer = page.waitForResponse(
+    (res) => res.url().includes('_search') && res.ok(),
+  );
   await page.getByPlaceholder(/search products/i).press('Enter');
+  await answer;
   const card = page.getByRole('link', { name: product.name }).first();
   await expect(card).toBeVisible();
 

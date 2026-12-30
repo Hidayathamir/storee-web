@@ -1,5 +1,5 @@
 import { Package } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
@@ -41,6 +41,13 @@ const OrdersRoute = () => {
     statusFilter === 'all'
       ? orders
       : orders.filter((o) => groupOf(o.status) === statusFilter);
+  const chosen = useRef<HTMLButtonElement>(null);
+  const hasOrders = orders.length > 0;
+  // The reason the page scrolls the filters is because a link can choose one that is outside the screen of a phone.
+  useEffect(() => {
+    const row = chosen.current?.parentElement;
+    if (row) row.scrollLeft = chosen.current!.offsetLeft - row.offsetLeft - 16;
+  }, [hasOrders]);
   const filterOptions = [
     { value: 'all', label: `All (${orders.length})` },
     ...[...statusCounts.entries()].map(([status, count]) => ({
@@ -91,6 +98,7 @@ const OrdersRoute = () => {
             <button
               key={opt.value}
               type="button"
+              ref={statusFilter === opt.value ? chosen : undefined}
               onClick={() => setStatusFilter(opt.value)}
               aria-pressed={statusFilter === opt.value}
               className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-sm ${
