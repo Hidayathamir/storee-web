@@ -8,6 +8,8 @@ import {
   makeProduct,
   makeSuffix,
   makeUser,
+  searchAndOpen,
+  waitSearchable,
 } from './helpers';
 
 // The reason this spec seeds via the real API is because it drives the real cart UI against the live backend (npm run test:e2e:live).
@@ -171,4 +173,27 @@ test('a product opens at the top of the page', async ({ page }) => {
   await last.click();
   await expect(page.getByRole('button', { name: /buy now/i })).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.goBack();
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(before / 2);
+});
+
+test('"Buy now" leaves the other products in the cart', async ({ page }) => {
+  const seller = await makeUser(makeSuffix());
+  const name = makeSuffix();
+  const category = await makeCategory(seller.token, name);
+  const other = await makeProduct(seller.token, name, category.id, {
+    price: 40000,
+    stock: 5,
+  });
+  await waitSearchable(other.name);
+  const buyerToken = await seedCart(1);
+  await enterApp(page, buyerToken);
+  await page.goto('/');
+  await searchAndOpen(page, other.name);
+  await page.getByRole('button', { name: /buy now/i }).click();
+  await expect(page).toHaveURL(/\/app\/checkout\?items=\d+$/);
+  await expect(page.getByText(other.name)).toBeVisible();
+  await expect(page.getByText(productName)).toHaveCount(0);
 });

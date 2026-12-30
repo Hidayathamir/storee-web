@@ -246,3 +246,55 @@ test('a buyer without an address sees the form at once', async () => {
   await userEvent.click(screen.getByRole('button', { name: /save address/i }));
   expect(await screen.findByText(/use a number like/i)).toBeInTheDocument();
 });
+
+test('"My orders" shows how many orders wait', async () => {
+  signIn();
+  const order = db.orders.get(99)!;
+  db.orders.clear();
+  db.orders.set(99, { ...order, status: 'paid' });
+  db.orders.set(100, { ...order, id: 100, status: 'paid' });
+  db.orders.set(101, { ...order, id: 101, status: 'completed' });
+  await renderApp(<AccountHomeRoute />);
+  expect(
+    await screen.findByRole('link', { name: /2\s*to ship/i }),
+  ).toBeVisible();
+  expect(screen.getByRole('link', { name: 'To pay' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Completed' })).toBeVisible();
+});
+
+test('a product without choices shows no variant buttons', async () => {
+  signIn();
+  const [product] = db.products.values();
+  const variant = { ...product.variants![0], options: [] };
+  db.products.set(product.id, {
+    ...product,
+    seller_id: 2,
+    variants: [variant],
+  });
+  db.variants.set(variant.id, variant);
+  await renderApp(<ProductDetailRoute />, {
+    path: '/products/:productId',
+    url: `/products/${product.id}`,
+  });
+  expect(
+    await screen.findByRole('button', { name: /buy now/i }),
+  ).toBeInTheDocument();
+  expect(screen.getByText('Variant')).not.toBeVisible();
+});
+
+test('a seller reads the option of an order, not the code', async () => {
+  signIn();
+  const order = db.orders.get(99)!;
+  db.orders.set(99, { ...order, user_id: 2, seller_id: 1 });
+  await renderApp(<OrderDetailRoute />, {
+    path: '/app/orders/:orderId',
+    url: '/app/orders/99',
+  });
+  const [item] = order.items;
+  expect(
+    (await screen.findAllByText(new RegExp(item.product_name)))[0],
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText(new RegExp(item.variant_sku)),
+  ).not.toBeInTheDocument();
+});

@@ -198,6 +198,27 @@ test('seller creates and edits a product variant', async () => {
   expect(await screen.findByText('KB-RGB75-BLK2')).toBeInTheDocument();
 });
 
+test('a new variant needs a choice, but no code', async () => {
+  await renderApp(<SellerProductsRoute />, { user: null });
+  await screen.findByText('Keyboard Mekanik RGB 75%');
+  await openDetails();
+  await userEvent.click(screen.getByRole('button', { name: /add variant/i }));
+  const value = screen.getByLabelText(/option value/i);
+  await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
+  expect((await screen.findAllByText('Required')).length).toBeGreaterThan(0);
+
+  const name = screen.getByLabelText(/option name/i);
+  await userEvent.clear(name);
+  await userEvent.type(name, 'Colour');
+  await userEvent.type(value, 'White');
+  fireEvent.change(screen.getByLabelText(/variant price/i), {
+    target: { value: '900' },
+  });
+  await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
+  expect(await screen.findByText('Colour: White')).toBeInTheDocument();
+  expect(screen.getByText(/^WHITE-KEYBOARD/)).toBeInTheDocument();
+});
+
 test('variant edit sends stock only when the seller changed it', async () => {
   const bodies: unknown[] = [];
   server.events.on('request:start', async ({ request }) => {
