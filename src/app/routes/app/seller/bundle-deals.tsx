@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Form, Input, FormPanel } from '@/components/ui/form';
 import { List, ListRow } from '@/components/ui/list-row';
+import { useNotifications } from '@/components/ui/notifications';
 import { QueryState } from '@/components/ui/query-state';
 import { PeriodBadge } from '@/components/ui/status-badge';
 import {
@@ -21,6 +22,7 @@ import { useUser } from '@/lib/auth';
 import type { BundleDeal } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
 import { formatDate } from '@/utils/format';
+import { inDays, toLocalInput } from '@/utils/local-input';
 
 const schema = z
   .object({
@@ -34,6 +36,10 @@ const schema = z
   .refine((v) => v.ends_at > v.starts_at, {
     path: ['ends_at'],
     message: 'The deal must end after it starts',
+  })
+  .refine((v) => new Date(v.ends_at) > new Date(), {
+    path: ['ends_at'],
+    message: 'The deal must end in the future',
   });
 
 const DealRow = ({ deal }: { deal: BundleDeal }) => {
@@ -74,6 +80,7 @@ const SellerBundleDealsRoute = () => {
   const create = useCreateBundleDeal();
   // The reason the form has a key is because a new key empties it after a deal is created.
   const [formKey, setFormKey] = useState(0);
+  const notify = useNotifications((s) => s.addNotification);
   const deals = dealsQuery.data?.items ?? [];
   const products = productsQuery.data?.pages.flatMap((p) => p.items) ?? [];
   // The reason the other pages load by themselves is because the seller must be able to choose every product.
@@ -89,11 +96,20 @@ const SellerBundleDealsRoute = () => {
     <ContentLayout title="Seller bundle deals">
       <Head title="Seller bundle deals" />
       <div className="grid gap-6 lg:grid-cols-3">
-        <FormPanel title="New bundle deal" openLabel="Add a bundle deal">
+        <FormPanel
+          key={formKey}
+          title="New bundle deal"
+          openLabel="Add a bundle deal"
+        >
           <Form
-            key={formKey}
             schema={schema}
-            options={{ defaultValues: { product_ids: [] } }}
+            options={{
+              defaultValues: {
+                starts_at: toLocalInput(new Date()),
+                ends_at: toLocalInput(inDays(7)),
+                product_ids: [],
+              },
+            }}
             onSubmit={(v) =>
               create.mutate(
                 {
@@ -102,14 +118,24 @@ const SellerBundleDealsRoute = () => {
                   ends_at: new Date(v.ends_at).toISOString(),
                   product_ids: v.product_ids.map(Number),
                 },
-                { onSuccess: () => setFormKey((key) => key + 1) },
+                {
+                  onSuccess: () => {
+                    notify({
+                      type: 'success',
+                      title: 'Bundle deal created',
+                      message: 'Buyers see it on the page of each product.',
+                    });
+                    setFormKey((key) => key + 1);
+                  },
+                },
               )
             }
           >
-            {({ register, formState: { errors } }) => (
+            {({ register, watch, formState: { errors } }) => (
               <>
                 <Input
                   label="Name"
+                  hint="Only you see this name."
                   registration={register('name')}
                   error={errors.name}
                 />
@@ -170,6 +196,18 @@ const SellerBundleDealsRoute = () => {
                     </p>
                   )}
                 </fieldset>
+                {Number(watch('min_quantity')) > 1 &&
+                  Number(watch('percent')) > 0 && (
+                    <p className="rounded-md border border-dashed p-3 text-sm">
+                      Buyers see:{' '}
+                      <strong>
+                        {dealText({
+                          min_quantity: Number(watch('min_quantity')),
+                          percent: Number(watch('percent')),
+                        })}
+                      </strong>
+                    </p>
+                  )}
                 <Button type="submit" size="sm" isLoading={create.isPending}>
                   Create
                 </Button>

@@ -305,6 +305,7 @@ test('a seller answers a review of the shop', async () => {
   expect(
     await screen.findByText('No reviews wait for a reply'),
   ).toBeInTheDocument();
+  expect(screen.getByText('Reply saved')).toBeInTheDocument();
   expect(db.reviews.get(5)!.seller_reply).toBe('Thank you');
   expect([...db.notifications.values()].at(-1)).toMatchObject({
     user_id: 2,

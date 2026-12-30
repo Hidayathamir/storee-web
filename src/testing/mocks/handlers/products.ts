@@ -14,7 +14,10 @@ function withComputedPrice(product: Product): Product {
     .map((v) => v.price)
     .filter((p) => Number.isFinite(p));
   const now = Date.now();
-  const activeByVariant = new Map<number, { price: number; stock: number }>();
+  const activeByVariant = new Map<
+    number,
+    { price: number; stock: number; ends_at: string }
+  >();
   for (const sale of db.flashSales.values()) {
     const starts = new Date(sale.starts_at).getTime();
     const ends = new Date(sale.ends_at).getTime();
@@ -23,6 +26,7 @@ function withComputedPrice(product: Product): Product {
       activeByVariant.set(entry.variant_id, {
         price: entry.flash_price,
         stock: entry.flash_stock,
+        ends_at: sale.ends_at,
       });
     }
   }
@@ -33,6 +37,7 @@ function withComputedPrice(product: Product): Product {
           ...variant,
           flash_sale_price: flash.price,
           flash_available: flash.stock,
+          flash_ends_at: flash.ends_at,
         }
       : variant;
   });
@@ -112,9 +117,14 @@ const showsDrafts = (request: Request, sellerId: string | null) => {
 
 export const productHandlers = [
   http.get(apiUrl('/api/products'), ({ request }) => {
-    const sellerId = new URL(request.url).searchParams.get('seller_id');
+    const params = new URL(request.url).searchParams;
+    const sellerId = params.get('seller_id');
+    const isOnSale = params.get('on_sale') === 'true';
     const items = [...db.products.values()]
       .map(withComputedPrice)
+      .filter(
+        (p) => !isOnSale || p.variants.some((v) => v.flash_sale_price != null),
+      )
       .filter((p) => !sellerId || p.seller_id === Number(sellerId))
       .filter((p) => p.status === 'active' || showsDrafts(request, sellerId));
     return listEnvelope(items);

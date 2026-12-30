@@ -108,11 +108,19 @@ test('invalid voucher rejected at checkout', async ({ page }) => {
 });
 
 test('expired voucher rejected', async ({ page }) => {
+  // The reason the voucher ends during the test is because the server refuses a new voucher that already ended.
+  await expect(
+    makeVoucher(sellerToken, `${suffix}old`, {
+      expires_at: new Date(Date.now() - 60_000).toISOString(),
+    }),
+  ).rejects.toThrow(/must end in the future/);
+  const end = Date.now() + 5000;
   const voucher = await makeVoucher(sellerToken, `${suffix}exp`, {
-    expires_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+    expires_at: new Date(end).toISOString(),
   });
   const buyerToken = await seedBuyer(true);
   await openCheckout(page, buyerToken);
+  await expect.poll(() => Date.now()).toBeGreaterThan(end + 1000);
   await page.getByLabel(/voucher code/i).fill(voucher.code);
   await expect(page.getByText(/this voucher cannot be used/i)).toBeVisible({
     timeout: 15_000,

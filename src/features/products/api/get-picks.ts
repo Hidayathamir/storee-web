@@ -5,6 +5,12 @@ import { Product } from '@/types/api';
 
 type Picks = { items: Product[] };
 
+export const useOnSaleProducts = () =>
+  useQuery({
+    queryKey: ['product-picks', 'on-sale'],
+    queryFn: () => apiGet<Picks>('/api/products', { on_sale: true, limit: 12 }),
+  });
+
 export const useRecommendedProducts = (productId?: number) =>
   useQuery({
     queryKey: ['product-picks', 'recommended', productId ?? null],

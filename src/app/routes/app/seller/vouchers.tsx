@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Form, Input, Select, FormPanel } from '@/components/ui/form';
 import { List, ListRow } from '@/components/ui/list-row';
+import { useNotifications } from '@/components/ui/notifications';
 import { QueryState } from '@/components/ui/query-state';
 import { PeriodBadge } from '@/components/ui/status-badge';
 import {
@@ -21,8 +22,8 @@ import { discountText } from '@/features/vouchers/utils/discount-text';
 import { useUser } from '@/lib/auth';
 import type { Voucher } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
-import { formatDay } from '@/utils/format';
-import { inDays, toLocalInput } from '@/utils/local-input';
+import { formatDate } from '@/utils/format';
+import { fromLocalInput, inDays, toLocalInput } from '@/utils/local-input';
 
 type DiscountType = 'amount' | 'percent' | 'shipping';
 
@@ -35,7 +36,13 @@ const discountTypes = (isPlatform: boolean) => [
 
 const voucherSchema = z
   .object({
-    code: z.string().min(1, 'Required').max(100),
+    code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .min(1, 'Required')
+      .max(100)
+      .regex(/^[A-Z0-9]*$/, 'Use only letters and digits, without spaces'),
     discount_type: z.enum(['amount', 'percent', 'shipping']),
     discount_value: z.coerce.number<number | string>().min(1).int(),
     min_spend: z.coerce.number<number | string>().min(0).int().optional(),
@@ -46,11 +53,21 @@ const voucherSchema = z
       .optional()
       .transform((v) => (v === '' || v == null ? undefined : Number(v)))
       .pipe(z.number().int().min(1).max(5).optional()),
+    max_discount: z.coerce.number<number | string>().min(0).int().optional(),
+    starts_at: z.string().min(1, 'Required'),
     expires_at: z.string().min(1, 'Required'),
   })
   .refine((v) => v.discount_type !== 'percent' || v.discount_value <= 100, {
     message: 'Percent discount must be at most 100',
     path: ['discount_value'],
+  })
+  .refine((v) => v.expires_at > v.starts_at, {
+    message: 'The voucher must end after it starts',
+    path: ['expires_at'],
+  })
+  .refine((v) => new Date(v.expires_at) > new Date(), {
+    message: 'The voucher must end in the future',
+    path: ['expires_at'],
   });
 
 type VoucherValues = z.output<typeof voucherSchema>;
@@ -59,7 +76,21 @@ type VoucherFieldsProps = {
   form: UseFormReturn<z.input<typeof voucherSchema>, unknown, VoucherValues>;
   codeLabel: string;
   isPlatform: boolean;
+  isUsed?: boolean;
 };
+
+const toBody = (v: VoucherValues, saved?: Voucher) => ({
+  code: v.code,
+  discount_type: v.discount_type,
+  discount_value: v.discount_value,
+  min_spend: v.min_spend || undefined,
+  usage_limit: v.usage_limit || undefined,
+  per_user_limit: v.per_user_limit,
+  max_discount:
+    v.discount_type === 'percent' ? v.max_discount || undefined : undefined,
+  starts_at: fromLocalInput(v.starts_at, saved?.starts_at),
+  expires_at: fromLocalInput(v.expires_at, saved?.expires_at),
+});
 
 const VALUE_HINTS: Record<DiscountType, string> = {
   amount: 'Rupiah off the products of your shop.',
@@ -67,17 +98,55 @@ const VALUE_HINTS: Record<DiscountType, string> = {
   shipping: 'The most rupiah that you pay for the shipping.',
 };
 
-const VoucherFields = ({ form, codeLabel, isPlatform }: VoucherFieldsProps) => {
+const VoucherFields = ({
+  form,
+  codeLabel,
+  isPlatform,
+  isUsed,
+}: VoucherFieldsProps) => {
   const { register, formState, watch } = form;
-  const [type, value, least] = watch([
+  const [type = 'amount', value, least, most] = watch([
     'discount_type',
     'discount_value',
     'min_spend',
+    'max_discount',
   ]);
+  const limit = (
+    <Input
+      label="Usage limit"
+      type="number"
+      hint="For all buyers together. Empty means no limit."
+      registration={register('usage_limit')}
+      error={formState.errors['usage_limit']}
+    />
+  );
+  const end = (
+    <Input
+      label="Expires at"
+      type="datetime-local"
+      registration={register('expires_at')}
+      error={formState.errors['expires_at']}
+    />
+  );
+  if (isUsed)
+    return (
+      <>
+        <p className="text-sm">
+          Buyers used this voucher, so only the limit and the end can change.
+        </p>
+        {limit}
+        {end}
+      </>
+    );
+  const canBeFree =
+    type === 'amount' &&
+    Number(value) > 0 &&
+    (Number(least) || 0) <= Number(value);
   return (
     <>
       <Input
         label={codeLabel}
+        className="uppercase"
         hint="Buyers see this code at checkout, for example HEMAT10."
         registration={register('code')}
         error={formState.errors['code']}
@@ -91,10 +160,19 @@ const VoucherFields = ({ form, codeLabel, isPlatform }: VoucherFieldsProps) => {
       <Input
         label="Discount value"
         type="number"
-        hint={VALUE_HINTS[type ?? 'amount']}
+        hint={VALUE_HINTS[type]}
         registration={register('discount_value')}
         error={formState.errors['discount_value']}
       />
+      {type === 'percent' && (
+        <Input
+          label="Maximum discount"
+          type="number"
+          hint="The most rupiah that one order can save. Empty means no maximum."
+          registration={register('max_discount')}
+          error={formState.errors['max_discount']}
+        />
+      )}
       <Input
         label="Min spend"
         type="number"
@@ -102,13 +180,7 @@ const VoucherFields = ({ form, codeLabel, isPlatform }: VoucherFieldsProps) => {
         registration={register('min_spend')}
         error={formState.errors['min_spend']}
       />
-      <Input
-        label="Usage limit"
-        type="number"
-        hint="For all buyers together. Empty means no limit."
-        registration={register('usage_limit')}
-        error={formState.errors['usage_limit']}
-      />
+      {limit}
       <Input
         label="Uses per buyer (1-5)"
         type="number"
@@ -117,22 +189,32 @@ const VoucherFields = ({ form, codeLabel, isPlatform }: VoucherFieldsProps) => {
         error={formState.errors['per_user_limit']}
       />
       <Input
-        label="Expires at"
+        label="Starts at"
         type="datetime-local"
-        registration={register('expires_at')}
-        error={formState.errors['expires_at']}
+        registration={register('starts_at')}
+        error={formState.errors['starts_at']}
       />
+      {end}
       {Number(value) > 0 && (
-        <p className="rounded-md border border-dashed p-3 text-sm">
-          Buyers see:{' '}
-          <strong>
-            {discountText({
-              discount_type: type ?? 'amount',
-              discount_value: Number(value),
-              min_spend: Number(least) || 0,
-            })}
-          </strong>
-        </p>
+        <div className="space-y-1 rounded-md border border-dashed p-3 text-sm">
+          <p>
+            Buyers see:{' '}
+            <strong>
+              {discountText({
+                discount_type: type,
+                discount_value: Number(value),
+                min_spend: Number(least) || 0,
+                max_discount: type === 'percent' ? Number(most) || 0 : 0,
+              })}
+            </strong>
+          </p>
+          {canBeFree && (
+            <p className="text-destructive">
+              A small order is free with this voucher. Use a min spend above the
+              discount.
+            </p>
+          )}
+        </div>
       )}
     </>
   );
@@ -153,9 +235,11 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
               code: voucher.code,
               discount_type: voucher.discount_type as DiscountType,
               discount_value: voucher.discount_value,
-              min_spend: voucher.min_spend,
-              usage_limit: voucher.usage_limit,
+              min_spend: voucher.min_spend || undefined,
+              usage_limit: voucher.usage_limit || undefined,
               per_user_limit: voucher.per_user_limit || undefined,
+              max_discount: voucher.max_discount || undefined,
+              starts_at: toLocalInput(voucher.starts_at),
               expires_at: toLocalInput(voucher.expires_at),
             },
           }}
@@ -163,17 +247,7 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
             updateVoucher.mutate(
               {
                 id: voucher.id,
-                body: {
-                  code: v.code,
-                  discount_type: v.discount_type,
-                  discount_value: Number(v.discount_value),
-                  min_spend: v.min_spend ? Number(v.min_spend) : undefined,
-                  usage_limit: v.usage_limit
-                    ? Number(v.usage_limit)
-                    : undefined,
-                  per_user_limit: v.per_user_limit,
-                  expires_at: new Date(v.expires_at).toISOString(),
-                },
+                body: toBody(v, voucher),
               },
               { onSuccess: () => setEditing(false) },
             )
@@ -185,6 +259,7 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
                 form={form}
                 codeLabel="Voucher code"
                 isPlatform={isPlatform}
+                isUsed={voucher.used_count > 0}
               />
               <Button
                 type="submit"
@@ -212,6 +287,7 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
       title={voucher.code}
       badge={
         <PeriodBadge
+          startsAt={voucher.starts_at}
           endsAt={voucher.expires_at}
           isUsedUp={
             voucher.usage_limit > 0 && voucher.used_count >= voucher.usage_limit
@@ -239,8 +315,9 @@ const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
         Used {voucher.used_count}
         {voucher.usage_limit > 0 && ` of ${voucher.usage_limit}`}
         {voucher.per_user_limit > 0 && ` · ${voucher.per_user_limit} per buyer`}
-        {' · Until '}
-        {formatDay(voucher.expires_at)}
+      </p>
+      <p className="text-muted-foreground">
+        {formatDate(voucher.starts_at)} to {formatDate(voucher.expires_at)}
       </p>
     </ListRow>
   );
@@ -254,6 +331,8 @@ const SellerVouchersRoute = () => {
     queryConfig: { enabled: !!user },
   });
   const createVoucher = useCreateVoucher();
+  const notify = useNotifications((s) => s.addNotification);
+  const [created, setCreated] = useState(0);
   const isPlatform = !!user?.is_admin;
   const vouchers = vouchersQuery.data?.items ?? [];
 
@@ -261,24 +340,26 @@ const SellerVouchersRoute = () => {
     <ContentLayout title="Seller vouchers">
       <Head title="Seller vouchers" />
       <div className="grid gap-6 lg:grid-cols-3">
-        <FormPanel title="Create voucher" openLabel="New voucher">
+        <FormPanel key={created} title="Create voucher" openLabel="New voucher">
           <Form
             schema={voucherSchema}
             options={{
               defaultValues: {
                 discount_type: 'amount',
+                starts_at: toLocalInput(new Date()),
                 expires_at: toLocalInput(inDays(30)),
               },
             }}
             onSubmit={(v) =>
-              createVoucher.mutate({
-                code: v.code,
-                discount_type: v.discount_type,
-                discount_value: Number(v.discount_value),
-                min_spend: v.min_spend ? Number(v.min_spend) : undefined,
-                usage_limit: v.usage_limit ? Number(v.usage_limit) : undefined,
-                per_user_limit: v.per_user_limit,
-                expires_at: new Date(v.expires_at).toISOString(),
+              createVoucher.mutate(toBody(v), {
+                onSuccess: () => {
+                  notify({
+                    type: 'success',
+                    title: 'Voucher created',
+                    message: 'Buyers see it in your shop and at checkout.',
+                  });
+                  setCreated((n) => n + 1);
+                },
               })
             }
           >

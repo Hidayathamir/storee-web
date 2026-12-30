@@ -15,14 +15,15 @@ import ProductDetailRoute from '../product-detail';
 
 test('storefront lists products from API', async () => {
   await renderApp(<Storefront />, { user: null });
+  const list = within(await screen.findByRole('main'));
   expect(
-    await screen.findByText('Keyboard Mekanik RGB 75%'),
-  ).toBeInTheDocument();
+    (await list.findAllByText('Keyboard Mekanik RGB 75%')).length,
+  ).toBeGreaterThan(0);
 });
 
 test('storefront search filters via _search endpoint', async () => {
   await renderApp(<Storefront />, { user: null });
-  await screen.findByText('Keyboard Mekanik RGB 75%');
+  await screen.findAllByText('Keyboard Mekanik RGB 75%');
 
   await userEvent.type(
     screen.getByPlaceholderText(/search products/i),
@@ -38,10 +39,12 @@ test('storefront search filters via _search endpoint', async () => {
   ).toBeInTheDocument();
 });
 
-test('the home page of a small shop shows each product once', async () => {
+test('the home page of a small shop shows only the flash sale above the list', async () => {
   await renderApp(<Storefront />, { user: null });
+  const row = await screen.findByRole('region', { name: 'Flash sale' });
+  expect(within(row).getByText('Keyboard Mekanik RGB 75%')).toBeInTheDocument();
   await waitFor(() =>
-    expect(screen.getAllByText('Keyboard Mekanik RGB 75%')).toHaveLength(1),
+    expect(screen.getAllByText('Keyboard Mekanik RGB 75%')).toHaveLength(2),
   );
   expect(
     screen.queryByRole('region', { name: 'Best sellers' }),

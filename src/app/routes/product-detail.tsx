@@ -19,6 +19,7 @@ import {
   DealProducts,
 } from '@/features/bundle-deals/components/product-deals';
 import { useBuy } from '@/features/cart/api/buy';
+import { FlashInfo } from '@/features/flash-sales/components/flash-info';
 import {
   useRecommendedProducts,
   useRecordView,
@@ -30,6 +31,7 @@ import { RemoveProductButton } from '@/features/products/components/remove-produ
 import { ReportProductButton } from '@/features/products/components/report-product-button';
 import { SaleTag } from '@/features/products/components/sale-tag';
 import { BanButton } from '@/features/users/components/ban-button';
+import { ShopVouchers } from '@/features/vouchers/components/shop-vouchers';
 import {
   useAddToWishlist,
   useRemoveFromWishlist,
@@ -219,7 +221,7 @@ const ProductDetail = () => {
         ← All products
       </Link>
       <div className="mt-4 grid gap-6 md:grid-cols-2">
-        <div>
+        <div className="min-w-0">
           <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-muted">
             {(product.images?.[imageIndex] ?? product.images?.[0]) ? (
               <img
@@ -264,7 +266,7 @@ const ProductDetail = () => {
             </div>
           )}
         </div>
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <h1 className="text-2xl font-bold">{product.name}</h1>
           {product.review_count > 0 ? (
             <p className="flex items-center gap-1 text-sm text-muted-foreground">
@@ -284,12 +286,18 @@ const ProductDetail = () => {
             )
           )}
           <PriceBlock variants={variants} selected={selectedVariant} />
+          <FlashInfo
+            variants={variants}
+            selected={selectedVariant}
+            quantity={quantity}
+          />
           {product.status === 'removed' && (
             <p className="rounded border border-destructive p-3 text-sm">
               An admin removed this product. Reason: {product.removed_reason}
             </p>
           )}
           <DealBadge productId={product.id} />
+          <ShopVouchers sellerId={product.seller_id} />
           <p className="whitespace-pre-line text-sm text-muted-foreground">
             {product.description}
           </p>

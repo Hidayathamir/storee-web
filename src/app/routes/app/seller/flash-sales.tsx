@@ -1,7 +1,6 @@
 import { useQueries } from '@tanstack/react-query';
 import { Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
@@ -9,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Form, Input, FormPanel } from '@/components/ui/form';
 import { List, ListRow } from '@/components/ui/list-row';
+import { useNotifications } from '@/components/ui/notifications';
 import { QueryState } from '@/components/ui/query-state';
 import { PeriodBadge } from '@/components/ui/status-badge';
 import {
@@ -17,22 +17,24 @@ import {
   useFlashSales,
   useUpdateFlashSale,
 } from '@/features/flash-sales/api/flash-sales';
+import {
+  EMPTY_ITEM,
+  FlashSaleItems,
+} from '@/features/flash-sales/components/flash-sale-items';
+import {
+  flashSalePeriodSchema,
+  flashSaleSchema,
+  VariantInfo,
+} from '@/features/flash-sales/utils/schema';
 import { useProducts } from '@/features/products/api/get-products';
 import { getProductVariants } from '@/features/seller/api/products';
 import { useUser } from '@/lib/auth';
 import type { FlashSale } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
 import { formatPrice, formatDate } from '@/utils/format';
-import { inDays, toLocalInput } from '@/utils/local-input';
+import { fromLocalInput, inDays, toLocalInput } from '@/utils/local-input';
 import { plural } from '@/utils/plural';
 import { variantName } from '@/utils/variant-name';
-
-type VariantInfo = {
-  name: string;
-  price: number;
-  stock: number;
-  image?: string;
-};
 
 const FlashSaleVariantRow = ({
   variantId,
@@ -91,11 +93,7 @@ const FlashSaleRow = ({
     return (
       <li className="bg-muted/40 p-4">
         <Form
-          schema={flashSaleSchema.pick({
-            name: true,
-            starts_at: true,
-            ends_at: true,
-          })}
+          schema={flashSalePeriodSchema}
           options={{
             defaultValues: {
               name: sale.name,
@@ -109,8 +107,8 @@ const FlashSaleRow = ({
                 id: sale.id,
                 body: {
                   name: v.name,
-                  starts_at: new Date(v.starts_at).toISOString(),
-                  ends_at: new Date(v.ends_at).toISOString(),
+                  starts_at: fromLocalInput(v.starts_at, sale.starts_at),
+                  ends_at: fromLocalInput(v.ends_at, sale.ends_at),
                 },
               },
               { onSuccess: () => setEditing(false) },
@@ -189,22 +187,13 @@ const FlashSaleRow = ({
         )
       }
     >
-      <p>{plural(sale.variants.length, 'variant')}</p>
+      <p>{plural(sale.variants.length, 'product')}</p>
       <p className="text-muted-foreground">
         {formatDate(sale.starts_at)} to {formatDate(sale.ends_at)}
       </p>
     </ListRow>
   );
 };
-
-const flashSaleSchema = z.object({
-  name: z.string().min(1, 'Required').max(255),
-  starts_at: z.string().min(1, 'Required'),
-  ends_at: z.string().min(1, 'Required'),
-  variant_id: z.coerce.number<number | string>().int(),
-  flash_price: z.coerce.number<number | string>().min(0).int(),
-  flash_stock: z.coerce.number<number | string>().min(0).int(),
-});
 
 const SellerFlashSalesRoute = () => {
   const userQuery = useUser();
@@ -220,6 +209,8 @@ const SellerFlashSalesRoute = () => {
     queryConfig: { enabled: !!userQuery.data?.id },
   });
   const createSale = useCreateFlashSale();
+  const notify = useNotifications((s) => s.addNotification);
+  const [created, setCreated] = useState(0);
   const sales = salesQuery.data?.items ?? [];
   const allProducts = productsQuery.data?.pages.flatMap((p) => p.items) ?? [];
   // The reason remaining pages load automatically is because the variant dropdown and row labels must cover every product, not just the first page.
@@ -251,97 +242,80 @@ const SellerFlashSalesRoute = () => {
       });
     });
   });
-  const priceHint = (id: unknown) => {
-    const info = variantMap.get(Number(id)) ?? [...variantMap.values()][0];
-    return (
-      info &&
-      `The normal price is ${formatPrice(info.price)}, and ${info.stock} are in stock.`
-    );
-  };
-  const variants = [...variantMap].map(([id, { name }]) => ({ id, name }));
+  const isLoadingVariants =
+    !productsQuery.isError &&
+    (productsQuery.isLoading ||
+      hasNextPage ||
+      variantQueries.some((query) => query.isLoading));
 
   return (
     <ContentLayout title="Seller flash sales">
       <Head title="Seller flash sales" />
       <div className="grid gap-6 lg:grid-cols-3">
-        <FormPanel title="Create flash sale" openLabel="New flash sale">
+        <FormPanel
+          key={created}
+          title="Create flash sale"
+          openLabel="New flash sale"
+        >
           <Form
-            schema={flashSaleSchema}
+            schema={flashSaleSchema(variantMap)}
             options={{
               defaultValues: {
                 starts_at: toLocalInput(new Date()),
                 ends_at: toLocalInput(inDays(1)),
+                variants: [EMPTY_ITEM],
               },
             }}
             onSubmit={(v) =>
-              createSale.mutate({
-                name: v.name,
-                starts_at: new Date(v.starts_at).toISOString(),
-                ends_at: new Date(v.ends_at).toISOString(),
-                variants: [
-                  {
-                    variant_id: Number(v.variant_id),
-                    flash_price: Number(v.flash_price),
-                    flash_stock: Number(v.flash_stock),
+              createSale.mutate(
+                {
+                  ...v,
+                  starts_at: fromLocalInput(v.starts_at),
+                  ends_at: fromLocalInput(v.ends_at),
+                },
+                {
+                  onSuccess: () => {
+                    notify({
+                      type: 'success',
+                      title: 'Flash sale created',
+                      message:
+                        'Buyers see the lower price while the sale runs.',
+                    });
+                    setCreated((n) => n + 1);
                   },
-                ],
-              })
+                },
+              )
             }
           >
-            {({ register, formState, watch }) => (
+            {(form) => (
               <>
                 <Input
                   label="Name"
                   hint="Only you see this name."
-                  registration={register('name')}
-                  error={formState.errors['name']}
+                  registration={form.register('name')}
+                  error={form.formState.errors['name']}
                 />
                 <Input
                   label="Starts at"
                   type="datetime-local"
-                  registration={register('starts_at')}
-                  error={formState.errors['starts_at']}
+                  registration={form.register('starts_at')}
+                  error={form.formState.errors['starts_at']}
                 />
                 <Input
                   label="Ends at"
                   type="datetime-local"
-                  registration={register('ends_at')}
-                  error={formState.errors['ends_at']}
+                  registration={form.register('ends_at')}
+                  error={form.formState.errors['ends_at']}
                 />
-                <label className="block text-sm font-medium">
-                  Product
-                  <select
-                    className="mt-1 block min-h-11 w-full rounded-md border bg-card p-2 text-sm"
-                    {...register('variant_id')}
-                    disabled={variants.length === 0}
-                  >
-                    {variants.length === 0 && (
-                      <option value="">No variants available</option>
-                    )}
-                    {variants.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <Input
-                  label="Flash price"
-                  type="number"
-                  hint={priceHint(watch('variant_id'))}
-                  registration={register('flash_price')}
-                  error={formState.errors['flash_price']}
-                />
-                <Input
-                  label="Flash stock"
-                  type="number"
-                  hint="How many you sell for this price."
-                  registration={register('flash_stock')}
-                  error={formState.errors['flash_stock']}
+                <FlashSaleItems
+                  form={form}
+                  variantMap={variantMap}
+                  isLoading={isLoadingVariants}
                 />
                 <Button
                   type="submit"
                   size="sm"
+                  className="block"
                   isLoading={createSale.isPending}
                 >
                   Create

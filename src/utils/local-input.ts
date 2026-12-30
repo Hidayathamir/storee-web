@@ -11,3 +11,9 @@ export const inDays = (days: number) => {
   d.setDate(d.getDate() + days);
   return d;
 };
+
+// The reason an untouched field keeps the saved time is because a datetime-local field has no seconds.
+export const fromLocalInput = (value: string, saved?: string) =>
+  saved && toLocalInput(saved) === value
+    ? saved
+    : new Date(value).toISOString();

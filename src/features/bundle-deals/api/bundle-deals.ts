@@ -5,7 +5,7 @@ import { BundleDeal } from '@/types/api';
 
 type BundleDealList = { items: BundleDeal[] };
 
-export const dealText = (deal: BundleDeal) =>
+export const dealText = (deal: Pick<BundleDeal, 'min_quantity' | 'percent'>) =>
   `Buy ${deal.min_quantity} or more, get ${deal.percent}% off`;
 
 export const useBundleDeals = () =>

@@ -13,6 +13,7 @@ import {
 } from '@/features/categories/api/get-categories';
 import { CategoryTiles } from '@/features/categories/components/category-tiles';
 import {
+  useOnSaleProducts,
   useRecommendedProducts,
   useViewedProducts,
 } from '@/features/products/api/get-picks';
@@ -107,6 +108,9 @@ const Storefront = () => {
     searchParams.get('max_price') ?? '',
   );
   const loggedIn = useLoggedIn();
+  const onSaleQuery = useOnSaleProducts();
+  // The reason the row waits for its products is because an empty box would push the list down and then go away.
+  const onSale = { data: onSaleQuery.data, isLoading: false };
 
   // The reason categories load for guests too is because GET /api/categories is public now, so the filter works before login.
   const categoriesQuery = useCategories();
@@ -188,6 +192,7 @@ const Storefront = () => {
         <>
           <h1 className="sr-only">Products from independent sellers</h1>
           <CategoryTiles />
+          <ProductRow title="Flash sale" query={onSale} />
           {!isSmallShop && (
             <Picks loggedIn={loggedIn} isWaiting={searchQuery.isLoading} />
           )}

@@ -79,6 +79,13 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - A payout uses the last bank account again, or another one. The page shows only the last digits of the account.
 - An error says what happened in simple words (`src/lib/error-text.ts`). It never shows the text of a server crash.
 - Seller forms explain each field that is not clear, and the voucher form shows what buyers will see.
+- After a seller creates a voucher, a flash sale or a bundle deal, the form closes and gets empty, and a message says that it worked.
+- A flash sale can have more than one product. The form asks for the product first, and says at the field when the price or the stock is wrong.
+- The voucher form warns when a small order would be free. A voucher that buyers used shows only its limit and its end.
+- The product page shows a clock for the flash sale, the units left, and the vouchers of the shop. The shop page shows the vouchers too.
+- When a buyer takes more than the flash stock, the product page and the cart say how many have which price.
+- The home page shows a "Flash sale" row, also in a small shop.
+- On a phone, a tap on a link in the menu closes the menu.
 - The side menu has no page that the top bar or "My account" already has: addresses, profile and notifications are there.
 - Orange means "buy": prices, sale labels, "Add to cart", "Checkout", "Place order", "Pay now", cart count. Red is for delete, ban and cancel an order only. All other buttons are navy.
 - Titles use Rubik; other text uses Inter.

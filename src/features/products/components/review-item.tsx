@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
 import { Form, Textarea } from '@/components/ui/form';
+import { useNotifications } from '@/components/ui/notifications';
 import { PhotoLink } from '@/components/ui/photo-link';
 import { paths } from '@/config/paths';
 import { PeerAvatar, peerName } from '@/features/chat/components/peer-avatar';
@@ -29,6 +30,7 @@ const ReplyForm = ({
   onDone: () => void;
 }) => {
   const reply = useReplyToReview();
+  const notify = useNotifications((s) => s.addNotification);
   const isSending = useRef(false);
   return (
     <Form
@@ -43,7 +45,10 @@ const ReplyForm = ({
             onSettled: () => {
               isSending.current = false;
             },
-            onSuccess: onDone,
+            onSuccess: () => {
+              notify({ type: 'success', title: 'Reply saved' });
+              onDone();
+            },
           },
         );
       }}

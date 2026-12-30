@@ -108,7 +108,16 @@ test('seller creates and deletes a flash sale', async () => {
   await renderApp(<SellerFlashSalesRoute />, { user: null });
   expect(await screen.findByText(/Flash Sale Payday/)).toBeInTheDocument();
 
+  await userEvent.click(
+    screen.getAllByRole('button', { name: /^delete$/i })[0],
+  );
+  await waitFor(() =>
+    expect(screen.queryByText('Flash Sale Payday')).not.toBeInTheDocument(),
+  );
+
   await userEvent.type(screen.getByLabelText(/^name$/i), 'New Sale');
+  await screen.findByRole('option', { name: /keyboard/i });
+  await userEvent.selectOptions(screen.getByLabelText('Product'), '10');
   const starts = screen.getAllByLabelText(/starts at/i)[0];
   fireEvent.change(starts, { target: { value: '2030-12-25T10:00' } });
   fireEvent.change(screen.getAllByLabelText(/ends at/i)[0], {
@@ -118,13 +127,7 @@ test('seller creates and deletes a flash sale', async () => {
   await userEvent.type(screen.getByLabelText(/flash stock/i), '2');
   await userEvent.click(screen.getByRole('button', { name: /^create$/i }));
   expect(await screen.findByText('New Sale')).toBeInTheDocument();
-
-  await userEvent.click(
-    screen.getAllByRole('button', { name: /^delete$/i })[0],
-  );
-  await waitFor(() =>
-    expect(screen.queryByText('Flash Sale Payday')).not.toBeInTheDocument(),
-  );
+  expect(screen.getByLabelText(/^name$/i)).toHaveValue('');
 });
 
 test('seller edits a product', async () => {
