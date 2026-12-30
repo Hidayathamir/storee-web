@@ -62,7 +62,7 @@ export const ProductCard = ({ product }: { product: Product }) => {
           </span>
         )}
         <div className="space-y-1 p-3">
-          <p className="truncate text-sm font-medium text-card-foreground">
+          <p className="line-clamp-2 min-h-10 break-words text-sm font-medium text-card-foreground">
             {product.name}
           </p>
           {product.seller?.name && (

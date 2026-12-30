@@ -20,6 +20,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { paths } from '@/config/paths';
 import { useUnreadChats } from '@/features/chat/api/chats';
 import { useUnreadCount } from '@/features/notifications/api/notifications';
+import { useOrders } from '@/features/orders/api/orders';
 import { useUser } from '@/lib/auth';
 
 const ORDER_LINKS = [
@@ -60,6 +61,39 @@ const Row = ({ to, name, icon: Icon, badge }: RowProps) => (
     </Link>
   </li>
 );
+
+const MAX_COUNT = 9;
+
+const OrderLink = ({
+  name,
+  status,
+  icon: Icon,
+}: (typeof ORDER_LINKS)[number]) => {
+  const isOpen = status !== 'completed';
+  const { data } = useOrders({
+    params: { status, limit: MAX_COUNT + 1 },
+    queryConfig: { enabled: isOpen },
+  });
+  const count = isOpen ? (data?.pages[0]?.items.length ?? 0) : 0;
+  return (
+    <li>
+      <Link
+        to={paths.app.orders.getHref(status)}
+        className="flex flex-col items-center gap-2 rounded-md py-2 hover:bg-accent"
+      >
+        <span className="relative">
+          <Icon className="size-6" aria-hidden="true" />
+          {count > 0 && (
+            <span className="absolute -right-3 -top-2 min-w-5 rounded-full bg-buy px-1 text-center text-xs font-semibold leading-5 text-white">
+              {count > MAX_COUNT ? `${MAX_COUNT}+` : count}
+            </span>
+          )}
+        </span>
+        {name}
+      </Link>
+    </li>
+  );
+};
 
 const AccountHomeRoute = () => {
   const user = useUser().data;
@@ -110,16 +144,8 @@ const AccountHomeRoute = () => {
             </Link>
           </div>
           <ul className="mt-2 grid grid-cols-4 gap-2 text-center text-xs">
-            {ORDER_LINKS.map(({ name, status, icon: Icon }) => (
-              <li key={status}>
-                <Link
-                  to={paths.app.orders.getHref(status)}
-                  className="flex flex-col items-center gap-2 rounded-md py-2 hover:bg-accent"
-                >
-                  <Icon className="size-6" aria-hidden="true" />
-                  {name}
-                </Link>
-              </li>
+            {ORDER_LINKS.map((link) => (
+              <OrderLink key={link.status} {...link} />
             ))}
           </ul>
         </section>

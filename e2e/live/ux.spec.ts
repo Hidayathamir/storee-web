@@ -49,7 +49,7 @@ test('a guest keeps the choice through the login and pays', async ({
 
   await page.getByRole('button', { name: /cancel order/i }).click();
   await page.getByRole('button', { name: /yes, cancel/i }).click();
-  await expect(page.getByText(/went back to the buyer/i)).toBeVisible();
+  await expect(page.getByText(/went back to you/i)).toBeVisible();
   await page.getByRole('button', { name: /buy again/i }).click();
   await expect(page).toHaveURL(/\/app\/cart/);
   await expect(page.getByText(product.name).first()).toBeVisible();

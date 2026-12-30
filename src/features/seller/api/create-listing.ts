@@ -4,6 +4,8 @@ import { CreateProductRequest } from '@/types/api';
 import { randomId } from '@/utils/random-id';
 import { slugify } from '@/utils/slugify';
 
+import { makeSku } from '../utils/make-sku';
+
 import {
   createProduct,
   createVariant,
@@ -21,7 +23,7 @@ const createListing = async ({ price, stock, photos, ...details }: Listing) => {
   const end = randomId().slice(0, 8);
   // The reason the address gets a random end is because two shops can sell a product with the same name, but an address must be unique.
   const slug = `${slugify(details.name).slice(0, 200) || 'product'}-${end}`;
-  const sku = `${slugify(details.name).slice(0, 20) || 'item'}-${end}`;
+  const sku = makeSku(details.name, end);
   // The reason the product starts as a draft is because buyers must not see it before it has a price.
   const product = await createProduct({
     ...details,
@@ -32,7 +34,7 @@ const createListing = async ({ price, stock, photos, ...details }: Listing) => {
   try {
     await createVariant({
       productId: product.id,
-      body: { sku: sku.toUpperCase(), price, stock, options: [] },
+      body: { sku, price, stock, options: [] },
     });
     let images: string[] = [];
     for (const file of photos)

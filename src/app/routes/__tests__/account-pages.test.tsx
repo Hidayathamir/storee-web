@@ -240,7 +240,7 @@ test('addresses page edits, sets default, and deletes an address', async () => {
       user_id: 1,
       label: 'office',
       recipient_name: 'Rizky Pratama',
-      phone: '0812',
+      phone: '081234567890',
       province: 'DKI Jakarta',
       city: 'Jakarta',
       district: 'Kebayoran',

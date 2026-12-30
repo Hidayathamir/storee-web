@@ -9,6 +9,7 @@ import type { Product, ProductVariant } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { confirmDelete } from '@/utils/confirm-delete';
 import { formatPrice } from '@/utils/format';
+import { randomId } from '@/utils/random-id';
 
 import {
   useCreateVariant,
@@ -16,6 +17,7 @@ import {
   useProductVariants,
   useUpdateVariant,
 } from '../api/products';
+import { makeSku } from '../utils/make-sku';
 
 const variantSchema = z.object({
   sku: z.string().min(1, 'Required').max(100),
@@ -24,6 +26,15 @@ const variantSchema = z.object({
   option_name: z.string().max(50).optional(),
   option_value: z.string().max(50).optional(),
   extra_options: z.string().optional(),
+});
+
+// The reason a new variant needs its choice is because buyers cannot tell two variants without it apart.
+const newVariantSchema = z.object({
+  option_name: z.string().trim().min(1, 'Required').max(50),
+  option_value: z.string().trim().min(1, 'Required').max(50),
+  price: z.coerce.number<number | string>().min(1, 'At least 1').int(),
+  stock: z.coerce.number<number | string>().min(0).int(),
+  sku: z.string().trim().max(100),
 });
 
 const VariantRow = ({ variant }: { variant: ProductVariant }) => {
@@ -188,6 +199,8 @@ export const VariantList = ({ product, onAdd }: VariantListProps) => {
   // The reason variants load from the variants endpoint is because the product list returns empty variant arrays, so product.variants is always empty here.
   const variantsQuery = useProductVariants({ productId: product.id });
   const variants = variantsQuery.data?.items ?? [];
+  const hasNameless =
+    variants.length > 1 && variants.some((v) => !v.options.length);
   return (
     <div>
       <p className="text-sm font-medium">Variants</p>
@@ -218,6 +231,12 @@ export const VariantList = ({ product, onAdd }: VariantListProps) => {
             No variants yet. Add one, so that buyers can buy this product.
           </p>
         )}
+      {hasNameless && (
+        <p role="status" className="mt-2 rounded-md bg-muted p-3 text-sm">
+          A variant has no option yet, so buyers see its code. Choose “Edit
+          variant” and give it one.
+        </p>
+      )}
       {!adding ? (
         <Button
           size="sm"
@@ -232,14 +251,14 @@ export const VariantList = ({ product, onAdd }: VariantListProps) => {
         </Button>
       ) : (
         <Form
-          schema={variantSchema}
+          schema={newVariantSchema}
           options={{
             defaultValues: {
-              sku: '',
-              price: 0,
-              stock: 0,
-              option_name: '',
+              option_name: variants.at(-1)?.options[0]?.name ?? '',
               option_value: '',
+              price: variants.at(-1)?.price ?? '',
+              stock: 1,
+              sku: '',
             },
           }}
           onSubmit={(v) =>
@@ -247,13 +266,15 @@ export const VariantList = ({ product, onAdd }: VariantListProps) => {
               {
                 productId: product.id,
                 body: {
-                  sku: v.sku,
-                  price: Number(v.price),
-                  stock: Number(v.stock),
-                  options:
-                    v.option_name && v.option_value
-                      ? [{ name: v.option_name, value: v.option_value }]
-                      : [],
+                  sku:
+                    v.sku ||
+                    makeSku(
+                      `${v.option_value} ${product.name}`,
+                      randomId().slice(0, 8),
+                    ),
+                  price: v.price,
+                  stock: v.stock,
+                  options: [{ name: v.option_name, value: v.option_value }],
                 },
               },
               { onSuccess: () => setAdding(false) },
@@ -263,9 +284,16 @@ export const VariantList = ({ product, onAdd }: VariantListProps) => {
           {({ register, formState }) => (
             <>
               <Input
-                label="Variant SKU"
-                registration={register('sku')}
-                error={formState.errors['sku']}
+                label="Option name"
+                hint="What the buyer chooses, for example Size or Colour."
+                registration={register('option_name')}
+                error={formState.errors['option_name']}
+              />
+              <Input
+                label="Option value"
+                hint="This variant, for example Large or Black."
+                registration={register('option_value')}
+                error={formState.errors['option_value']}
               />
               <Input
                 label="Variant price"
@@ -280,14 +308,10 @@ export const VariantList = ({ product, onAdd }: VariantListProps) => {
                 error={formState.errors['stock']}
               />
               <Input
-                label="Option name"
-                registration={register('option_name')}
-                error={formState.errors['option_name']}
-              />
-              <Input
-                label="Option value"
-                registration={register('option_value')}
-                error={formState.errors['option_value']}
+                label="Variant SKU"
+                hint="Your own code for it. Empty means Storee makes one."
+                registration={register('sku')}
+                error={formState.errors['sku']}
               />
               <Button
                 type="submit"

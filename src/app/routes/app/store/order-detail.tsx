@@ -37,7 +37,7 @@ const REFUND_REASONS: Record<string, string> = {
   not_shipped: 'the seller did not ship in time.',
   returned: 'the return was approved.',
   shop_closed: 'the shop is closed.',
-  buyer_cancelled: 'the buyer cancelled the order before it was shipped.',
+  buyer_cancelled: 'the order was cancelled before it was shipped.',
 };
 
 const OrderDetailRoute = () => {
@@ -206,7 +206,10 @@ const OrderDetailRoute = () => {
               )}
             {chatWith && (
               <Link
-                to={paths.app.chat.getHref(chatWith.id)}
+                to={paths.app.chat.getHref(
+                  chatWith.id,
+                  isBuyer ? order.items[0]?.product_id : undefined,
+                )}
                 className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
               >
                 Chat with {chatWith.role}
@@ -264,7 +267,8 @@ const OrderDetailRoute = () => {
           <section className="rounded border bg-card p-4 text-sm">
             <h2 className="font-semibold">Refund</h2>
             <p className="mt-1">
-              {formatPrice(order.refund.amount)} went back to the buyer:{' '}
+              {formatPrice(order.refund.amount)} went back to{' '}
+              {isBuyer ? 'you' : 'the buyer'}:{' '}
               {REFUND_REASONS[order.refund.reason] ?? order.refund.reason}
             </p>
           </section>
@@ -336,10 +340,7 @@ const OrderDetailRoute = () => {
                     </span>
                   )}
                   <span>
-                    {isBuyer
-                      ? itemName(i)
-                      : `${i.product_name} (${i.variant_sku})`}{' '}
-                    ×&nbsp;{i.quantity}
+                    {itemName(i)} ×&nbsp;{i.quantity}
                     {isBuyer && order.status === 'completed' && (
                       <Link
                         to={`${paths.product.getHref(i.product_id)}#reviews`}

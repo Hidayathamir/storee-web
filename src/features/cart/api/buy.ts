@@ -27,7 +27,7 @@ export const useBuy = () => {
   const notify = useNotifications((s) => s.addNotification);
   return useMutation({
     mutationFn: putInCart,
-    onSuccess: (cart) => {
+    onSuccess: (cart, { variant_id }) => {
       queryClient.invalidateQueries({ queryKey: ['cart'] });
       const openCart = () => navigate(paths.app.cart.getHref());
       if (!cart) {
@@ -38,8 +38,8 @@ export const useBuy = () => {
         });
         return;
       }
-      // The reason a cart with other products opens first is because the checkout buys everything in it.
-      if (cart.items.length === 1) navigate(paths.app.checkout.getHref());
+      const bought = cart.items.find((item) => item.variant_id === variant_id);
+      if (bought) navigate(paths.app.checkout.getHref([bought.id]));
       else openCart();
     },
   });

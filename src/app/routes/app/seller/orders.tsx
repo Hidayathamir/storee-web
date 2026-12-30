@@ -13,13 +13,14 @@ import { orderStatusLabel } from '@/features/orders/components/order-status';
 import { BalanceLine } from '@/features/payouts/components/balance';
 import { useUser } from '@/lib/auth';
 import type { Order } from '@/types/api';
+import { itemName } from '@/utils/item-name';
 
 const OrderRow = ({ order }: { order: Order }) => (
   <OrderCard order={order}>
     <ul className="mt-1 space-y-0.5 text-sm">
       {order.items.map((i) => (
         <li key={i.id} className="truncate">
-          {i.product_name} ({i.variant_sku}) × {i.quantity}
+          {itemName(i)} × {i.quantity}
         </li>
       ))}
     </ul>

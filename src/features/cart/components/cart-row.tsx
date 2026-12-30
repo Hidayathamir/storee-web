@@ -10,7 +10,15 @@ import { formatPrice } from '@/utils/format';
 
 import { useRemoveCartItem, useUpdateCartItem } from '../api/cart';
 
-export const CartRow = ({ item }: { item: CartItem }) => {
+import { CartCheckbox } from './cart-checkbox';
+
+type CartRowProps = {
+  item: CartItem;
+  isChosen: boolean;
+  onChoose: (isChosen: boolean) => void;
+};
+
+export const CartRow = ({ item, isChosen, onChoose }: CartRowProps) => {
   const updateItem = useUpdateCartItem();
   const removeItem = useRemoveCartItem();
   // The reason the number is kept here is because it must change at once, before the server answers.
@@ -27,7 +35,13 @@ export const CartRow = ({ item }: { item: CartItem }) => {
     item.flash_sale_price != null && item.flash_sale_price < item.price;
 
   return (
-    <li className="flex gap-3 rounded-lg border bg-card p-3 sm:p-4">
+    <li className="flex gap-1 border-t py-3 pr-3 sm:pr-4">
+      <CartCheckbox
+        label={`Buy ${name}`}
+        checked={isChosen}
+        disabled={item.unavailable}
+        onChange={onChoose}
+      />
       {item.image_url ? (
         <img
           src={item.image_url}
@@ -44,7 +58,7 @@ export const CartRow = ({ item }: { item: CartItem }) => {
           No image
         </div>
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="ml-2 flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start justify-between gap-2">
           {item.unavailable ? (
             <p className="text-sm font-medium text-destructive">{name}</p>

@@ -191,9 +191,9 @@ test('your own product has no chat link', async () => {
 });
 
 test.each([
-  { buyer: 1, seller: 2, name: 'Chat with seller', peer: 2 },
-  { buyer: 2, seller: 1, name: 'Chat with buyer', peer: 2 },
-])('an order page has "$name"', async ({ buyer, seller, name, peer }) => {
+  { buyer: 1, seller: 2, name: 'Chat with seller', about: '?product=1' },
+  { buyer: 2, seller: 1, name: 'Chat with buyer', about: '' },
+])('an order page has "$name"', async ({ buyer, seller, name, about }) => {
   db.orders.set(99, {
     ...db.orders.get(99)!,
     user_id: buyer,
@@ -205,7 +205,7 @@ test.each([
   });
   expect(await screen.findByRole('link', { name })).toHaveAttribute(
     'href',
-    `/app/chats/${peer}`,
+    `/app/chats/2${about}`,
   );
 });
 

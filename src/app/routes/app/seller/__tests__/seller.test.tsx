@@ -178,6 +178,11 @@ test('seller creates and edits a product variant', async () => {
   await openDetails();
   await userEvent.click(screen.getByRole('button', { name: /add variant/i }));
   await userEvent.type(screen.getByLabelText(/variant sku/i), 'KB-RGB75-WHT');
+  await userEvent.type(screen.getByLabelText(/option name/i), 'Colour');
+  await userEvent.type(screen.getByLabelText(/option value/i), 'White');
+  fireEvent.change(screen.getByLabelText(/variant price/i), {
+    target: { value: '900' },
+  });
   await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
 
   expect(await screen.findByText('KB-RGB75-WHT')).toBeInTheDocument();
@@ -217,6 +222,11 @@ test('variant edit sends stock only when the seller changed it', async () => {
   await openDetails();
   await userEvent.click(screen.getByRole('button', { name: /add variant/i }));
   await userEvent.type(screen.getByLabelText(/variant sku/i), 'KB-NEW');
+  await userEvent.type(screen.getByLabelText(/option name/i), 'Colour');
+  await userEvent.type(screen.getByLabelText(/option value/i), 'White');
+  fireEvent.change(screen.getByLabelText(/variant price/i), {
+    target: { value: '900' },
+  });
   await userEvent.click(screen.getByRole('button', { name: /save variant/i }));
   await save(/^price$/i, '500');
   await save(/^stock$/i, '77');

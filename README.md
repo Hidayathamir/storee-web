@@ -56,7 +56,10 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - On a phone, only the home, product and shop pages have the product search.
 - A login or a new account opens the shop, or the page where the user came from. "My account" opens a page with links to everything of the user.
 - A user without a product sees "Start selling". The first product opens the shop and the seller menu.
-- "Add to cart" stays on the product page and shows a link to the cart. "Buy now" opens the checkout, or the cart when it has other products, because the checkout buys the whole cart. "Buy now" also sets the quantity in the cart to the number on the page.
+- "Add to cart" stays on the product page and shows a link to the cart. "Buy now" opens the checkout with only this product; the other products stay in the cart.
+- The cart shows the products per shop. The buyer checks what to buy now; at the start everything is checked. The checkout gets the chosen items in its address (`?items=1,2`).
+- A buyer without an address sees the address form at once, with their own name in it. A phone number must look like 081234567890.
+- A new page opens at the top. "Back" returns to the old place in the list.
 - A guest who buys logs in first. The chosen product, variant and quantity then go into the cart.
 - The checkout lists the vouchers for the cart, the biggest saving first. A voucher that does not work yet says why. A code can still be typed.
 - The buyer chooses card or bank transfer. Both are a test, no real money moves.
@@ -73,7 +76,8 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - Titles use Rubik; other text uses Inter.
 - A small shop (all products on one list page) shows no "Recommended" or "Recently viewed" rows on the home page.
 - A product page shows the price under the name (a range until the buyer chooses a variant). Variant buttons show the options; the SKU shows only when several variants have no options.
-- "Add to cart" without a chosen variant asks the buyer to choose one.
+- "Add to cart" without a chosen variant asks the buyer to choose one. A product with one variant without options shows no choice.
+- A chat that starts from an order shows the seller the product. A new variant needs an option name and value; the SKU is optional.
 - On a phone, the buttons that filter a list are one row that scrolls. The main button and the price or total stay at the bottom, and filters and seller forms are closed until the user opens them.
 - An order shows its steps from paid to received. The last finished step is bold. A seller finds the ship form directly below the steps.
 - Seller and admin lists share one row style: photo, title, status, and an action menu. "Photos and stock" opens the photos and variants of a product.

@@ -21,9 +21,9 @@ test('an unavailable cart item blocks checkout and can be removed', async () => 
   await renderApp(<CartRoute />);
 
   expect(await screen.findByText(/no longer available/i)).toBeInTheDocument();
-  expect(screen.getByRole('alert')).toHaveTextContent(/remove unavailable/i);
+  expect(screen.getByText(/choose what you want to buy/i)).toBeInTheDocument();
   expect(
-    screen.queryByRole('button', { name: /checkout/i }),
+    screen.queryByRole('link', { name: /checkout/i }),
   ).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: /remove/i })).toBeEnabled();
 });

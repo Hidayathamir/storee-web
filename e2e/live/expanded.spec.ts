@@ -106,9 +106,10 @@ test('buyer buys with voucher and seller ships order', async ({ page }) => {
 
   await page.getByRole('link', { name: /checkout/i }).click();
   await expect(page.getByRole('heading', { name: /checkout/i })).toBeVisible();
-  const addAddress = page.getByRole('button', { name: /^add address$/i });
-  if (await addAddress.isVisible().catch(() => false)) {
-    await addAddress.click();
+  const addressForm = page.getByLabel(/recipient name/i);
+  const saved = page.getByRole('button', { name: /^add address$/i });
+  await expect(addressForm.or(saved)).toBeVisible();
+  if (await addressForm.isVisible()) {
     await page.getByLabel(/recipient name/i).fill('E2E Tester');
     await page.getByLabel(/phone/i).fill('081234567890');
     await chooseRegion(page);

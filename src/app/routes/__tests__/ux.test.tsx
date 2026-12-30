@@ -4,6 +4,7 @@ import { useLocation } from 'react-router';
 import AccountHomeRoute from '@/app/routes/app/account/home';
 import ProfileRoute from '@/app/routes/app/account/profile';
 import SellerProductsRoute from '@/app/routes/app/seller/products';
+import CartRoute from '@/app/routes/app/store/cart';
 import CheckoutRoute from '@/app/routes/app/store/checkout';
 import OrderDetailRoute from '@/app/routes/app/store/order-detail';
 import ProductDetailRoute from '@/app/routes/product-detail';
@@ -105,7 +106,7 @@ test('a buyer cancels a paid order and gets a refund', async () => {
   expect(screen.getByText(/you get .* back/i)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /yes, cancel/i }));
   expect(
-    await screen.findByText(/the buyer cancelled the order/i),
+    await screen.findByText(/the order was cancelled before/i),
   ).toBeInTheDocument();
   expect(
     screen.getByRole('button', { name: /buy again/i }),
@@ -186,4 +187,58 @@ test('the password has its own form', async () => {
   );
   expect(await screen.findByText('Required')).toBeInTheDocument();
   expect(screen.getByText(/^at least 12 characters$/i)).toBeInTheDocument();
+});
+
+test('a buyer buys only a part of the cart', async () => {
+  signIn();
+  const first = db.cartItems.get(1)!;
+  db.cartItems.set(2, {
+    ...first,
+    id: 2,
+    seller_id: 3,
+    seller_name: 'Toko Tiga',
+  });
+  await renderApp(<CartRoute />);
+  expect(
+    await screen.findByRole('link', { name: 'Checkout (2)' }),
+  ).toHaveAttribute('href', '/app/checkout?items=1,2');
+
+  await userEvent.click(
+    screen.getByRole('checkbox', { name: 'Buy everything from Toko Tiga' }),
+  );
+  expect(screen.getByRole('link', { name: 'Checkout (1)' })).toHaveAttribute(
+    'href',
+    '/app/checkout?items=1',
+  );
+  const all = screen.getByRole('checkbox', { name: /everything in the cart/i });
+  expect(all).not.toBeChecked();
+  await userEvent.click(all);
+  await userEvent.click(all);
+  expect(screen.getByText(/choose what you want to buy/i)).toBeInTheDocument();
+});
+
+test('the checkout takes only the chosen items out of the cart', async () => {
+  signIn();
+  const [product] = db.products.values();
+  db.products.set(product.id, { ...product, seller_id: 2 });
+  const first = db.cartItems.get(1)!;
+  db.cartItems.set(2, { ...first, id: 2 });
+  await renderApp(<CheckoutRoute />, {
+    path: '/app/checkout',
+    url: '/app/checkout?items=2',
+  });
+  const place = await screen.findByRole('button', { name: /place order/i });
+  await waitFor(() => expect(place).toBeEnabled());
+  await userEvent.click(place);
+  await waitFor(() => expect([...db.cartItems.keys()]).toEqual([1]));
+});
+
+test('a buyer without an address sees the form at once', async () => {
+  signIn();
+  db.addresses.clear();
+  await renderApp(<CheckoutRoute />);
+  expect(await screen.findByLabelText('Recipient name')).not.toHaveValue('');
+  await userEvent.type(screen.getByLabelText('Phone'), 'abc');
+  await userEvent.click(screen.getByRole('button', { name: /save address/i }));
+  expect(await screen.findByText(/use a number like/i)).toBeInTheDocument();
 });

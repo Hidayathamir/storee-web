@@ -111,10 +111,13 @@ const SellerProductsRoute = () => {
                     label="Category"
                     registration={register('category_id')}
                     error={formState.errors['category_id']}
-                    options={categories.map((c) => ({
-                      label: c.name,
-                      value: c.id,
-                    }))}
+                    options={[
+                      { label: 'Choose a category', value: '' },
+                      ...categories.map((c) => ({
+                        label: c.name,
+                        value: c.id,
+                      })),
+                    ]}
                   />
                   <div className="grid grid-cols-2 gap-3">
                     <Input
