@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import {
+  chooseRegion,
   API,
   api,
   enterApp,
@@ -36,10 +37,7 @@ test('address create edit delete via UI', async ({ page }) => {
   const addForm = page.locator('section', { hasText: 'Add address' }).last();
   await addForm.getByLabel(/recipient name/i).fill('E2E Tester');
   await addForm.getByLabel(/^phone$/i).fill('081234567890');
-  await addForm.getByLabel(/label/i).fill('home');
-  await addForm.getByLabel(/province/i).fill('DKI Jakarta');
-  await addForm.getByLabel(/^city$/i).fill('Jakarta');
-  await addForm.getByLabel(/district/i).fill('Gambir');
+  await chooseRegion(addForm);
   await addForm.getByLabel(/postal code/i).fill('10110');
   await addForm.getByLabel(/full address/i).fill('Jl. Merdeka 1');
   await addForm.getByRole('button', { name: /^add$/i }).click();
@@ -151,7 +149,7 @@ test('change password wrong current rejected; correct works', async ({
     .click();
   await page.getByLabel(/new password/i).fill(newPassword);
   await page.getByLabel(/current password/i).fill('WrongCurrent123!');
-  await page.getByRole('button', { name: /^save$/i }).click();
+  await page.getByRole('button', { name: /^change password$/i }).click();
   // The reason this gives the save a moment before the API check is because the profile mutation has no visible toast in this flow, so the login probe below is the rejection signal.
   await page.waitForTimeout(1500);
   const stillOld = await fetch(`${API}/api/users/_login`, {
@@ -164,7 +162,7 @@ test('change password wrong current rejected; correct works', async ({
   });
   expect(stillOld.status).toBe(200);
   await page.getByLabel(/current password/i).fill(PASSWORD);
-  await page.getByRole('button', { name: /^save$/i }).click();
+  await page.getByRole('button', { name: /^change password$/i }).click();
   await page.waitForTimeout(1500);
   const withNew = await fetch(`${API}/api/users/_login`, {
     method: 'POST',

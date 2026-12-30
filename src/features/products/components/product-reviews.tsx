@@ -94,7 +94,7 @@ export const ProductReviews = ({
         <div
           role="group"
           aria-label="Filter reviews"
-          className="flex flex-wrap gap-2"
+          className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap"
         >
           {[
             { label: 'All', count: summary.review_count, value: {} },
@@ -112,12 +112,13 @@ export const ProductReviews = ({
             const isActive =
               filter.rating === value.rating &&
               filter.with_photos === value.with_photos;
+            if (!count && !isActive) return null;
             return (
               <Button
                 key={label}
                 variant={isActive ? 'default' : 'outline'}
                 aria-pressed={isActive}
-                className="min-h-11"
+                className="min-h-11 shrink-0"
                 onClick={() => setFilter(value)}
               >
                 {label} ({count})

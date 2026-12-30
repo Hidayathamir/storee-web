@@ -1,17 +1,16 @@
 import { Package } from 'lucide-react';
 import { useEffect, useRef, ReactNode, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
-import { paths } from '@/config/paths';
 import { OrdersParams, useOrders } from '@/features/orders/api/orders';
 import { OrderCard } from '@/features/orders/components/order-card';
 import { orderStatusLabel } from '@/features/orders/components/order-status';
-import { Balance } from '@/features/payouts/components/balance';
+import { BalanceLine } from '@/features/payouts/components/balance';
 import { useUser } from '@/lib/auth';
 import type { Order } from '@/types/api';
 
@@ -84,7 +83,7 @@ export const OrderList = ({
         errorMessage={`Could not load ${title.toLowerCase()}.`}
       />
       <div
-        className="mb-4 flex gap-2 overflow-x-auto pb-1"
+        className="mb-4 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap"
         role="group"
         aria-label={`Filter ${title.toLowerCase()} by status`}
       >
@@ -147,14 +146,7 @@ const SellerOrdersRoute = () => {
       enabled={!!sellerId}
       initialStatus={status}
     >
-      <Balance>
-        <Link
-          to={paths.app.sellerPayouts.getHref()}
-          className="mt-2 inline-flex min-h-11 shrink-0 items-center rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent"
-        >
-          Pay out
-        </Link>
-      </Balance>
+      <BalanceLine />
     </OrderList>
   );
 };

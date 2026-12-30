@@ -370,3 +370,9 @@ export async function addToCart(page: Page): Promise<void> {
   await page.getByRole('button', { name: /view cart/i }).click();
   await expect(page).toHaveURL(/\/app\/cart/, { timeout: 15_000 });
 }
+
+export async function chooseRegion(scope: Page | Locator): Promise<void> {
+  await scope.locator('select[name="province"]').selectOption('DKI Jakarta');
+  await scope.locator('select[name="city"]').selectOption('Kota Jakarta Pusat');
+  await scope.locator('select[name="district"]').selectOption('Gambir');
+}

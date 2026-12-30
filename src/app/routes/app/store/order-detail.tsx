@@ -138,7 +138,7 @@ const OrderDetailRoute = () => {
       <Head title={`Order #${order.id}`} />
       <div className="space-y-4">
         <div className="space-y-4 rounded-lg border bg-card p-4">
-          <OrderSteps status={order.status} />
+          <OrderSteps status={order.status} request={order.return_request} />
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm">
               Status: <strong>{orderStatusLabel(order.status)}</strong>
@@ -419,7 +419,10 @@ const OrderDetailRoute = () => {
         )}
 
         {shipment && shipment.id > 0 && (
-          <ShipmentTracking shipment={shipment} />
+          <ShipmentTracking
+            shipment={shipment}
+            isReceived={order.status === 'completed'}
+          />
         )}
       </div>
     </ContentLayout>

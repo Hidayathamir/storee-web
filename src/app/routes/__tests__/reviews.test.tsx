@@ -229,7 +229,9 @@ test('a photo that is gone already is not deleted twice', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Remove photo 1' }));
   await userEvent.click(screen.getByRole('button', { name: 'Save review' }));
   await waitFor(() => expect(deletes).toBe(1));
-  expect(await screen.findByText('the answer is lost')).toBeInTheDocument();
+  expect(
+    await screen.findByText('Storee has a problem. Try again in a moment.'),
+  ).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Save review' }));
   expect(
     await screen.findByRole('button', { name: 'Edit' }),
@@ -354,10 +356,9 @@ test('anyone can filter the reviews by stars and by photos', async () => {
     expect(screen.queryByText('Text 6')).not.toBeInTheDocument(),
   );
   expect(await screen.findByText('Text 7')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: '3 stars (0)' }));
   expect(
-    await screen.findByText('No reviews match this filter'),
-  ).toBeInTheDocument();
+    screen.queryByRole('button', { name: '3 stars (0)' }),
+  ).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'All (3)' }));
   expect(await screen.findByText('Text 5')).toBeInTheDocument();
 });

@@ -46,13 +46,17 @@ test('addresses page lists saved address and creates a new one', async () => {
     'John Smith',
   );
   await userEvent.type(screen.getAllByLabelText(/^phone$/i)[0], '0899');
-  await userEvent.type(
-    screen.getAllByLabelText(/label \(home\/office\/other\)/i)[0],
-    'office',
+  await userEvent.selectOptions(screen.getByLabelText('Label'), 'office');
+  await screen.findByRole('option', { name: 'Bali' });
+  await userEvent.selectOptions(screen.getByLabelText('Province'), 'Aceh');
+  await userEvent.selectOptions(
+    screen.getByLabelText('City'),
+    'Kota Banda Aceh',
   );
-  await userEvent.type(screen.getAllByLabelText(/province/i)[0], 'Bali');
-  await userEvent.type(screen.getAllByLabelText(/city/i)[0], 'Denpasar');
-  await userEvent.type(screen.getAllByLabelText(/district/i)[0], 'Kuta');
+  await userEvent.selectOptions(screen.getByLabelText('Province'), 'Bali');
+  expect(screen.getByLabelText('City')).toHaveValue('');
+  await userEvent.selectOptions(screen.getByLabelText('City'), 'Kab. Badung');
+  await userEvent.selectOptions(screen.getByLabelText('District'), 'Kuta');
   await userEvent.type(screen.getAllByLabelText(/postal code/i)[0], '80361');
   await userEvent.type(
     screen.getAllByLabelText(/full address detail/i)[0],

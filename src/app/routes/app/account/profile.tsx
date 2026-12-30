@@ -19,18 +19,62 @@ import {
   useUploadAvatar,
 } from '@/features/users/api/update-profile';
 import { useUser } from '@/lib/auth';
+import type { User } from '@/types/api';
 import { formatDate } from '@/utils/format';
 
 const profileSchema = z.object({
   name: z.string().min(1, 'Required'),
   bio: z.string().max(500).optional(),
-  current_password: z.string().optional(),
-  password: z
-    .string()
-    .min(12, 'At least 12 characters')
-    .or(z.literal(''))
-    .optional(),
 });
+
+const passwordSchema = z.object({
+  current_password: z.string().min(1, 'Required'),
+  password: z.string().min(12, 'At least 12 characters'),
+});
+
+// The reason this form has its own state is because a loading button must show only on the form that the user sent.
+const PasswordSection = ({ user }: { user: User }) => {
+  const updateProfile = useUpdateProfile();
+  const [formKey, setFormKey] = useState(0);
+  return (
+    <section className="rounded border bg-card p-4">
+      <h2 className="mb-3 font-semibold">Change password</h2>
+      <Form
+        key={formKey}
+        schema={passwordSchema}
+        onSubmit={(values) =>
+          updateProfile.mutate(
+            { name: user.name, bio: user.bio, ...values },
+            { onSuccess: () => setFormKey((key) => key + 1) },
+          )
+        }
+      >
+        {({ register, formState }) => (
+          <>
+            <Input
+              label="Current password"
+              type="password"
+              autoComplete="current-password"
+              registration={register('current_password')}
+              error={formState.errors['current_password']}
+            />
+            <Input
+              label="New password"
+              type="password"
+              autoComplete="new-password"
+              hint="At least 12 characters."
+              registration={register('password')}
+              error={formState.errors['password']}
+            />
+            <Button type="submit" size="sm" isLoading={updateProfile.isPending}>
+              Change password
+            </Button>
+          </>
+        )}
+      </Form>
+    </section>
+  );
+};
 
 const FollowingSection = ({ userId }: { userId: number }) => {
   const following = useFollowing({ userId });
@@ -174,18 +218,12 @@ const ProfileRoute = () => {
                   bio: u.bio,
                 },
               }}
-              onSubmit={(values) => {
-                const body: Record<string, string> = {
+              onSubmit={(values) =>
+                updateProfile.mutate({
                   name: values.name,
                   bio: values.bio ?? '',
-                };
-                if ((values as any).password) {
-                  body.password = (values as any).password;
-                  body.current_password =
-                    (values as any).current_password ?? '';
-                }
-                updateProfile.mutate(body);
-              }}
+                })
+              }
             >
               {({ register, formState }) => (
                 <>
@@ -202,18 +240,6 @@ const ProfileRoute = () => {
                     registration={register('bio')}
                     error={formState.errors['bio']}
                   />
-                  <Input
-                    label="New password (min. 12 characters, leave blank to keep)"
-                    type="password"
-                    registration={(register as any)('password')}
-                    error={(formState.errors as any)['password']}
-                  />
-                  <Input
-                    label="Current password (required to change password)"
-                    type="password"
-                    registration={(register as any)('current_password')}
-                    error={(formState.errors as any)['current_password']}
-                  />
                   <Button
                     type="submit"
                     size="sm"
@@ -225,6 +251,7 @@ const ProfileRoute = () => {
               )}
             </Form>
           </section>
+          <PasswordSection user={u} />
           <FollowingSection userId={u.id} />
         </div>
       )}

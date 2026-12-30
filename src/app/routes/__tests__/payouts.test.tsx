@@ -45,12 +45,20 @@ test('a seller pays out a part of the money', async () => {
   expect(db.payouts.size).toBe(0);
 
   await fill(valid);
-  expect(await screen.findByText('BCA ••••5678')).toBeInTheDocument();
+  expect(await screen.findAllByText('BCA ••••5678')).toHaveLength(2);
   expect(screen.queryByText(/0012345678/)).not.toBeInTheDocument();
   await waitFor(() =>
     expect(screen.getAllByRole('definition')[2]).toHaveTextContent(/20[.,]000/),
   );
-  expect(screen.getByLabelText('Amount')).toHaveValue(null);
+
+  // The reason only the amount is filled is because the second payout goes to the same account.
+  await fill({ Amount: '12000' });
+  await waitFor(() => expect(db.payouts.size).toBe(2));
+  expect([...db.payouts.values()][1]).toMatchObject({
+    amount: 12000,
+    bank_name: 'BCA',
+    account_ending: '5678',
+  });
 });
 
 test('a second try after a lost answer does not pay out twice', async () => {
@@ -70,12 +78,16 @@ test('a second try after a lost answer does not pay out twice', async () => {
   await renderApp(<SellerPayoutsRoute />);
   await fill(valid);
   await waitFor(() => expect(ids).toHaveLength(1));
-  expect(await screen.findByText('the answer is lost')).toBeInTheDocument();
+  expect(
+    await screen.findByText('Storee has a problem. Try again in a moment.'),
+  ).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Pay out' }));
   await waitFor(() => expect(db.payouts.size).toBe(1));
   expect([...db.payouts.values()][0].request_id).toBe(ids[0]);
 
-  await screen.findByText('BCA ••••5678');
+  await userEvent.click(
+    await screen.findByRole('button', { name: /use another account/i }),
+  );
   await fill(valid);
   await waitFor(() => expect(db.payouts.size).toBe(2));
   expect([...db.payouts.values()][1].request_id).not.toBe(ids[0]);

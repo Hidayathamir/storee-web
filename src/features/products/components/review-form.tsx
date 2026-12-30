@@ -59,7 +59,7 @@ export const ReviewForm = ({
       } catch {
         useNotifications.getState().addNotification({
           type: 'error',
-          title: 'Error',
+          title: 'That did not work',
           message: `${file.name} is not a photo.`,
         });
       }
@@ -209,7 +209,7 @@ export const ReviewForm = ({
               disabled={isReading || save.isPending}
               onClick={() => input.current?.click()}
             >
-              <ImagePlus className="size-5" aria-hidden="true" />
+              <ImagePlus className="mx-auto size-5" aria-hidden="true" />
               Add photo
             </Button>
           )}

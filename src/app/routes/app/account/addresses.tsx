@@ -1,12 +1,11 @@
 import { MapPin } from 'lucide-react';
 import { useState } from 'react';
-import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Form, Input, Textarea, FormPanel } from '@/components/ui/form';
+import { Form, FormPanel } from '@/components/ui/form';
 import { QueryState } from '@/components/ui/query-state';
 import {
   useAddresses,
@@ -16,78 +15,11 @@ import {
   useUpdateAddress,
 } from '@/features/addresses/api/addresses';
 import {
-  PROVINCE_LIST_ID,
-  ProvinceOptions,
-} from '@/features/addresses/components/province-options';
+  AddressFields,
+  addressSchema,
+} from '@/features/addresses/components/address-fields';
 import { Address } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
-
-const addressSchema = z.object({
-  recipient_name: z.string().min(1, 'Required'),
-  phone: z.string().min(1, 'Required'),
-  label: z.enum(['home', 'office', 'other']),
-  province: z.string().min(1, 'Required'),
-  city: z.string().min(1, 'Required'),
-  district: z.string().min(1, 'Required'),
-  postal_code: z.string().min(1, 'Required'),
-  detail: z.string().min(1, 'Required'),
-});
-
-const AddressFields = ({
-  register,
-  formState,
-}: {
-  register: ReturnType<typeof Object>;
-  formState: { errors: Record<string, any> };
-}) => (
-  <>
-    <Input
-      autoComplete="name"
-      label="Recipient name"
-      registration={(register as any)('recipient_name')}
-      error={formState.errors['recipient_name']}
-    />
-    <Input
-      autoComplete="tel"
-      label="Phone"
-      registration={(register as any)('phone')}
-      error={formState.errors['phone']}
-    />
-    <Input
-      label="Label (home/office/other)"
-      registration={(register as any)('label')}
-      error={formState.errors['label']}
-    />
-    <Input
-      label="Province"
-      list={PROVINCE_LIST_ID}
-      registration={(register as any)('province')}
-      error={formState.errors['province']}
-    />
-    <ProvinceOptions />
-    <Input
-      label="City"
-      registration={(register as any)('city')}
-      error={formState.errors['city']}
-    />
-    <Input
-      label="District"
-      registration={(register as any)('district')}
-      error={formState.errors['district']}
-    />
-    <Input
-      autoComplete="postal-code"
-      label="Postal code"
-      registration={(register as any)('postal_code')}
-      error={formState.errors['postal_code']}
-    />
-    <Textarea
-      label="Full address detail"
-      registration={(register as any)('detail')}
-      error={formState.errors['detail']}
-    />
-  </>
-);
 
 const AddressCard = ({ address }: { address: Address }) => {
   const setDefault = useSetDefaultAddress();
@@ -99,7 +31,7 @@ const AddressCard = ({ address }: { address: Address }) => {
     <div className="rounded border bg-card p-4 text-sm">
       <p>
         <strong>{address.recipient_name}</strong> · {address.phone} ·{' '}
-        {address.label}
+        <span className="capitalize">{address.label}</span>
         {address.is_default ? ' · default' : ''}
       </p>
       <p className="text-muted-foreground">
@@ -159,9 +91,9 @@ const AddressCard = ({ address }: { address: Address }) => {
               )
             }
           >
-            {({ register, formState }) => (
+            {(form) => (
               <>
-                <AddressFields register={register} formState={formState} />
+                <AddressFields {...form} />
                 <Button
                   type="submit"
                   size="sm"
@@ -213,9 +145,9 @@ const AddressesRoute = () => {
             schema={addressSchema}
             onSubmit={(v) => createAddress.mutate(v)}
           >
-            {({ register, formState }) => (
+            {(form) => (
               <>
-                <AddressFields register={register} formState={formState} />
+                <AddressFields {...form} />
                 <Button
                   type="submit"
                   size="sm"

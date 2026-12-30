@@ -9,6 +9,7 @@ type FieldWrapperProps = {
   className?: string;
   children: React.ReactNode;
   error?: FieldError | undefined;
+  hint?: string;
   htmlFor?: string;
 };
 
@@ -18,7 +19,7 @@ export type FieldWrapperPassThroughProps = Omit<
 >;
 
 export const FieldWrapper = (props: FieldWrapperProps) => {
-  const { label, error, children, htmlFor } = props;
+  const { label, error, hint, children, htmlFor } = props;
   const autoId = React.useId();
   const labelId = htmlFor ?? autoId;
   // The reason the label is linked by id is because wrapping a div around the control breaks implicit label association, so screen readers get no accessible name.
@@ -34,6 +35,7 @@ export const FieldWrapper = (props: FieldWrapperProps) => {
         {label}
         <div className="mt-1">{childWithId}</div>
       </Label>
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
       <Error errorMessage={error?.message} />
     </div>
   );

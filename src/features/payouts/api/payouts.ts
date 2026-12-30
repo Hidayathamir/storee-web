@@ -32,10 +32,10 @@ export function usePayouts() {
 export type PayoutInput = {
   request_id: string;
   amount: number;
-  bank_name: string;
-  account_number: string;
-  account_name: string;
-};
+} & (
+  | { bank_name: string; account_number: string; account_name: string }
+  | { from_payout_id: number }
+);
 export function useCreatePayout() {
   const queryClient = useQueryClient();
   return useMutation({

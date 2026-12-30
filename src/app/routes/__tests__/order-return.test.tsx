@@ -11,6 +11,7 @@ const request = {
   detail: 'The glass is broken',
   seller_note: '',
   decision: '' as const,
+  photo_ids: [],
   created_at: '2026-01-01T00:00:00Z',
 };
 
@@ -124,14 +125,10 @@ test('a seller sees held and released money', async () => {
     seller_amount: 7000,
   });
   await renderApp(<SellerOrdersRoute />);
-  expect(await screen.findByText(/held by the platform/i)).toBeInTheDocument();
-  const amounts = screen.getAllByRole('definition').map((d) => d.textContent);
-  expect(amounts[0]).toMatch(/5[.,]000/);
-  expect(amounts[2]).toMatch(/7[.,]000/);
-  expect(screen.getByRole('link', { name: 'Pay out' })).toHaveAttribute(
-    'href',
-    '/app/seller/payouts',
-  );
+  const line = await screen.findByRole('link', { name: /pay out/i });
+  expect(line).toHaveTextContent(/Available Rp\s7[.,]000/);
+  expect(line).toHaveTextContent(/Held Rp\s5[.,]000/);
+  expect(line).toHaveAttribute('href', '/app/seller/payouts');
 });
 
 test('the shop gets nothing for a cancelled order', async () => {

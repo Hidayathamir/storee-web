@@ -23,12 +23,15 @@ import { useUser } from '@/lib/auth';
 import type { FlashSale } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
 import { formatPrice, formatDate } from '@/utils/format';
+import { inDays, toLocalInput } from '@/utils/local-input';
 import { plural } from '@/utils/plural';
+import { variantName } from '@/utils/variant-name';
 
-const toLocalInput = (iso: string) => {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+type VariantInfo = {
+  name: string;
+  price: number;
+  stock: number;
+  image?: string;
 };
 
 const FlashSaleVariantRow = ({
@@ -42,7 +45,7 @@ const FlashSaleVariantRow = ({
   flashPrice: number;
   flashStock: number;
   flashUsed: number;
-  variantMap: Map<number, { productName: string; sku: string; image?: string }>;
+  variantMap: Map<number, VariantInfo>;
 }) => {
   const info = variantMap.get(variantId);
   return (
@@ -64,8 +67,7 @@ const FlashSaleVariantRow = ({
         </span>
       )}
       <span className="min-w-0 flex-1 basis-40 break-words">
-        {info?.productName ?? `Variant #${variantId}`}
-        {info?.sku ? ` · ${info.sku}` : ''}
+        {info?.name ?? `Variant #${variantId}`}
       </span>
       <span className="font-semibold text-buy">{formatPrice(flashPrice)}</span>
       <span className="text-muted-foreground">
@@ -80,7 +82,7 @@ const FlashSaleRow = ({
   variantMap,
 }: {
   sale: FlashSale;
-  variantMap: Map<number, { productName: string; sku: string; image?: string }>;
+  variantMap: Map<number, VariantInfo>;
 }) => {
   const [editing, setEditing] = useState(false);
   const updateSale = useUpdateFlashSale();
@@ -236,22 +238,27 @@ const SellerFlashSalesRoute = () => {
       enabled: !!userQuery.data?.id,
     })),
   });
-  const variantMap = new Map<
-    number,
-    { productName: string; sku: string; image?: string }
-  >();
-  const variants: { id: number; label: string }[] = [];
+  const variantMap = new Map<number, VariantInfo>();
   allProducts.forEach((p, i) => {
     const items = variantQueries[i]?.data?.items ?? [];
     items.forEach((v) => {
+      const isOnly = items.length === 1 && !v.options?.length;
       variantMap.set(v.id, {
-        productName: p.name,
-        sku: v.sku,
+        name: isOnly ? p.name : `${p.name} (${variantName(v, false)})`,
+        price: v.price,
+        stock: v.stock,
         image: p.images?.[0],
       });
-      variants.push({ id: v.id, label: `${p.name} · ${v.sku}` });
     });
   });
+  const priceHint = (id: unknown) => {
+    const info = variantMap.get(Number(id)) ?? [...variantMap.values()][0];
+    return (
+      info &&
+      `The normal price is ${formatPrice(info.price)}, and ${info.stock} are in stock.`
+    );
+  };
+  const variants = [...variantMap].map(([id, { name }]) => ({ id, name }));
 
   return (
     <ContentLayout title="Seller flash sales">
@@ -260,6 +267,12 @@ const SellerFlashSalesRoute = () => {
         <FormPanel title="Create flash sale" openLabel="New flash sale">
           <Form
             schema={flashSaleSchema}
+            options={{
+              defaultValues: {
+                starts_at: toLocalInput(new Date()),
+                ends_at: toLocalInput(inDays(1)),
+              },
+            }}
             onSubmit={(v) =>
               createSale.mutate({
                 name: v.name,
@@ -275,10 +288,11 @@ const SellerFlashSalesRoute = () => {
               })
             }
           >
-            {({ register, formState }) => (
+            {({ register, formState, watch }) => (
               <>
                 <Input
                   label="Name"
+                  hint="Only you see this name."
                   registration={register('name')}
                   error={formState.errors['name']}
                 />
@@ -295,7 +309,7 @@ const SellerFlashSalesRoute = () => {
                   error={formState.errors['ends_at']}
                 />
                 <label className="block text-sm font-medium">
-                  Variant
+                  Product
                   <select
                     className="mt-1 block min-h-11 w-full rounded-md border bg-card p-2 text-sm"
                     {...register('variant_id')}
@@ -306,7 +320,7 @@ const SellerFlashSalesRoute = () => {
                     )}
                     {variants.map((v) => (
                       <option key={v.id} value={v.id}>
-                        {v.label}
+                        {v.name}
                       </option>
                     ))}
                   </select>
@@ -314,12 +328,14 @@ const SellerFlashSalesRoute = () => {
                 <Input
                   label="Flash price"
                   type="number"
+                  hint={priceHint(watch('variant_id'))}
                   registration={register('flash_price')}
                   error={formState.errors['flash_price']}
                 />
                 <Input
                   label="Flash stock"
                   type="number"
+                  hint="How many you sell for this price."
                   registration={register('flash_stock')}
                   error={formState.errors['flash_stock']}
                 />

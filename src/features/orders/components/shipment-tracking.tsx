@@ -9,11 +9,17 @@ const STEPS = [
   { status: 'delivered', label: 'Delivered' },
 ];
 
-export const ShipmentTracking = ({ shipment }: { shipment: Shipment }) => {
+type ShipmentTrackingProps = { shipment: Shipment; isReceived: boolean };
+
+export const ShipmentTracking = ({
+  shipment,
+  isReceived,
+}: ShipmentTrackingProps) => {
   const events = shipment.events ?? [];
   // The reason old steps without an event are left out is because a buyer can confirm the receipt before the courier did all steps.
-  const isDelivered = events.some((event) => event.status === 'delivered');
-  const current = events.at(-1)?.status;
+  const isDelivered =
+    isReceived || events.some((event) => event.status === 'delivered');
+  const current = isDelivered ? 'delivered' : events.at(-1)?.status;
   return (
     <section className="rounded border bg-card p-4 text-sm">
       <h2 className="font-semibold">Shipment</h2>
@@ -24,7 +30,8 @@ export const ShipmentTracking = ({ shipment }: { shipment: Shipment }) => {
       <ol aria-label="Delivery steps" className="mt-3">
         {STEPS.map(({ status, label }) => {
           const event = events.find((e) => e.status === status);
-          if (!event && isDelivered) return null;
+          const isDone = !!event || (isDelivered && status === 'delivered');
+          if (!isDone && isDelivered) return null;
           return (
             <li
               key={status}
@@ -35,7 +42,7 @@ export const ShipmentTracking = ({ shipment }: { shipment: Shipment }) => {
                 <span
                   className={cn(
                     'mt-1 size-3 shrink-0 rounded-full border-2',
-                    event
+                    isDone
                       ? 'border-primary bg-primary'
                       : 'border-muted-foreground',
                   )}
@@ -45,7 +52,7 @@ export const ShipmentTracking = ({ shipment }: { shipment: Shipment }) => {
               <span
                 className={cn(
                   'pb-4 group-last:pb-0',
-                  !event && 'text-muted-foreground',
+                  !isDone && 'text-muted-foreground',
                   status === current && 'font-medium',
                 )}
               >
@@ -59,7 +66,7 @@ export const ShipmentTracking = ({ shipment }: { shipment: Shipment }) => {
                     {formatDate(event.created_at)}
                   </time>
                 ) : (
-                  <span className="sr-only"> (not yet)</span>
+                  !isDone && <span className="sr-only"> (not yet)</span>
                 )}
               </span>
             </li>
