@@ -9,6 +9,7 @@ import {
   searchAndOpen,
   waitSearchable,
   type SeededUser,
+  chooseAction,
 } from './helpers';
 // The reason this spec seeds via the real API is because it drives the real seller UI against the backend (live by default, mock with E2E_MODE=mock).
 const suffix = makeSuffix();
@@ -61,11 +62,12 @@ test('create product via UI appears in public listing', async ({ page }) => {
 test('edit product name reflects publicly', async ({ page }) => {
   const product = await makeProduct(seller.token, `${suffix}e`, categoryId);
   await openSeller(page);
-  await page
-    .locator('li', { hasText: product.name })
-    .first()
-    .getByRole('button', { name: /edit product/i })
-    .click();
+  await chooseAction(
+    page,
+    page.locator('li', { hasText: product.name }).first(),
+    /^actions for/i,
+    'Edit product',
+  );
   const nameInput = page.getByLabel(/product name/i);
   await expect(nameInput).toBeVisible();
   const edited = `${product.name} edited`;
@@ -93,16 +95,12 @@ test('delete product removes from listing', async ({ page }) => {
   await expect(page.getByText(product.name).first()).toBeVisible({
     timeout: 15_000,
   });
-  await page
-    .locator('li', { hasText: product.name })
-    .first()
-    .getByRole('button', { name: /^delete$/i })
-    .first()
-    .click();
-  await page
-    .getByRole('button', { name: /confirm|yes|delete/i })
-    .last()
-    .click();
+  await chooseAction(
+    page,
+    page.locator('li', { hasText: product.name }).first(),
+    /^actions for/i,
+    'Delete',
+  );
   await expect(page.getByText(product.name)).toHaveCount(0, {
     timeout: 15_000,
   });
@@ -120,6 +118,7 @@ test('variant add edit delete reflects on detail', async ({ page }) => {
   });
   await openSeller(page);
   const card = page.locator('li', { hasText: product.name }).first();
+  await card.getByRole('button', { name: 'Photos and stock' }).click();
   await card.getByRole('button', { name: /add variant/i }).click();
   await card.getByLabel(/^variant sku$/i).fill(`SKU-V-${suffix}`);
   await card.getByLabel(/^variant price$/i).fill('75000');
@@ -127,11 +126,12 @@ test('variant add edit delete reflects on detail', async ({ page }) => {
   await card.getByRole('button', { name: /save variant/i }).click();
   // The reason this reloads the seller page is because the variant list query is not invalidated after create, so the new row only appears on a fresh fetch.
   await page.reload();
+  await card.getByRole('button', { name: 'Photos and stock' }).click();
   await expect(
     page
       .locator('li', { hasText: product.name })
       .first()
-      .getByText(`SKU-V-${suffix}`),
+      .getByText(`SKU-V-${suffix}`, { exact: true }),
   ).toBeVisible({ timeout: 15_000 });
   await page.goto('/');
   await searchAndOpen(page, product.name);
@@ -140,11 +140,13 @@ test('variant add edit delete reflects on detail', async ({ page }) => {
   });
   await openSeller(page);
   const card2 = page.locator('li', { hasText: product.name }).first();
-  await card2
-    .locator('li', { hasText: `SKU-V-${suffix}` })
-    .getByRole('button', { name: /edit variant/i })
-    .first()
-    .click();
+  await card2.getByRole('button', { name: 'Photos and stock' }).click();
+  await chooseAction(
+    page,
+    card2,
+    new RegExp(`^actions for variant SKU-V-${suffix}$`, 'i'),
+    'Edit variant',
+  );
   // The reason this fills the Price spinbutton is because the edit-variant form labels its fields SKU/Price/Stock, unlike the create form's Variant-prefixed labels.
   await card2.getByLabel(/^price$/i).fill('80000');
   await card2.getByRole('button', { name: /save variant/i }).click();
@@ -169,11 +171,14 @@ test('variant add edit delete reflects on detail', async ({ page }) => {
   });
   await openSeller(page);
   const card3 = page.locator('li', { hasText: product.name }).first();
-  // The reason this scopes the click to the variant row li is because the product card is also an li, so an unscoped Delete variant search can hit the product-level button.
-  await card3
-    .locator('ul li', { hasText: `SKU-V-${suffix}` })
-    .getByRole('button', { name: /delete variant/i })
-    .click();
+  await card3.getByRole('button', { name: 'Photos and stock' }).click();
+  await chooseAction(
+    page,
+    card3,
+    new RegExp(`^actions for variant SKU-V-${suffix}$`, 'i'),
+    'Delete variant',
+  );
+  await expect(card3.getByText(`SKU-V-${suffix}`)).toHaveCount(0);
   await page.reload();
   const variantsFinal = await api<{ items: { sku: string }[] }>(
     'GET',
@@ -193,6 +198,7 @@ test('negative variant price rejected', async ({ page }) => {
   );
   await openSeller(page);
   const card = page.locator('li', { hasText: product.name }).first();
+  await card.getByRole('button', { name: 'Photos and stock' }).click();
   await card.getByRole('button', { name: /add variant/i }).click();
   await card.getByLabel(/^variant sku$/i).fill(`SKU-NEG-${suffix}`);
   await card.getByLabel(/^variant price$/i).fill('-5');
@@ -213,6 +219,7 @@ test('product image upload valid ok; oversized and non-image rejected', async ({
   );
   await openSeller(page);
   const card = page.locator('li', { hasText: product.name }).first();
+  await card.getByRole('button', { name: 'Photos and stock' }).click();
   const upload = card.getByLabel(
     new RegExp(`Upload image for ${product.name}`),
   );

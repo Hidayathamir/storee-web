@@ -1,6 +1,6 @@
 # UI/UX plan
 
-Status: not started. Build it in this order: 1 to 15, then the owner tries it on a phone, then 16 to 26.
+Status: done. The rules that must stay true are in the README, under "Page rules".
 
 ## Color rules
 

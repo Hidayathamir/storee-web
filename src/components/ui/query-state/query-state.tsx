@@ -1,4 +1,7 @@
+import { TriangleAlert } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 
 type QueryStateProps = {
@@ -32,19 +35,18 @@ export const QueryState = ({
   }
   if (isError) {
     return (
-      <div role="alert" className="rounded border bg-card p-8 text-center">
-        <p className="font-medium text-destructive">{errorMessage}</p>
+      <EmptyState
+        role="alert"
+        tone="bad"
+        icon={TriangleAlert}
+        title={errorMessage}
+      >
         {onRetry && (
-          <Button
-            type="button"
-            variant="outline"
-            className="mt-3"
-            onClick={onRetry}
-          >
+          <Button type="button" variant="outline" onClick={onRetry}>
             Try again
           </Button>
         )}
-      </div>
+      </EmptyState>
     );
   }
   return null;

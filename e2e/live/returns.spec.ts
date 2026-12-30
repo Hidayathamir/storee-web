@@ -130,7 +130,7 @@ test('the seller gets the money after the receipt', async ({ page }) => {
 
   await enterApp(page, seller.token);
   await page.getByRole('link', { name: 'Balance' }).first().click();
-  await expect(page.getByText('No payouts yet.')).toBeVisible();
+  await expect(page.getByText('No payouts yet')).toBeVisible();
   await page.getByLabel('Amount').fill('10000');
   await page.getByLabel('Bank').fill('BCA');
   await page.getByLabel('Account number').fill('0012345678');

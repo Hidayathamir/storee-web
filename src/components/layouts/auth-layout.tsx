@@ -1,10 +1,9 @@
 import * as React from 'react';
 import { useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import logo from '@/assets/logo.svg';
 import { Head } from '@/components/seo';
-import { Link } from '@/components/ui/link';
 import { paths } from '@/config/paths';
 import { useUser } from '@/lib/auth';
 import { safeRedirect } from '@/utils/safe-redirect';
@@ -38,24 +37,24 @@ export const AuthLayout = ({
   return (
     <>
       <Head title={title} />
-      <div className="flex min-h-screen flex-col justify-center bg-muted/40 py-12 sm:px-6 lg:px-8">
-        <div className="sm:mx-auto sm:w-full sm:max-w-md">
-          <div className="flex justify-center">
-            <Link className="flex items-center" to={paths.home.getHref()}>
-              <img className="h-24 w-auto" src={logo} alt="Storee" />
+      <div className="flex min-h-screen flex-col bg-muted/40">
+        <header className="bg-primary text-primary-foreground">
+          <div className="mx-auto flex h-14 max-w-7xl items-center px-4 sm:h-16">
+            <Link
+              to={paths.home.getHref()}
+              className="flex min-h-11 items-center gap-2"
+            >
+              <img className="h-9 w-auto" src={logo} alt="" />
+              <span className="font-display text-xl font-bold">Storee</span>
             </Link>
           </div>
-
-          <h2 className="mt-3 text-center text-3xl font-extrabold text-foreground">
-            {title}
-          </h2>
-        </div>
-
+        </header>
         <main
           id="main-content"
-          className="mt-8 sm:mx-auto sm:w-full sm:max-w-md"
+          className="mx-auto w-full max-w-md flex-1 px-4 py-6 sm:py-16"
         >
-          <div className="bg-card px-4 py-8 shadow sm:rounded-lg sm:px-10">
+          <div className="rounded-lg border bg-card p-5 sm:p-8">
+            <h1 className="mb-5 font-display text-2xl font-bold">{title}</h1>
             {children}
           </div>
         </main>

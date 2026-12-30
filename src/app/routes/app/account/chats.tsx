@@ -1,8 +1,10 @@
+import { MessageCircle } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
-import { Button } from '@/components/ui/button';
+import { buttonVariants, Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useConversations } from '@/features/chat/api/chats';
@@ -26,12 +28,15 @@ const ChatsRoute = () => {
         skeletonClassName="h-16 w-full"
       />
       {query.data && items.length === 0 && (
-        <div className="rounded border bg-card p-8 text-center">
-          <p className="font-medium">No chats yet</p>
-          <p className="text-sm text-muted-foreground">
-            Open a product and choose &quot;Chat with seller&quot;.
-          </p>
-        </div>
+        <EmptyState
+          icon={MessageCircle}
+          title="No chats yet"
+          hint="Open a product and choose “Chat with seller”."
+        >
+          <Link to={paths.products.getHref()} className={buttonVariants()}>
+            Browse products
+          </Link>
+        </EmptyState>
       )}
       <ul className="divide-y overflow-hidden rounded-lg border bg-card empty:hidden">
         {items.map(({ peer, last_chat, unread_count }) => (

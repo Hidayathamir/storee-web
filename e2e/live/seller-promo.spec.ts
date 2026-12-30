@@ -62,7 +62,7 @@ test('category create edit delete', async ({ page }) => {
   await expect(page.locator('p', { hasText: catName }).first()).toBeVisible({
     timeout: 15_000,
   });
-  const row = page.locator('div', { hasText: catName }).last();
+  const row = page.locator('li', { hasText: catName }).last();
   await row.getByRole('button', { name: /^edit$/i }).click();
   const edited = `${catName}X`;
   // The reason this fills the page-level Name field is because the edit form renders outside the row wrapper matched above, so the scoped locator misses it.
@@ -175,14 +175,14 @@ test('voucher create delete via UI', async ({ page }) => {
   const code = `UI${suffix}`.toUpperCase().slice(0, 20);
   await page.getByLabel(/^code$/i).fill(code);
   await page.getByLabel(/discount value/i).fill('15');
-  await page.getByLabel(/expires at/i).fill('2027-01-01T00:00');
+  await page.getByLabel(/expires at/i).fill('2030-01-01T00:00');
   await page
     .getByRole('button', { name: /create/i })
     .first()
     .click();
   await expect(page.getByText(code).first()).toBeVisible({ timeout: 15_000 });
   await page
-    .locator('div', { hasText: code })
+    .locator('li', { hasText: code })
     .last()
     .getByRole('button', { name: /^delete$/i })
     .first()
@@ -197,7 +197,7 @@ test('voucher percent over 100 rejected', async ({ page }) => {
     .fill(`OVER${suffix}`.toUpperCase().slice(0, 20));
   await page.getByLabel(/discount type/i).selectOption('percent');
   await page.getByLabel(/discount value/i).fill('150');
-  await page.getByLabel(/expires at/i).fill('2027-01-01T00:00');
+  await page.getByLabel(/expires at/i).fill('2030-01-01T00:00');
   await page
     .getByRole('button', { name: /create/i })
     .first()

@@ -1,13 +1,20 @@
+import { Flag } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { List, ListRow } from '@/components/ui/list-row';
 import { QueryState } from '@/components/ui/query-state';
+import { ReportBadge } from '@/components/ui/status-badge';
 import { paths } from '@/config/paths';
 import { reasonLabel, useChatReports } from '@/features/chat/api/chat-reports';
-import { peerFullName } from '@/features/chat/components/peer-avatar';
+import {
+  PeerAvatar,
+  peerFullName,
+} from '@/features/chat/components/peer-avatar';
 import { formatDate } from '@/utils/format';
 
 const AdminChatReportsRoute = () => {
@@ -23,6 +30,7 @@ const AdminChatReportsRoute = () => {
           <Button
             key={String(value)}
             size="sm"
+            className="rounded-full"
             variant={resolved === value ? 'default' : 'outline'}
             aria-pressed={resolved === value}
             onClick={() => setResolved(value)}
@@ -39,31 +47,39 @@ const AdminChatReportsRoute = () => {
         errorMessage="Could not load the chat reports."
       />
       {query.data && items.length === 0 && (
-        <p className="rounded border bg-card p-8 text-center">
-          {resolved ? 'No resolved reports' : 'No open reports'}
-        </p>
+        <EmptyState
+          icon={Flag}
+          title={resolved ? 'No resolved reports' : 'No open reports'}
+          hint={
+            resolved
+              ? 'Reports that you close show here.'
+              : 'New reports from users show here.'
+          }
+        />
       )}
-      <ul className="space-y-2">
+      <List>
         {items.map((report) => (
-          <li key={report.id}>
-            <Link
-              to={paths.app.adminChatReport.getHref(report.id)}
-              className="block rounded border bg-card p-3 text-sm hover:shadow-sm"
-            >
-              <span className="block font-medium">
+          <ListRow
+            key={report.id}
+            media={<PeerAvatar peer={report.reported} />}
+            title={
+              <Link
+                to={paths.app.adminChatReport.getHref(report.id)}
+                className="text-primary underline underline-offset-4 hover:no-underline"
+              >
                 {reasonLabel(report.reason)}: {peerFullName(report.reported)}
-              </span>
-              <span className="block truncate text-muted-foreground">
-                Reported by {peerFullName(report.reporter)} ·{' '}
-                {formatDate(report.created_at)}
-              </span>
-              {report.note && (
-                <span className="block truncate">{report.note}</span>
-              )}
-            </Link>
-          </li>
+              </Link>
+            }
+            badge={<ReportBadge isResolved={resolved} />}
+          >
+            {report.note && <p className="break-words">{report.note}</p>}
+            <p className="break-words text-muted-foreground">
+              Reported by {peerFullName(report.reporter)} ·{' '}
+              {formatDate(report.created_at)}
+            </p>
+          </ListRow>
         ))}
-      </ul>
+      </List>
       {query.hasNextPage && (
         <Button
           className="mt-4"

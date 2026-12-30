@@ -46,7 +46,8 @@ test('a seller makes a bundle deal and a buyer gets the discount', async ({
   const deal = shop
     .getByRole('list', { name: 'Bundle deals' })
     .getByRole('listitem');
-  await expect(deal).toContainText('Two for less (Running)');
+  await expect(deal).toContainText('Two for less');
+  await expect(deal).toContainText('Running');
   await expect(deal).toContainText(product.name);
 
   const page = await (await browser.newContext()).newPage();
@@ -88,5 +89,5 @@ test('a seller makes a bundle deal and a buyer gets the discount', async ({
   await expect(page.getByText(/^-Rp\s20\.000/)).toBeVisible();
 
   await deal.getByRole('button', { name: 'Delete' }).click();
-  await expect(shop.getByText('No bundle deals yet.')).toBeVisible();
+  await expect(shop.getByText('No bundle deals yet')).toBeVisible();
 });

@@ -1,18 +1,30 @@
-import { Button } from '../ui/button';
+import { TriangleAlert } from 'lucide-react';
 
-export const MainErrorFallback = () => {
-  return (
-    <div
-      className="flex h-screen w-screen flex-col items-center justify-center text-destructive"
+import { Button } from '../ui/button';
+import { EmptyState } from '../ui/empty-state';
+
+export const MainErrorFallback = () => (
+  <main
+    id="main-content"
+    className="flex min-h-screen flex-col items-center justify-center p-4"
+  >
+    <EmptyState
       role="alert"
+      tone="bad"
+      icon={TriangleAlert}
+      className="w-full max-w-md"
+      title="Something went wrong"
+      hint="This is our mistake. Open the page again, or go to the home page."
     >
-      <h2 className="text-lg font-semibold">Ooops, something went wrong :( </h2>
-      <Button
-        className="mt-4"
-        onClick={() => window.location.assign(window.location.origin)}
-      >
-        Refresh
-      </Button>
-    </div>
-  );
-};
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button onClick={() => window.location.reload()}>Open again</Button>
+        <Button
+          variant="outline"
+          onClick={() => window.location.assign(window.location.origin)}
+        >
+          Go to home
+        </Button>
+      </div>
+    </EmptyState>
+  </main>
+);

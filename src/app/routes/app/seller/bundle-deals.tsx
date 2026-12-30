@@ -1,11 +1,15 @@
+import { Gift } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Form, Input, FormPanel } from '@/components/ui/form';
+import { List, ListRow } from '@/components/ui/list-row';
 import { QueryState } from '@/components/ui/query-state';
+import { PeriodBadge } from '@/components/ui/status-badge';
 import {
   dealText,
   useBundleDeals,
@@ -32,36 +36,31 @@ const schema = z
     message: 'The deal must end after it starts',
   });
 
-const dealStatus = (deal: BundleDeal) => {
-  if (new Date(deal.ends_at) <= new Date()) return 'Ended';
-  return new Date(deal.starts_at) > new Date() ? 'Planned' : 'Running';
-};
-
 const DealRow = ({ deal }: { deal: BundleDeal }) => {
   const remove = useDeleteBundleDeal();
   return (
-    <li className="flex flex-wrap items-start gap-3 rounded border bg-card p-3 text-sm">
-      <div className="min-w-0 flex-1 basis-60">
-        <p className="break-words font-medium">
-          {deal.name} ({dealStatus(deal)})
-        </p>
-        <p>{dealText(deal)}</p>
-        <p className="text-muted-foreground">
-          {formatDate(deal.starts_at)} to {formatDate(deal.ends_at)}
-        </p>
-        <p className="break-words text-muted-foreground">
-          {deal.products.map((product) => product.name).join(', ')}
-        </p>
-      </div>
-      <Button
-        size="sm"
-        variant="outline"
-        isLoading={remove.isPending}
-        onClick={confirmDelete(() => remove.mutate(deal.id))}
-      >
-        Delete
-      </Button>
-    </li>
+    <ListRow
+      title={deal.name}
+      badge={<PeriodBadge startsAt={deal.starts_at} endsAt={deal.ends_at} />}
+      actions={
+        <Button
+          size="sm"
+          variant="danger"
+          isLoading={remove.isPending}
+          onClick={confirmDelete(() => remove.mutate(deal.id))}
+        >
+          Delete
+        </Button>
+      }
+    >
+      <p>{dealText(deal)}</p>
+      <p className="text-muted-foreground">
+        {formatDate(deal.starts_at)} to {formatDate(deal.ends_at)}
+      </p>
+      <p className="break-words text-muted-foreground">
+        {deal.products.map((product) => product.name).join(', ')}
+      </p>
+    </ListRow>
   );
 };
 
@@ -179,11 +178,11 @@ const SellerBundleDealsRoute = () => {
           </Form>
         </FormPanel>
         <section className="min-w-0 lg:col-span-2">
-          <ul className="space-y-2" aria-label="Bundle deals">
+          <List label="Bundle deals">
             {deals.map((deal) => (
               <DealRow key={deal.id} deal={deal} />
             ))}
-          </ul>
+          </List>
           <QueryState
             isLoading={dealsQuery.isLoading}
             isError={dealsQuery.isError}
@@ -192,9 +191,11 @@ const SellerBundleDealsRoute = () => {
             errorMessage="Could not load the bundle deals."
           />
           {dealsQuery.data && deals.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              No bundle deals yet.
-            </p>
+            <EmptyState
+              icon={Gift}
+              title="No bundle deals yet"
+              hint="Give a discount to buyers who take more than one product."
+            />
           )}
         </section>
       </div>

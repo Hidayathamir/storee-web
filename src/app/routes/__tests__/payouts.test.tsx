@@ -38,7 +38,7 @@ const valid = {
 test('a seller pays out a part of the money', async () => {
   release(50_000);
   await renderApp(<SellerPayoutsRoute />);
-  expect(await screen.findByText('No payouts yet.')).toBeInTheDocument();
+  expect(await screen.findByText('No payouts yet')).toBeInTheDocument();
   await fill({ ...valid, Amount: '50001', 'Account number': '12a' });
   expect(await screen.findByText(/^At most/)).toBeInTheDocument();
   expect(screen.getByText('Use 5 to 20 digits')).toBeInTheDocument();

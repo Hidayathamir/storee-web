@@ -1,10 +1,11 @@
-import { Star } from 'lucide-react';
+import { SearchX, Store, Star } from 'lucide-react';
 import { ReactNode } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 
 import { StoreLayout } from '@/components/layouts/store-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
@@ -232,9 +233,11 @@ const ShopProducts = ({ shop }: { shop: Shop }) => {
         errorMessage="Could not load the products."
       />
       {query.data && items.length === 0 && !query.hasNextPage && (
-        <p className="rounded border bg-card p-8 text-center">
-          {q ? `No results for “${q}”.` : 'This shop has no products yet.'}
-        </p>
+        <EmptyState
+          icon={q ? SearchX : Store}
+          title={q ? `No results for “${q}”` : 'This shop has no products yet'}
+          hint={q ? 'Try another word.' : undefined}
+        />
       )}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {items.map((product) => (

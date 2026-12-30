@@ -1,7 +1,7 @@
 import { CircleCheck, ClipboardList, Truck, Wallet } from 'lucide-react';
 
+import { StatusBadge, StatusTone } from '@/components/ui/status-badge';
 import { Steps } from '@/components/ui/steps';
-import { cn } from '@/utils/cn';
 
 const LABELS: Record<string, string> = {
   pending_payment: 'Pending payment',
@@ -17,25 +17,20 @@ const LABELS: Record<string, string> = {
 };
 export const orderStatusLabel = (status: string) => LABELS[status] ?? status;
 
-const TONES: Record<string, string> = {
-  pending_payment: 'bg-amber-100 text-amber-900',
-  paid: 'bg-sky-100 text-sky-900',
-  shipped: 'bg-sky-100 text-sky-900',
-  delivered: 'bg-green-100 text-green-900',
-  completed: 'bg-green-100 text-green-900',
-  return_requested: 'bg-amber-100 text-amber-900',
-  return_disputed: 'bg-amber-100 text-amber-900',
+const TONES: Record<string, StatusTone> = {
+  pending_payment: 'wait',
+  paid: 'busy',
+  shipped: 'busy',
+  delivered: 'good',
+  completed: 'good',
+  return_requested: 'wait',
+  return_disputed: 'wait',
 };
 
 export const OrderStatusBadge = ({ status }: { status: string }) => (
-  <span
-    className={cn(
-      'inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium',
-      TONES[status] ?? 'bg-muted text-muted-foreground',
-    )}
-  >
+  <StatusBadge tone={TONES[status] ?? 'quiet'}>
     {orderStatusLabel(status)}
-  </span>
+  </StatusBadge>
 );
 
 const STEPS = [

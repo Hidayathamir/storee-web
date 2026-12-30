@@ -139,7 +139,7 @@ test('the author changes the review and removes a photo', async () => {
 
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
   await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
-  expect(await screen.findByText('No reviews yet.')).toBeInTheDocument();
+  expect(await screen.findByText('No reviews yet')).toBeInTheDocument();
   confirm.mockRestore();
 });
 
@@ -301,7 +301,7 @@ test('a seller answers a review of the shop', async () => {
   await userEvent.type(screen.getByLabelText(/your reply/i), 'Thank you');
   await userEvent.click(screen.getByRole('button', { name: 'Send reply' }));
   expect(
-    await screen.findByText('No reviews wait for a reply.'),
+    await screen.findByText('No reviews wait for a reply'),
   ).toBeInTheDocument();
   expect(db.reviews.get(5)!.seller_reply).toBe('Thank you');
   expect([...db.notifications.values()].at(-1)).toMatchObject({
@@ -321,7 +321,7 @@ test('a seller answers a review of the shop', async () => {
 test('a seller cannot review their own product', async () => {
   db.products.set(1, { ...db.products.get(1)!, seller_id: 1 });
   await renderApp(<ProductDetailRoute />, product);
-  expect(await screen.findByText('No reviews yet.')).toBeInTheDocument();
+  expect(await screen.findByText('No reviews yet')).toBeInTheDocument();
   await waitFor(() =>
     expect(screen.queryByRole('form')).not.toBeInTheDocument(),
   );
@@ -356,7 +356,7 @@ test('anyone can filter the reviews by stars and by photos', async () => {
   expect(await screen.findByText('Text 7')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: '3 stars (0)' }));
   expect(
-    await screen.findByText('No reviews match this filter.'),
+    await screen.findByText('No reviews match this filter'),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'All (3)' }));
   expect(await screen.findByText('Text 5')).toBeInTheDocument();

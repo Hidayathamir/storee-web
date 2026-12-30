@@ -52,10 +52,18 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 
 ### Page rules
 
-- The home, product and shop pages share one top bar: search, cart with a count, orders, account.
+- All pages share one navy top bar: search, cart with a count, orders, account. Account, seller and admin pages add a side menu.
+- Orange means "buy": prices, sale labels, "Add to cart", "Checkout", "Place order", "Pay now", cart count. Red is for delete and ban only. All other buttons are navy.
+- Titles use Rubik; other text uses Inter.
+- A small shop (all products on one list page) shows no "Recommended" or "Recently viewed" rows on the home page.
 - A product page shows the price under the name (a range until the buyer chooses a variant). Variant buttons show the options; the SKU shows only when several variants have no options.
-- On a phone, filters and seller forms are closed until the user opens them, and the cart is always in the top bar.
-- Dates look like `30 Dec 2026, 14:05`. The delete buttons are quiet; only the last step of a ban or a removal is full red.
+- "Add to cart" without a chosen variant asks the buyer to choose one.
+- On a phone, the main button and the price or total stay at the bottom, and filters and seller forms are closed until the user opens them.
+- An order shows its steps from paid to received.
+- Seller and admin lists share one row style: photo, title, status, and an action menu. "Photos and stock" opens the photos and variants of a product.
+- An empty page says what to do next. An error shows a "Try again" button.
+- Success and info messages close after 5 seconds; errors and warnings stay.
+- Dates look like `30 Dec 2026, 14:05`.
 - The web makes the slug of a product or a category from its name. Users do not see it.
 
 ### Seller (`/app/seller/*`, login required)

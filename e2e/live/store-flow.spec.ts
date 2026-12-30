@@ -8,6 +8,7 @@ import {
   makeUser,
   searchAndOpen,
   seedAuthCookies,
+  chooseAction,
 } from './helpers';
 
 // The reason this spec seeds via the real API is because it drives the real UI against the live backend (npm run test:e2e:live, VITE_APP_API_URL default http://localhost:23001).
@@ -99,16 +100,14 @@ test('buyer buys a product and seller sees variant manager', async ({
   await expect(
     page.getByText(new RegExp(`Widget ${suffix}`)).first(),
   ).toBeVisible();
-  await page
-    .getByRole('button', { name: /edit product/i })
-    .first()
-    .click();
+  await chooseAction(page, page, /^actions for/i, 'Edit product');
   const nameInput = page.getByLabel(/product name/i);
   await expect(nameInput).toBeVisible();
   await nameInput.fill(`Widget ${suffix} edited`);
   await page.getByRole('button', { name: /save product/i }).click();
-  await expect(page.getByText(`Widget ${suffix} edited`)).toBeVisible();
+  await expect(page.getByText(`Widget ${suffix} edited`).first()).toBeVisible();
 
+  await page.getByRole('button', { name: 'Photos and stock' }).first().click();
   await expect(
     page.getByRole('button', { name: /add variant/i }).first(),
   ).toBeVisible();

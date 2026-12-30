@@ -29,7 +29,7 @@ test('empty states render', async ({ page }) => {
 test('unknown route shows 404', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => window.location.assign('/definitely-not-a-route'));
-  await expect(page.getByText(/404 - not found/i)).toBeVisible({
+  await expect(page.getByText(/we cannot find this page/i)).toBeVisible({
     timeout: 15_000,
   });
 });

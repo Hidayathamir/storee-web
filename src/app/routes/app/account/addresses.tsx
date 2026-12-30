@@ -1,8 +1,11 @@
+import { MapPin } from 'lucide-react';
+import { useState } from 'react';
 import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Form, Input, Textarea, FormPanel } from '@/components/ui/form';
 import { QueryState } from '@/components/ui/query-state';
 import {
@@ -89,6 +92,7 @@ const AddressCard = ({ address }: { address: Address }) => {
   const setDefault = useSetDefaultAddress();
   const deleteAddress = useDeleteAddress();
   const updateAddress = useUpdateAddress();
+  const [isEditing, setEditing] = useState(false);
 
   return (
     <div className="rounded border bg-card p-4 text-sm">
@@ -102,6 +106,14 @@ const AddressCard = ({ address }: { address: Address }) => {
         {address.postal_code}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          aria-expanded={isEditing}
+          onClick={() => setEditing(!isEditing)}
+        >
+          Edit
+        </Button>
         {!address.is_default && (
           <Button
             size="sm"
@@ -121,44 +133,46 @@ const AddressCard = ({ address }: { address: Address }) => {
           Delete
         </Button>
       </div>
-      <details className="mt-3">
-        <summary className="mb-3 inline-flex min-h-11 cursor-pointer items-center rounded-md border px-3 font-medium hover:bg-accent">
-          Edit
-        </summary>
-        <Form
-          schema={addressSchema}
-          options={{
-            defaultValues: {
-              recipient_name: address.recipient_name,
-              phone: address.phone,
-              label: (['home', 'office', 'other'].includes(address.label)
-                ? address.label
-                : 'home') as 'home' | 'office' | 'other',
-              province: address.province,
-              city: address.city,
-              district: address.district,
-              postal_code: address.postal_code,
-              detail: address.detail,
-            },
-          }}
-          onSubmit={(values) =>
-            updateAddress.mutate({ id: address.id, body: values })
-          }
-        >
-          {({ register, formState }) => (
-            <>
-              <AddressFields register={register} formState={formState} />
-              <Button
-                type="submit"
-                size="sm"
-                isLoading={updateAddress.isPending}
-              >
-                Save changes
-              </Button>
-            </>
-          )}
-        </Form>
-      </details>
+      {isEditing && (
+        <div className="mt-4">
+          <Form
+            schema={addressSchema}
+            options={{
+              defaultValues: {
+                recipient_name: address.recipient_name,
+                phone: address.phone,
+                label: (['home', 'office', 'other'].includes(address.label)
+                  ? address.label
+                  : 'home') as 'home' | 'office' | 'other',
+                province: address.province,
+                city: address.city,
+                district: address.district,
+                postal_code: address.postal_code,
+                detail: address.detail,
+              },
+            }}
+            onSubmit={(values) =>
+              updateAddress.mutate(
+                { id: address.id, body: values },
+                { onSuccess: () => setEditing(false) },
+              )
+            }
+          >
+            {({ register, formState }) => (
+              <>
+                <AddressFields register={register} formState={formState} />
+                <Button
+                  type="submit"
+                  size="sm"
+                  isLoading={updateAddress.isPending}
+                >
+                  Save changes
+                </Button>
+              </>
+            )}
+          </Form>
+        </div>
+      )}
     </div>
   );
 };
@@ -186,7 +200,11 @@ const AddressesRoute = () => {
           {!addressesQuery.isLoading &&
             !addressesQuery.isError &&
             (addressesQuery.data ?? []).length === 0 && (
-              <p className="text-sm text-muted-foreground">No addresses yet.</p>
+              <EmptyState
+                icon={MapPin}
+                title="No addresses yet"
+                hint="Add an address, so that sellers know where to send your orders."
+              />
             )}
         </div>
         <FormPanel title="Add address" openLabel="New address">

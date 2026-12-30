@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { type Locator, expect, type Page } from '@playwright/test';
 
 // Shared seeding for live specs: real API (npm run test:e2e:live, VITE_APP_API_URL default http://localhost:23001).
 export const E2E_MODE: 'mock' | 'live' =
@@ -250,6 +250,16 @@ export async function payOrder(token: string, orderId: number): Promise<void> {
     {},
     token,
   );
+}
+
+export async function chooseAction(
+  page: Page,
+  scope: Page | Locator,
+  menu: RegExp,
+  action: string,
+): Promise<void> {
+  await scope.getByRole('button', { name: menu }).first().click();
+  await page.getByRole('menuitem', { name: action, exact: true }).click();
 }
 
 export async function enterApp(page: Page, token: string): Promise<void> {

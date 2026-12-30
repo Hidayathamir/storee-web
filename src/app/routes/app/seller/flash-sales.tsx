@@ -1,12 +1,16 @@
 import { useQueries } from '@tanstack/react-query';
+import { Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Form, Input, FormPanel } from '@/components/ui/form';
+import { List, ListRow } from '@/components/ui/list-row';
 import { QueryState } from '@/components/ui/query-state';
+import { PeriodBadge } from '@/components/ui/status-badge';
 import {
   useCreateFlashSale,
   useDeleteFlashSale,
@@ -19,6 +23,7 @@ import { useUser } from '@/lib/auth';
 import type { FlashSale } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
 import { formatPrice, formatDate } from '@/utils/format';
+import { plural } from '@/utils/plural';
 
 const toLocalInput = (iso: string) => {
   const d = new Date(iso);
@@ -58,10 +63,13 @@ const FlashSaleVariantRow = ({
           None
         </span>
       )}
-      <span>
+      <span className="min-w-0 flex-1 basis-40 break-words">
         {info?.productName ?? `Variant #${variantId}`}
-        {info?.sku ? ` · ${info.sku}` : ''} — {formatPrice(flashPrice)} (stock{' '}
-        {flashStock}, used {flashUsed})
+        {info?.sku ? ` · ${info.sku}` : ''}
+      </span>
+      <span className="font-semibold text-buy">{formatPrice(flashPrice)}</span>
+      <span className="text-muted-foreground">
+        {flashUsed} of {flashStock} sold
       </span>
     </li>
   );
@@ -79,7 +87,7 @@ const FlashSaleRow = ({
   const deleteSale = useDeleteFlashSale();
   if (editing) {
     return (
-      <div className="rounded border bg-muted/40 p-3">
+      <li className="bg-muted/40 p-4">
         <Form
           schema={flashSaleSchema.pick({
             name: true,
@@ -140,17 +148,15 @@ const FlashSaleRow = ({
             </>
           )}
         </Form>
-      </div>
+      </li>
     );
   }
   return (
-    <div className="rounded border bg-card p-3 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p>
-          <strong>{sale.name}</strong> · {formatDate(sale.starts_at)} →{' '}
-          {formatDate(sale.ends_at)} · {sale.variants.length} variant(s)
-        </p>
-        <div className="flex gap-2">
+    <ListRow
+      title={sale.name}
+      badge={<PeriodBadge startsAt={sale.starts_at} endsAt={sale.ends_at} />}
+      actions={
+        <>
           <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
             Edit
           </Button>
@@ -162,23 +168,30 @@ const FlashSaleRow = ({
           >
             Delete
           </Button>
-        </div>
-      </div>
-      {sale.variants.length > 0 && (
-        <ul className="mt-2 space-y-1 border-t pt-2">
-          {sale.variants.map((v) => (
-            <FlashSaleVariantRow
-              key={v.id}
-              variantId={v.variant_id}
-              flashPrice={v.flash_price}
-              flashStock={v.flash_stock}
-              flashUsed={v.flash_used}
-              variantMap={variantMap}
-            />
-          ))}
-        </ul>
-      )}
-    </div>
+        </>
+      }
+      details={
+        sale.variants.length > 0 && (
+          <ul className="mt-3 space-y-2 border-t pt-3">
+            {sale.variants.map((v) => (
+              <FlashSaleVariantRow
+                key={v.id}
+                variantId={v.variant_id}
+                flashPrice={v.flash_price}
+                flashStock={v.flash_stock}
+                flashUsed={v.flash_used}
+                variantMap={variantMap}
+              />
+            ))}
+          </ul>
+        )
+      }
+    >
+      <p>{plural(sale.variants.length, 'variant')}</p>
+      <p className="text-muted-foreground">
+        {formatDate(sale.starts_at)} to {formatDate(sale.ends_at)}
+      </p>
+    </ListRow>
   );
 };
 
@@ -284,7 +297,7 @@ const SellerFlashSalesRoute = () => {
                 <label className="block text-sm font-medium">
                   Variant
                   <select
-                    className="mt-1 block min-h-11 w-full rounded-md border p-2 text-sm"
+                    className="mt-1 block min-h-11 w-full rounded-md border bg-card p-2 text-sm"
                     {...register('variant_id')}
                     disabled={variants.length === 0}
                   >
@@ -323,9 +336,11 @@ const SellerFlashSalesRoute = () => {
         </FormPanel>
 
         <section className="min-w-0 space-y-2 lg:col-span-2">
-          {sales.map((s) => (
-            <FlashSaleRow key={s.id} sale={s} variantMap={variantMap} />
-          ))}
+          <List>
+            {sales.map((s) => (
+              <FlashSaleRow key={s.id} sale={s} variantMap={variantMap} />
+            ))}
+          </List>
           <QueryState
             isLoading={salesQuery.isLoading}
             isError={salesQuery.isError}
@@ -338,9 +353,11 @@ const SellerFlashSalesRoute = () => {
           {sales.length === 0 &&
             !salesQuery.isLoading &&
             !salesQuery.isError && (
-              <p className="text-sm text-muted-foreground">
-                No flash sales yet.
-              </p>
+              <EmptyState
+                icon={Zap}
+                title="No flash sales yet"
+                hint="Create a flash sale to show a lower price for a short time."
+              />
             )}
         </section>
       </div>

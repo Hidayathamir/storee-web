@@ -470,7 +470,7 @@ const CheckoutRoute = () => {
             )}
           </div>
         </aside>
-        <div className="sticky bottom-0 z-10 -mx-4 h-fit border-t bg-card px-4 py-3 sm:mx-0 sm:rounded-b-lg sm:border sm:p-4">
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 h-fit border-t bg-card px-4 py-3 sm:mx-0 sm:mb-0 sm:rounded-b-lg sm:border sm:p-4">
           <div className="flex items-center justify-between gap-3 lg:block">
             <p className="flex flex-col lg:flex-row lg:items-baseline lg:justify-between">
               <span className="text-sm font-semibold">Total</span>

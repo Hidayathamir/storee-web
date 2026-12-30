@@ -247,7 +247,11 @@ test('a buyer reports and blocks a shop, and an admin reads the report', async (
   const adminPage = await (await browser.newContext()).newPage();
   await enterApp(adminPage, await adminToken());
   await adminPage.getByRole('link', { name: 'Chat reports' }).first().click();
-  await adminPage.getByRole('link', { name: `Note ${sfx}` }).click();
+  await adminPage
+    .getByRole('listitem')
+    .filter({ hasText: `Note ${sfx}` })
+    .getByRole('link')
+    .click();
   const messages = adminPage.getByRole('region', { name: 'Reported messages' });
   await expect(messages).toContainText('Hello shop');
   await expect(messages).toContainText('Pay me outside the store');

@@ -1,9 +1,13 @@
+import { MailCheck, MailWarning } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { AuthLayout } from '@/components/layouts/auth-layout';
+import { buttonVariants } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { paths } from '@/config/paths';
 import { apiGet } from '@/lib/api-client';
+import { cn } from '@/utils/cn';
 
 const VerifyEmailRoute = () => {
   const [searchParams] = useSearchParams();
@@ -11,7 +15,6 @@ const VerifyEmailRoute = () => {
   const [state, setState] = useState<'idle' | 'loading' | 'success' | 'error'>(
     token ? 'loading' : 'idle',
   );
-  const [message, setMessage] = useState('');
 
   useEffect(() => {
     if (!token) return;
@@ -20,13 +23,11 @@ const VerifyEmailRoute = () => {
       .then(() => {
         if (!cancelled) {
           setState('success');
-          setMessage('Email verified. You can now log in.');
         }
       })
-      .catch((e: Error) => {
+      .catch(() => {
         if (!cancelled) {
           setState('error');
-          setMessage(e.message || 'Verification failed.');
         }
       });
     return () => {
@@ -37,33 +38,50 @@ const VerifyEmailRoute = () => {
   return (
     <AuthLayout title="Verify email" guestsOnly={false}>
       {state === 'loading' && (
-        <p className="text-sm" role="status">
-          Verifying…
-        </p>
+        <EmptyState
+          role="status"
+          icon={MailCheck}
+          className="border-0 p-0"
+          title="Checking your link…"
+        />
       )}
       {state === 'success' && (
-        <p className="text-sm text-green-700 dark:text-green-400" role="status">
-          {message}
-        </p>
+        <EmptyState
+          role="status"
+          tone="good"
+          icon={MailCheck}
+          className="border-0 p-0"
+          title="Email verified"
+          hint="You can now log in and buy."
+        />
       )}
       {state === 'error' && (
-        <p className="text-sm text-destructive" role="alert">
-          {message}
-        </p>
+        <EmptyState
+          role="alert"
+          tone="bad"
+          icon={MailWarning}
+          className="border-0 p-0"
+          title="This link does not work"
+          hint="The link is old or wrong. Log in to use your account."
+        />
       )}
       {state === 'idle' && (
-        <p className="text-sm" role="alert">
-          This link is not complete. Open the link in the email again.
-        </p>
+        <EmptyState
+          role="alert"
+          icon={MailWarning}
+          className="border-0 p-0"
+          title="This link is not complete"
+          hint="Open the link in the email again."
+        />
       )}
-      <div className="mt-4 text-sm">
+      {state !== 'loading' && (
         <Link
           to={paths.auth.login.getHref()}
-          className="inline-flex min-h-11 items-center text-primary underline underline-offset-4 hover:no-underline"
+          className={cn(buttonVariants(), 'mt-5 w-full')}
         >
           Go to login
         </Link>
-      </div>
+      )}
     </AuthLayout>
   );
 };

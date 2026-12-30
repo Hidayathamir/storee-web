@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { MailWarning } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 
 import { AuthLayout } from '@/components/layouts/auth-layout';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Form, Input } from '@/components/ui/form';
 import { useNotifications } from '@/components/ui/notifications';
 import { paths } from '@/config/paths';
@@ -69,13 +71,17 @@ const ResetPasswordRoute = () => {
           )}
         </Form>
       ) : (
-        <p className="text-sm" role="alert">
-          This link is not complete. Open the link in the email again.
-        </p>
+        <EmptyState
+          role="alert"
+          icon={MailWarning}
+          className="border-0 p-0"
+          title="This link is not complete"
+          hint="Open the link in the email again."
+        />
       )}
       <Link
         to={paths.auth.forgotPassword.getHref()}
-        className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary"
+        className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 hover:no-underline"
       >
         Send a new link
       </Link>

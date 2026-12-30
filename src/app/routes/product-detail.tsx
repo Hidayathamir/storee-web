@@ -32,6 +32,7 @@ import { useUser } from '@/lib/auth';
 import type { ProductVariant } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { formatPrice, formatSold } from '@/utils/format';
+import { plural } from '@/utils/plural';
 import { percentOff } from '@/utils/sale-price';
 
 const SimilarProducts = ({ productId }: { productId: number }) => (
@@ -231,8 +232,8 @@ const ProductDetail = () => {
                 className="size-4 fill-amber-400 text-amber-400"
                 aria-hidden="true"
               />
-              {product.average_rating?.toFixed(1)} · {product.review_count}{' '}
-              reviews
+              {product.average_rating?.toFixed(1)} ·{' '}
+              {plural(product.review_count, 'review')}
               {product.sold_count > 0 && ` · ${formatSold(product.sold_count)}`}
             </p>
           ) : (

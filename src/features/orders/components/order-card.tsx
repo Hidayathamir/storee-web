@@ -38,12 +38,15 @@ export const OrderCard = ({ order, note, children }: OrderCardProps) => (
         <OrderStatusBadge status={order.status} />
       </p>
       {children}
-      <p className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted-foreground">
-        <span className="min-w-0 truncate">
-          {note}
-          {plural(order.items.length, 'item')} · {formatDate(order.created_at)}
+      <p className="truncate text-xs text-muted-foreground">
+        {note}
+        {plural(order.items.length, 'item')}
+      </p>
+      <p className="mt-1 flex items-baseline justify-between gap-3">
+        <span className="text-xs text-muted-foreground">
+          {formatDate(order.created_at)}
         </span>
-        <span className="shrink-0 text-sm font-semibold text-foreground">
+        <span className="shrink-0 text-sm font-semibold">
           {formatPrice(order.total)}
         </span>
       </p>

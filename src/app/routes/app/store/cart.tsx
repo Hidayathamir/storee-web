@@ -1,8 +1,10 @@
+import { ShoppingCart } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { buttonVariants } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useCart } from '@/features/cart/api/cart';
@@ -27,25 +29,28 @@ const CartRoute = () => {
         errorMessage="Could not load your cart."
       />
       {!cartQuery.isLoading && !cartQuery.isError && items.length === 0 && (
-        <div className="rounded border bg-card p-8 text-center">
-          <p className="font-medium">Your cart is empty</p>
-          <Link
-            to={paths.products.getHref()}
-            className="mt-2 inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4 hover:no-underline"
-          >
+        <EmptyState
+          icon={ShoppingCart}
+          title="Your cart is empty"
+          hint="Add a product to buy it."
+        >
+          <Link to={paths.products.getHref()} className={buttonVariants()}>
             Browse products
           </Link>
-        </div>
+        </EmptyState>
       )}
 
-      <ul aria-label="Cart items" className="space-y-3">
+      <ul
+        aria-label="Cart items"
+        className="min-h-[calc(100dvh-16rem)] space-y-3 empty:hidden sm:min-h-0"
+      >
         {items.map((item) => (
           <CartRow key={item.id} item={item} />
         ))}
       </ul>
 
       {items.length > 0 && (
-        <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex items-center justify-between gap-3 border-t bg-card px-4 py-3 sm:mx-0 sm:rounded-lg sm:border sm:p-4">
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-4 flex items-center justify-between gap-3 border-t bg-card px-4 py-3 sm:mx-0 sm:mb-0 sm:rounded-lg sm:border sm:p-4">
           <div>
             {!!cart?.bundle_discount && (
               <p className="text-sm text-buy">
