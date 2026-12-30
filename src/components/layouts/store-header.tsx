@@ -1,4 +1,4 @@
-import { Search, User2 } from 'lucide-react';
+import { Search } from 'lucide-react';
 import * as React from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 
@@ -8,8 +8,10 @@ import { useUser } from '@/lib/auth';
 import { cn } from '@/utils/cn';
 
 import { CartLink } from './cart-link';
+import { NotificationLink } from './notification-link';
+import { UserPhoto } from './user-photo';
 
-const SearchForm = () => {
+const SearchForm = ({ className }: { className?: string }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
@@ -20,7 +22,10 @@ const SearchForm = () => {
     <form
       key={q}
       role="search"
-      className="order-last flex w-full min-w-0 sm:order-none sm:w-auto sm:flex-1"
+      className={cn(
+        'order-last flex w-full min-w-0 sm:order-none sm:w-auto sm:flex-1',
+        className,
+      )}
       onSubmit={(e) => {
         e.preventDefault();
         const text = String(
@@ -67,7 +72,8 @@ type StoreHeaderProps = {
 };
 
 export const StoreHeader = ({ menu, account }: StoreHeaderProps) => {
-  const loggedIn = !!useUser().data;
+  const user = useUser();
+  const loggedIn = !!user.data;
   const { pathname } = useLocation();
   return (
     <header className="sticky top-0 z-30 bg-primary text-primary-foreground">
@@ -85,17 +91,23 @@ export const StoreHeader = ({ menu, account }: StoreHeaderProps) => {
           <img className="h-9 w-auto" src={logo} alt="" />
           <span className="font-display text-xl font-bold">Storee</span>
         </Link>
-        <SearchForm />
+        {/* The reason a phone has no product search on the account pages is because it looks like a search in the orders or chats of that page. */}
+        <SearchForm className={account ? 'hidden sm:flex' : undefined} />
         <nav aria-label="Main" className="ml-auto flex items-center gap-1">
           {account ? (
             <>
+              <NotificationLink />
               <CartLink />
               {account}
             </>
           ) : loggedIn ? (
             <>
+              <NotificationLink />
               <CartLink />
-              <Link to={paths.app.orders.getHref()} className={navLink}>
+              <Link
+                to={paths.app.orders.getHref()}
+                className={cn(navLink, 'hidden sm:inline-flex')}
+              >
                 Orders
               </Link>
               <Link
@@ -103,7 +115,7 @@ export const StoreHeader = ({ menu, account }: StoreHeaderProps) => {
                 aria-label="My account"
                 className="inline-flex size-11 items-center justify-center rounded-md hover:bg-white/10"
               >
-                <User2 className="size-6" aria-hidden="true" />
+                <UserPhoto url={user.data?.avatar_url} />
               </Link>
             </>
           ) : (

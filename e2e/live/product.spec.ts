@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  addToCart,
   api,
   enterApp,
   searchAndOpen,
@@ -80,8 +81,7 @@ test('add to cart with quantity succeeds', async ({ page }) => {
   await searchAndOpen(page, productName);
   await page.getByRole('button', { name: 'M', exact: true }).click();
   await page.getByLabel(/qty/i).fill('2');
-  await page.getByRole('button', { name: /add to cart/i }).click();
-  await expect(page).toHaveURL(/\/app\/cart/, { timeout: 15_000 });
+  await addToCart(page);
   await expect(page.getByText(productName).first()).toBeVisible();
 });
 
@@ -132,7 +132,6 @@ test('quantity 1 minimum boundary', async ({ page }) => {
   await qty.fill('0');
   await qty.press('Tab');
   await expect(qty).toHaveValue('1');
-  await page.getByRole('button', { name: /add to cart/i }).click();
-  await expect(page).toHaveURL(/\/app\/cart/, { timeout: 15_000 });
+  await addToCart(page);
   await expect(page.getByText(productName).first()).toBeVisible();
 });

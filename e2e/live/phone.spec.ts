@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import {
+  addToCart,
   enterApp,
   makeAddress,
   makeCategory,
@@ -77,8 +78,7 @@ test('a buyer on a phone always sees the button to buy', async ({ page }) => {
   await page.locator('#reviews').scrollIntoViewIfNeeded();
   await expect(add).toBeInViewport({ ratio: 1 });
   await expectFits(page);
-  await add.click();
-  await expect(page).toHaveURL(/\/app\/cart/);
+  await addToCart(page);
   const checkout = page.getByRole('link', { name: 'Checkout' });
   await expect(checkout).toBeInViewport({ ratio: 1 });
   await expectFits(page);
@@ -90,6 +90,6 @@ test('a buyer on a phone always sees the button to buy', async ({ page }) => {
   await place.click();
   await expect(page).toHaveURL(/\/app\/orders\/\d+/);
   const steps = page.getByRole('list', { name: 'Order steps' });
-  await expect(steps.locator('[aria-current]')).toHaveText('Shipped');
+  await expect(steps.locator('[aria-current]')).toHaveText(/Paid/);
   await expectFits(page);
 });

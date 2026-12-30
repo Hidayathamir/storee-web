@@ -16,12 +16,13 @@ export type NotificationProps = {
     type: keyof typeof icons;
     title: string;
     message?: string;
+    action?: { text: string; onClick: () => void };
   };
   onDismiss: (id: string) => void;
 };
 
 export const Notification = ({
-  notification: { id, type, title, message },
+  notification: { id, type, title, message, action },
   onDismiss,
 }: NotificationProps) => {
   // The reason errors and warnings stay is because the user must have the time to read what they need to change.
@@ -39,7 +40,21 @@ export const Notification = ({
             <div className="shrink-0">{icons[type]}</div>
             <div className="ml-3 w-0 flex-1 pt-0.5">
               <p className="text-sm font-medium text-foreground">{title}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{message}</p>
+              {message && (
+                <p className="mt-1 text-sm text-muted-foreground">{message}</p>
+              )}
+              {action && (
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 hover:no-underline"
+                  onClick={() => {
+                    action.onClick();
+                    onDismiss(id);
+                  }}
+                >
+                  {action.text}
+                </button>
+              )}
             </div>
             <div className="ml-4 flex shrink-0">
               <button

@@ -30,9 +30,9 @@ test('login with wrong password shows error and stays', async ({ page }) => {
   await page.getByLabel(/username/i).fill(user.username);
   await page.getByLabel(/^password/i).fill('WrongPassword123!');
   await page.getByRole('button', { name: /^log in$/i }).click();
-  await expect(
-    page.getByText(/invalid|incorrect|failed|error/i).first(),
-  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/password is wrong/i).first()).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(page).toHaveURL(/\/auth\/login/);
   await expect
     .poll(async () =>
@@ -89,7 +89,7 @@ test('session persists after reload; logout returns to login', async ({
     page.getByRole('link', { name: /notifications/i }).first(),
   ).toBeVisible({ timeout: 15_000 });
   await page.locator('header').getByRole('button').last().click();
-  await page.getByRole('menuitem', { name: /sign out/i }).click();
+  await page.getByRole('menuitem', { name: /log out/i }).click();
   await expect(page).toHaveURL(/\/auth\/login/, { timeout: 15_000 });
   await expect
     .poll(async () =>

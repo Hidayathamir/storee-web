@@ -57,6 +57,7 @@ test('address create edit delete via UI', async ({ page }) => {
   await expect(page.getByText(/Jl\. Merdeka 99/).first()).toBeVisible({
     timeout: 15_000,
   });
+  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: /^delete$/i }).click();
   await expect(page.getByText(/no addresses yet/i)).toBeVisible({
     timeout: 15_000,
@@ -88,6 +89,7 @@ test('set default; deleting default promotes another', async ({ page }) => {
   await expect(secondCard.getByText(/default/)).toBeVisible({
     timeout: 15_000,
   });
+  page.once('dialog', (dialog) => void dialog.accept());
   await secondCard.getByRole('button', { name: /^delete$/i }).click();
   await expect(page.getByText(/Second User/)).toHaveCount(0);
   // The reason this asserts the survivor becomes default is because the backend promotes another address when the default is deleted.

@@ -26,13 +26,13 @@ export const ShipOrderForm = ({
   const [open, setOpen] = useState(false);
   if (!open) {
     return (
-      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+      <Button size="sm" onClick={() => setOpen(true)}>
         Ship order
       </Button>
     );
   }
   return (
-    <div className="rounded border bg-card p-3">
+    <div>
       <Form
         schema={courier ? trackingSchema : shipmentSchema}
         onSubmit={(v) =>

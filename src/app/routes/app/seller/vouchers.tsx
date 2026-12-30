@@ -16,10 +16,11 @@ import {
   useUpdateVoucher,
   useVouchers,
 } from '@/features/vouchers/api/vouchers';
+import { discountText } from '@/features/vouchers/utils/discount-text';
 import { useUser } from '@/lib/auth';
 import type { Voucher } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
-import { formatPrice, formatDay } from '@/utils/format';
+import { formatDay } from '@/utils/format';
 
 const toLocalInput = (iso: string) => {
   const d = new Date(iso);
@@ -35,18 +36,6 @@ const discountTypes = (isPlatform: boolean) => [
   { label: 'Percent', value: 'percent' },
   ...(isPlatform ? [{ label: 'Free shipping', value: 'shipping' }] : []),
 ];
-
-const discountText = (voucher: Voucher) => {
-  const least = voucher.min_spend
-    ? ` from ${formatPrice(voucher.min_spend)}`
-    : '';
-  if (voucher.discount_type === 'percent')
-    return `${voucher.discount_value}% off${least}`;
-  const amount = formatPrice(voucher.discount_value);
-  return voucher.discount_type === 'shipping'
-    ? `Free shipping, up to ${amount}${least}`
-    : `${amount} off${least}`;
-};
 
 const VoucherRow = ({ voucher }: { voucher: Voucher }) => {
   const [editing, setEditing] = useState(false);
@@ -318,7 +307,7 @@ const SellerVouchersRoute = () => {
               <EmptyState
                 icon={Ticket}
                 title="No vouchers yet"
-                hint="Create a voucher and share its code with your buyers."
+                hint="Create a voucher. Buyers with your products in the cart see it at checkout."
               />
             )}
         </section>

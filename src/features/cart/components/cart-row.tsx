@@ -69,11 +69,11 @@ export const CartRow = ({ item }: { item: CartItem }) => {
             <span className="sr-only">Remove</span>
           </Button>
         </div>
-        <p className="break-words text-xs text-muted-foreground">
-          {item.options?.length
-            ? item.options.map((o) => `${o.name}: ${o.value}`).join(', ')
-            : item.variant_sku}
-        </p>
+        {!!item.options?.length && (
+          <p className="break-words text-xs text-muted-foreground">
+            {item.options.map((o) => `${o.name}: ${o.value}`).join(', ')}
+          </p>
+        )}
         {!item.unavailable && (
           <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
             <span className="font-bold text-buy">

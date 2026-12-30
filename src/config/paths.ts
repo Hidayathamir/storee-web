@@ -83,7 +83,8 @@ export const paths = {
     },
     orders: {
       path: 'orders',
-      getHref: () => '/app/orders',
+      getHref: (status?: string) =>
+        status ? `/app/orders?status=${status}` : '/app/orders',
     },
     order: {
       path: 'orders/:orderId',

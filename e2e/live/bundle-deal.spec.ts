@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  addToCart,
   enterApp,
   makeAddress,
   makeCategory,
@@ -65,8 +66,7 @@ test('a seller makes a bundle deal and a buyer gets the discount', async ({
     .click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(other.name);
   await expect(page.getByLabel('Qty')).toHaveValue('1');
-  await page.getByRole('button', { name: /add to cart/i }).click();
-  await expect(page).toHaveURL(/\/app\/cart/);
+  await addToCart(page);
   const saved = page.getByText(/^Bundle deal: -Rp\s20\.000/);
   await expect(page.getByText(/^Total: Rp\s100\.000/)).toBeVisible();
   await expect(saved).toBeHidden();
@@ -78,6 +78,7 @@ test('a seller makes a bundle deal and a buyer gets the discount', async ({
   await page.getByRole('link', { name: /checkout/i }).click();
   await expect(page.getByText(/^-Rp\s20\.000/)).toBeVisible();
   await page.getByRole('button', { name: /place order/i }).click();
+  await expect(page).toHaveURL(/\/app\/orders\/\d+/, { timeout: 20_000 });
   await page
     .getByRole('link', { name: /orders/i })
     .first()

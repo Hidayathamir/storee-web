@@ -28,7 +28,7 @@ export const AuthLayout = ({
 
   useEffect(() => {
     if (guestsOnly && user.data) {
-      navigate(safeRedirect(redirectTo, paths.app.dashboard.getHref()), {
+      navigate(safeRedirect(redirectTo), {
         replace: true,
       });
     }

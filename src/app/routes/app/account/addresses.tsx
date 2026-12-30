@@ -20,6 +20,7 @@ import {
   ProvinceOptions,
 } from '@/features/addresses/components/province-options';
 import { Address } from '@/types/api';
+import { confirmDelete } from '@/utils/confirm-delete';
 
 const addressSchema = z.object({
   recipient_name: z.string().min(1, 'Required'),
@@ -128,7 +129,7 @@ const AddressCard = ({ address }: { address: Address }) => {
           size="sm"
           variant="danger"
           isLoading={deleteAddress.isPending}
-          onClick={() => deleteAddress.mutate(address.id)}
+          onClick={confirmDelete(() => deleteAddress.mutate(address.id))}
         >
           Delete
         </Button>

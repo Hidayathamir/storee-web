@@ -237,7 +237,7 @@ test('the menu counts new messages, and signing out forgets them', async () => {
     screen.getByRole('button', { name: /open user menu/i }),
   );
   await userEvent.click(
-    await screen.findByRole('menuitem', { name: /sign out/i }),
+    await screen.findByRole('menuitem', { name: /log out/i }),
   );
   await waitFor(() => expect(cachedChats()).toBe(0));
 });

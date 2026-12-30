@@ -2,6 +2,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 
 import { AuthLayout } from '@/components/layouts/auth-layout';
 import { LoginForm } from '@/features/auth/components/login-form';
+import { ResumeNote } from '@/features/auth/components/resume-note';
 import { safeRedirect } from '@/utils/safe-redirect';
 
 const LoginRoute = () => {
@@ -10,6 +11,7 @@ const LoginRoute = () => {
   const redirectTo = safeRedirect(searchParams.get('redirectTo'));
   return (
     <AuthLayout title="Log in">
+      <ResumeNote redirectTo={redirectTo} />
       <LoginForm
         onSuccess={() => {
           navigate(redirectTo, {

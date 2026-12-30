@@ -74,6 +74,7 @@ test('cancel ends every order of the checkout', async ({ page }) => {
   await page.evaluate((id) => window.location.assign(`/app/orders/${id}`), one);
   await expect(page.getByText(/paid together/i)).toBeVisible();
   await page.getByRole('button', { name: /cancel order/i }).click();
+  await page.getByRole('button', { name: /yes, cancel/i }).click();
   await expect(page.getByText(/status:\s*cancelled/i)).toBeVisible();
   await page.getByRole('link', { name: `Order #${two}` }).click();
   await expect(page.getByText(/status:\s*cancelled/i)).toBeVisible();

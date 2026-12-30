@@ -54,8 +54,10 @@ api.interceptors.response.use(
       status === 401 &&
       !isLoginOrRegisterAttempt &&
       (url.includes('/_current') || !hasSession());
-    // The reason a wrong email link has no message is because its page already shows the error.
-    const isShownOnPage = url.includes('/_verify_email');
+    // The reason a wrong email link and a wrong password have no message is because their pages already show the error.
+    const isShownOnPage =
+      url.includes('/_verify_email') ||
+      (url.includes('/_login') && status === 401);
     if (!isGuest401 && !isShownOnPage) {
       useNotifications.getState().addNotification({
         type: 'error',

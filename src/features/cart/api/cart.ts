@@ -7,7 +7,13 @@ import {
 } from '@tanstack/react-query';
 
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api-client';
-import { Cart, CartItem, CartPreview, ShippingChoice } from '@/types/api';
+import {
+  Cart,
+  CartItem,
+  CartPreview,
+  CartVoucher,
+  ShippingChoice,
+} from '@/types/api';
 
 export const getCart = (): Promise<Cart> => apiGet('/api/cart');
 export function useCart({
@@ -115,3 +121,12 @@ export function useCartPreview({
     ...queryConfig,
   });
 }
+
+export const useCartVouchers = (enabled: boolean) =>
+  useQuery({
+    queryKey: ['cart-vouchers'],
+    queryFn: () => apiGet<{ items: CartVoucher[] }>('/api/cart/vouchers'),
+    // The reason this is never fresh is because a change in the cart changes what each voucher saves.
+    staleTime: 0,
+    enabled,
+  });

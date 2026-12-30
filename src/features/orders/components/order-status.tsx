@@ -40,7 +40,7 @@ const STEPS = [
   { name: 'Received', icon: CircleCheck },
 ];
 // The reason stopped and returned orders are missing here is because they do not follow these steps to the end.
-const NEXT_STEP: Record<string, number> = {
+const STEPS_DONE: Record<string, number> = {
   pending_payment: 1,
   paid: 2,
   shipped: 3,
@@ -49,7 +49,9 @@ const NEXT_STEP: Record<string, number> = {
 };
 
 export const OrderSteps = ({ status }: { status: string }) => {
-  const current = NEXT_STEP[status];
+  const current = STEPS_DONE[status];
   if (current === undefined) return null;
-  return <Steps label="Order steps" steps={STEPS} current={current} />;
+  return (
+    <Steps label="Order steps" steps={STEPS} current={current} showReached />
+  );
 };

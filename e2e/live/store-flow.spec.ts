@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  addToCart,
   enterApp,
   makeCategory,
   makeProduct,
@@ -30,8 +31,7 @@ test('buyer buys a product and seller sees variant manager', async ({
   await expect(
     page.getByRole('button', { name: /add to cart/i }),
   ).toBeVisible();
-  await page.getByRole('button', { name: /add to cart/i }).click();
-  await expect(page).toHaveURL(/\/app\/cart/);
+  await addToCart(page);
 
   await page.getByRole('link', { name: /checkout/i }).click();
   await expect(page.getByRole('heading', { name: /checkout/i })).toBeVisible();

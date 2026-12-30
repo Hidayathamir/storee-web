@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  addToCart,
   api,
   enterApp,
   searchAndOpen,
@@ -100,8 +101,7 @@ test('buyer buys with voucher and seller ships order', async ({ page }) => {
   await expect(
     page.getByRole('button', { name: /add to cart/i }),
   ).toBeVisible();
-  await page.getByRole('button', { name: /add to cart/i }).click();
-  await expect(page).toHaveURL(/\/app\/cart/);
+  await addToCart(page);
 
   await page.getByRole('link', { name: /checkout/i }).click();
   await expect(page.getByRole('heading', { name: /checkout/i })).toBeVisible();
@@ -219,6 +219,7 @@ test('cancel a pending order via UI', async ({ page }) => {
     { timeout: 15_000 },
   );
   await page.getByRole('button', { name: /cancel order/i }).click();
+  await page.getByRole('button', { name: /yes, cancel/i }).click();
   await expect(page.getByText(/cancelled/i).first()).toBeVisible({
     timeout: 15_000,
   });
