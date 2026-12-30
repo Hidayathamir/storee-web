@@ -183,6 +183,8 @@ export function seedStore(): void {
     quantity: 2,
     product_id: mockProduct.id,
     product_name: mockProduct.name,
+    seller_id: 2,
+    seller_name: 'Toko Dua',
     variant_sku: 'KB-RGB75-BLK',
     price: 749000,
     flash_sale_price: null,

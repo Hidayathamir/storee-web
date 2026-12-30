@@ -36,8 +36,6 @@ test('buyer buys a product and seller sees variant manager', async ({
 
   await page.getByRole('link', { name: /checkout/i }).click();
   await expect(page.getByRole('heading', { name: /checkout/i })).toBeVisible();
-  const addAddress = page.getByRole('button', { name: /^add address$/i });
-  await addAddress.click();
   await page.getByLabel(/recipient name/i).fill('E2E Tester');
   await page.getByLabel(/phone/i).fill('081234567890');
   await chooseRegion(page);

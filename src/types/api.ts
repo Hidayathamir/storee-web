@@ -133,6 +133,8 @@ export type CartItem = {
   quantity: number;
   product_id: number;
   product_name: string;
+  seller_id: number;
+  seller_name: string;
   variant_sku: string;
   price: number;
   flash_sale_price: number | null;

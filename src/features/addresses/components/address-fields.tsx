@@ -6,7 +6,14 @@ import { Input, Select, Textarea } from '@/components/ui/form';
 
 export const addressSchema = z.object({
   recipient_name: z.string().min(1, 'Required'),
-  phone: z.string().min(1, 'Required'),
+  phone: z
+    .string()
+    .transform((value) => value.replace(/[\s().-]/g, ''))
+    .pipe(
+      z
+        .string()
+        .regex(/^(\+62|62|0)\d{8,12}$/, 'Use a number like 081234567890'),
+    ),
   label: z.enum(['home', 'office', 'other']),
   province: z.string().min(1, 'Required'),
   city: z.string().min(1, 'Required'),

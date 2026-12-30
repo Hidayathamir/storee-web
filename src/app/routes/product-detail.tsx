@@ -310,7 +310,7 @@ const ProductDetail = () => {
             You see the shipping cost at checkout, before you place the order.
           </p>
 
-          <div>
+          <div hidden={variants.length === 1 && !variants[0].options?.length}>
             <p className="text-sm font-medium">Variant</p>
             <div
               ref={variantsRef}
@@ -337,7 +337,7 @@ const ProductDetail = () => {
                     v.stock === 0 && 'opacity-40 line-through',
                   )}
                 >
-                  {variantName(v, variants.length === 1)}
+                  {variantName(v, variants)}
                   {v.stock === 0 && ' · sold out'}
                 </button>
               ))}

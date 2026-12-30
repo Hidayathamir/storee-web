@@ -1,7 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query';
 import { MapPin, Truck, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
@@ -34,6 +34,7 @@ import {
   PaymentMethods,
 } from '@/features/orders/components/payment-methods';
 import { VoucherPicker } from '@/features/vouchers/components/voucher-picker';
+import { useUser } from '@/lib/auth';
 import { CartVoucher, ShippingQuote } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { formatPrice } from '@/utils/format';
@@ -48,6 +49,7 @@ const CHECKOUT_STEPS = [
 const CheckoutRoute = () => {
   const navigate = useNavigate();
   const notify = useNotifications((s) => s.addNotification);
+  const user = useUser().data;
   const cartQuery = useCart();
   const addressesQuery = useAddresses();
   const createAddress = useCreateAddress();
@@ -73,15 +75,21 @@ const CheckoutRoute = () => {
   const [showAddressForm, setShowAddressForm] = useState(false);
 
   const addresses = addressesQuery.data ?? [];
-  const hasUnavailable = cartQuery.data?.items.some((i) => i.unavailable);
+  const [searchParams] = useSearchParams();
+  const chosenIds = searchParams.get('items')?.split(',').map(Number);
+  const items = (cartQuery.data?.items ?? []).filter(
+    (item) => !chosenIds || chosenIds.includes(item.id),
+  );
+  const itemIds = items.map((item) => item.id);
+  const hasUnavailable = items.some((i) => i.unavailable);
+  const hasNoAddress = addressesQuery.isSuccess && addresses.length === 0;
+  const isFormOpen = showAddressForm || hasNoAddress;
   const effectiveAddressId =
     selectedAddressId ??
     addresses.find((a) => a.is_default)?.id ??
     addresses[0]?.id;
 
-  const vouchersQuery = useCartVouchers(
-    !!cartQuery.data?.items.length && !hasUnavailable,
-  );
+  const vouchersQuery = useCartVouchers(hasUnavailable ? [] : itemIds);
   const toggleVoucher = (voucher: CartVoucher) => {
     const isShipping = voucher.discount_type === 'shipping';
     const set = isShipping ? setShippingVoucherCode : setVoucherCode;
@@ -97,8 +105,9 @@ const CheckoutRoute = () => {
       seller_id: Number(sellerId),
       code,
     })),
+    itemIds,
     queryConfig: {
-      enabled: !addressesQuery.isLoading,
+      enabled: !addressesQuery.isLoading && items.length > 0,
       placeholderData: keepPreviousData,
     },
   });
@@ -129,6 +138,7 @@ const CheckoutRoute = () => {
           seller_id: q.seller_id,
           code: q.code,
         })),
+        item_ids: itemIds,
       });
       created = true;
       const payment = await payOrder.mutateAsync({
@@ -179,13 +189,15 @@ const CheckoutRoute = () => {
           <section className="rounded border bg-card p-4">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">Delivery address</h2>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setShowAddressForm((v) => !v)}
-              >
-                {showAddressForm ? 'Close' : 'Add address'}
-              </Button>
+              {!hasNoAddress && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setShowAddressForm((v) => !v)}
+                >
+                  {showAddressForm ? 'Close' : 'Add address'}
+                </Button>
+              )}
             </div>
 
             {(addressesQuery.isLoading || addressesQuery.isError) && (
@@ -199,9 +211,9 @@ const CheckoutRoute = () => {
                 skeletonCount={1}
               />
             )}
-            {addresses.length === 0 && !addressesQuery.isLoading && (
+            {hasNoAddress && (
               <p className="mt-2 text-sm text-muted-foreground">
-                No saved address yet. Add one to continue.
+                No saved address yet. Where do we send your order?
               </p>
             )}
 
@@ -235,10 +247,11 @@ const CheckoutRoute = () => {
               ))}
             </div>
 
-            {showAddressForm && (
+            {isFormOpen && (
               <div className="mt-4 border-t pt-4">
                 <Form
                   schema={addressSchema}
+                  options={{ defaultValues: { recipient_name: user?.name } }}
                   onSubmit={(values) =>
                     createAddress.mutate(
                       { ...values },
@@ -377,7 +390,7 @@ const CheckoutRoute = () => {
         <aside className="mt-4 rounded-lg border bg-card p-4 lg:mt-0 lg:rounded-b-none lg:border-b-0">
           <h2 className="font-semibold">Order summary</h2>
           <ul className="mt-3 space-y-2 text-sm">
-            {(cartQuery.data?.items ?? []).map((i) => (
+            {items.map((i) => (
               <li
                 key={i.id}
                 className="flex items-center justify-between gap-3"
@@ -411,10 +424,7 @@ const CheckoutRoute = () => {
               <span>
                 {formatPrice(
                   previewQuery.data?.subtotal ??
-                    cartQuery.data?.items.reduce(
-                      (sum, i) => sum + i.subtotal,
-                      0,
-                    ),
+                    items.reduce((sum, i) => sum + i.subtotal, 0),
                 )}
               </span>
             </p>
@@ -461,7 +471,7 @@ const CheckoutRoute = () => {
               className="shrink-0 text-base lg:mt-3 lg:w-full"
               isLoading={paying}
               disabled={
-                !cartQuery.data?.items.length ||
+                !items.length ||
                 hasUnavailable ||
                 effectiveAddressId == null ||
                 !priceIsKnown
@@ -481,12 +491,12 @@ const CheckoutRoute = () => {
               </Link>
             </p>
           )}
-          {cartQuery.data?.items.length && effectiveAddressId == null ? (
+          {items.length > 0 && effectiveAddressId == null ? (
             <p className="mt-2 text-center text-sm text-muted-foreground">
               Add a delivery address to continue.
             </p>
           ) : null}
-          {!cartQuery.data?.items.length && (
+          {cartQuery.isSuccess && !items.length && (
             <p className="mt-2 text-center text-sm">
               <Link
                 to={paths.products.getHref()}

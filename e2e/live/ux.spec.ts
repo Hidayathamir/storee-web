@@ -49,7 +49,7 @@ test('a guest keeps the choice through the login and pays', async ({
 
   await page.getByRole('button', { name: /cancel order/i }).click();
   await page.getByRole('button', { name: /yes, cancel/i }).click();
-  await expect(page.getByText(/went back to the buyer/i)).toBeVisible();
+  await expect(page.getByText(/went back to you/i)).toBeVisible();
   await page.getByRole('button', { name: /buy again/i }).click();
   await expect(page).toHaveURL(/\/app\/cart/);
   await expect(page.getByText(product.name).first()).toBeVisible();
@@ -88,6 +88,9 @@ test('a new user opens a shop with one form', async ({ page }) => {
       'base64',
     ),
   });
+  await page.getByRole('button', { name: /^create$/i }).click();
+  await expect(page.getByText('Required', { exact: true })).toBeVisible();
+  await page.getByLabel('Category').selectOption({ index: 1 });
   await page.getByRole('button', { name: /^create$/i }).click();
   await expect(page.getByText('Your product is for sale')).toBeVisible({
     timeout: 15_000,

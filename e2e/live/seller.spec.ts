@@ -123,6 +123,8 @@ test('variant add edit delete reflects on detail', async ({ page }) => {
   await card.getByRole('button', { name: 'Photos and stock' }).click();
   await card.getByRole('button', { name: /add variant/i }).click();
   await card.getByLabel(/^variant sku$/i).fill(`SKU-V-${suffix}`);
+  await card.getByLabel(/^option name$/i).fill('Colour');
+  await card.getByLabel(/^option value$/i).fill('White');
   await card.getByLabel(/^variant price$/i).fill('75000');
   await card.getByLabel(/^variant stock$/i).fill('6');
   await card.getByRole('button', { name: /save variant/i }).click();
@@ -203,10 +205,12 @@ test('negative variant price rejected', async ({ page }) => {
   await card.getByRole('button', { name: 'Photos and stock' }).click();
   await card.getByRole('button', { name: /add variant/i }).click();
   await card.getByLabel(/^variant sku$/i).fill(`SKU-NEG-${suffix}`);
+  await card.getByLabel(/^option name$/i).fill('Colour');
+  await card.getByLabel(/^option value$/i).fill('White');
   await card.getByLabel(/^variant price$/i).fill('-5');
   await card.getByLabel(/^variant stock$/i).fill('1');
   await card.getByRole('button', { name: /save variant/i }).click();
-  await expect(card.getByText(/or more|required/i).first()).toBeVisible({
+  await expect(card.getByText(/at least 1/i).first()).toBeVisible({
     timeout: 15_000,
   });
   await expect(card.getByText(`SKU-NEG-${suffix}`)).toHaveCount(0);

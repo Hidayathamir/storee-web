@@ -46,7 +46,7 @@ async function openCheckout(page: Page, buyerToken: string): Promise<void> {
   await enterApp(page, buyerToken);
   await page.getByRole('link', { name: /cart/i }).first().click();
   await expect(page).toHaveURL(/\/app\/cart/, { timeout: 15_000 });
-  await page.getByRole('link', { name: /^checkout$/i }).click();
+  await page.getByRole('link', { name: /^checkout/i }).click();
   await expect(page.getByRole('heading', { name: /checkout/i })).toBeVisible({
     timeout: 15_000,
   });
@@ -79,10 +79,8 @@ test('checkout with saved address creates order', async ({ page }) => {
 test('checkout without address prompts for address', async ({ page }) => {
   const buyerToken = await seedBuyer(false);
   await openCheckout(page, buyerToken);
-  await expect(page.getByText(/no saved address yet/i)).toBeVisible({
-    timeout: 15_000,
-  });
-  await page.getByRole('button', { name: /^add address$/i }).click();
+  await expect(page.getByText(/no saved address yet/i)).toBeVisible();
+  await expect(page.getByLabel(/recipient name/i)).not.toHaveValue('');
   await page.getByLabel(/recipient name/i).fill('E2E Tester');
   await page.getByLabel(/^phone$/i).fill('081234567890');
   await chooseRegion(page);

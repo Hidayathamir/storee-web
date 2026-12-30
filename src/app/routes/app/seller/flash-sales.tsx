@@ -244,7 +244,7 @@ const SellerFlashSalesRoute = () => {
     items.forEach((v) => {
       const isOnly = items.length === 1 && !v.options?.length;
       variantMap.set(v.id, {
-        name: isOnly ? p.name : `${p.name} (${variantName(v, false)})`,
+        name: isOnly ? p.name : `${p.name} (${variantName(v, items)})`,
         price: v.price,
         stock: v.stock,
         image: p.images?.[0],

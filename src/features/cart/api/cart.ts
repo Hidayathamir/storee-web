@@ -87,18 +87,21 @@ export const previewCart = (body: {
   shipping_voucher_code: string;
   address_id?: number;
   shipping: ShippingChoice[];
+  item_ids: number[];
 }) => apiPost<CartPreview>('/api/cart/preview', body);
 export function useCartPreview({
   voucherCode = '',
   shippingVoucherCode = '',
   addressId,
   shipping = [],
+  itemIds,
   queryConfig,
 }: {
   voucherCode?: string;
   shippingVoucherCode?: string;
   addressId?: number;
   shipping?: ShippingChoice[];
+  itemIds: number[];
   queryConfig?: Omit<UseQueryOptions<CartPreview>, 'queryKey' | 'queryFn'>;
 }) {
   return useQuery({
@@ -108,6 +111,7 @@ export function useCartPreview({
       shippingVoucherCode,
       addressId,
       shipping,
+      itemIds,
     ],
     queryFn: () =>
       previewCart({
@@ -115,6 +119,7 @@ export function useCartPreview({
         shipping_voucher_code: shippingVoucherCode,
         address_id: addressId,
         shipping,
+        item_ids: itemIds,
       }),
     // The reason the preview is never fresh is because a change in the cart changes the price without a change of this key.
     staleTime: 0,
@@ -122,11 +127,14 @@ export function useCartPreview({
   });
 }
 
-export const useCartVouchers = (enabled: boolean) =>
+export const useCartVouchers = (itemIds: number[]) =>
   useQuery({
-    queryKey: ['cart-vouchers'],
-    queryFn: () => apiGet<{ items: CartVoucher[] }>('/api/cart/vouchers'),
+    queryKey: ['cart-vouchers', itemIds],
+    queryFn: () =>
+      apiGet<{ items: CartVoucher[] }>('/api/cart/vouchers', {
+        item_ids: itemIds.join(','),
+      }),
     // The reason this is never fresh is because a change in the cart changes what each voucher saves.
     staleTime: 0,
-    enabled,
+    enabled: itemIds.length > 0,
   });

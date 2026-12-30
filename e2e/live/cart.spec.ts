@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   api,
   enterApp,
+  makeAddress,
   makeCategory,
   makeProduct,
   makeSuffix,
@@ -124,4 +125,50 @@ test('checkout from empty cart blocked', async ({ page }) => {
   // The reason this asserts absence instead of a blocked click is because the Checkout link only renders when the cart has items, so an empty cart exposes no checkout path.
   await expect(page.getByRole('button', { name: /checkout/i })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /checkout/i })).toHaveCount(0);
+});
+
+test('a buyer buys one shop and keeps the rest in the cart', async ({
+  page,
+}) => {
+  const seller = await makeUser(makeSuffix());
+  const name = makeSuffix();
+  const category = await makeCategory(seller.token, name);
+  const other = await makeProduct(seller.token, name, category.id, {
+    price: 40000,
+    stock: 5,
+  });
+  const buyer = await makeUser(makeSuffix());
+  await makeAddress(buyer.token);
+  for (const variant_id of [variantId, other.variantId])
+    await api(
+      'POST',
+      '/api/cart/items',
+      { variant_id, quantity: 1 },
+      buyer.token,
+    );
+  await openCart(page, buyer.token);
+  await expect(page.getByText(/140[.,]000/)).toBeVisible();
+
+  await page.getByRole('checkbox', { name: `Buy ${productName}` }).uncheck();
+  await page.getByRole('link', { name: 'Checkout (1)' }).click();
+  await expect(page.getByText(other.name)).toBeVisible();
+  await expect(page.getByText(productName)).toHaveCount(0);
+  await page.getByRole('button', { name: /place order/i }).click();
+  await expect(page).toHaveURL(/\/app\/orders\/\d+$/);
+
+  await page.getByRole('link', { name: /cart/i }).first().click();
+  await expect(page.getByText(productName).first()).toBeVisible();
+  await expect(page.getByText(other.name)).toHaveCount(0);
+});
+
+test('a product opens at the top of the page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.goto('/');
+  const last = page.locator('a[href^="/products/"]').last();
+  await last.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(0);
+  await last.click();
+  await expect(page.getByRole('button', { name: /buy now/i })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });

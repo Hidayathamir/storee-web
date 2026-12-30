@@ -218,7 +218,7 @@ export async function seedAuthCookies(
   );
   await page.addInitScript(() => {
     try {
-      sessionStorage.setItem('storee-session', '1');
+      localStorage.setItem('storee-session', '1');
     } catch {}
   });
 }
@@ -299,7 +299,7 @@ export async function loginUI(
   }
   await page.addInitScript(() => {
     try {
-      sessionStorage.setItem('storee-session', '1');
+      localStorage.setItem('storee-session', '1');
     } catch {}
   });
   await page.goto('/');

@@ -88,6 +88,13 @@ test('session persists after reload; logout returns to login', async ({
   await expect(
     page.getByRole('link', { name: /notifications/i }).first(),
   ).toBeVisible({ timeout: 15_000 });
+  // The reason a second tab is opened is because a buyer who closes the tab must still be logged in later.
+  const tab = await page.context().newPage();
+  await tab.goto('/');
+  await expect(
+    tab.getByRole('link', { name: /notifications/i }).first(),
+  ).toBeVisible();
+  await tab.close();
   await page.locator('header').getByRole('button').last().click();
   await page.getByRole('menuitem', { name: /log out/i }).click();
   await expect(page).toHaveURL(/\/auth\/login/, { timeout: 15_000 });

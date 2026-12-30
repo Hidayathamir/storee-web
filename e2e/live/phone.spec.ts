@@ -79,7 +79,7 @@ test('a buyer on a phone always sees the button to buy', async ({ page }) => {
   await expect(add).toBeInViewport({ ratio: 1 });
   await expectFits(page);
   await addToCart(page);
-  const checkout = page.getByRole('link', { name: 'Checkout' });
+  const checkout = page.getByRole('link', { name: /^checkout/i });
   await expect(checkout).toBeInViewport({ ratio: 1 });
   await expectFits(page);
   await checkout.click();

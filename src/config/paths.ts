@@ -79,7 +79,8 @@ export const paths = {
     },
     checkout: {
       path: 'checkout',
-      getHref: () => '/app/checkout',
+      getHref: (itemIds?: number[]) =>
+        `/app/checkout${itemIds ? `?items=${itemIds.join(',')}` : ''}`,
     },
     orders: {
       path: 'orders',

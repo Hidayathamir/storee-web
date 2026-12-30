@@ -28,7 +28,7 @@ export const mockAddress: Address = {
   user_id: 1,
   label: 'home',
   recipient_name: 'Rizky Pratama',
-  phone: '0812',
+  phone: '081234567890',
   province: 'DKI Jakarta',
   city: 'Jakarta',
   district: 'Kebayoran',
@@ -70,6 +70,8 @@ function buildCartItem(
     quantity: Math.max(1, Math.min(quantity, variant.stock)),
     product_id: product.id,
     product_name: product.name,
+    seller_id: product.seller_id ?? 0,
+    seller_name: product.seller?.name ?? 'Test Shop',
     variant_sku: variant.sku,
     price: variant.price,
     flash_sale_price: variant.flash_sale_price ?? null,
@@ -95,9 +97,10 @@ function refreshItem(item: StoredCartItem): StoredCartItem {
   return item;
 }
 
-function userCartItems(userId: number): StoredCartItem[] {
+function userCartItems(userId: number, ids?: number[]): StoredCartItem[] {
   return [...db.cartItems.values()]
     .filter((item) => item.user_id === userId)
+    .filter((item) => !ids?.length || ids.includes(item.id))
     .sort((a, b) => a.id - b.id)
     .map(refreshItem);
 }
@@ -122,8 +125,8 @@ function cartSnapshot(userId: number): Cart {
   };
 }
 
-function cartSubtotal(userId: number): number {
-  return userCartItems(userId).reduce((sum, i) => sum + i.subtotal, 0);
+function cartSubtotal(userId: number, ids?: number[]): number {
+  return userCartItems(userId, ids).reduce((sum, i) => sum + i.subtotal, 0);
 }
 
 export const resetCart = () => {
@@ -185,9 +188,13 @@ export const cartHandlers = [
   http.get(apiUrl('/api/cart/vouchers'), ({ request }) => {
     const user = findUserByRequest(request);
     if (!user) return errorEnvelope('unauthorized', 401);
-    const items = userCartItems(user.id);
+    const ids = new URL(request.url).searchParams
+      .get('item_ids')
+      ?.split(',')
+      .map(Number);
+    const items = userCartItems(user.id, ids);
     if (items.length === 0) return envelope({ items: [] });
-    const goods = cartSubtotal(user.id) - bundleDiscounts(items).total;
+    const goods = cartSubtotal(user.id, ids) - bundleDiscounts(items).total;
     return envelope({ items: cartVouchers(goods) });
   }),
   http.post(apiUrl('/api/cart/preview'), async ({ request }) => {
@@ -198,9 +205,11 @@ export const cartHandlers = [
       shipping_voucher_code?: string;
       address_id?: number;
       shipping?: ShippingChoice[];
+      item_ids?: number[];
     };
-    const subtotal = cartSubtotal(user.id);
-    const bundle = bundleDiscounts(userCartItems(user.id));
+    const chosen = userCartItems(user.id, body.item_ids);
+    const subtotal = cartSubtotal(user.id, body.item_ids);
+    const bundle = bundleDiscounts(chosen);
     const goods = subtotal - bundle.total;
     const code = (body.voucher_code ?? '').trim();
     let discount = 0;
@@ -213,7 +222,7 @@ export const cartHandlers = [
     if (body.address_id && address?.user_id !== user.id)
       return errorEnvelope('address not found', 404);
     const shipping = address
-      ? quoteShipping(userCartItems(user.id), address.province, body.shipping)
+      ? quoteShipping(chosen, address.province, body.shipping)
       : [];
     if (!shipping) return errorEnvelope('unknown shipping option', 400);
     const shippingCost = shipping.reduce((sum, q) => sum + q.cost, 0);
@@ -737,14 +746,13 @@ export const orderHandlers = [
       voucher_code?: string;
       shipping_voucher_code?: string;
       shipping?: ShippingChoice[];
+      item_ids?: number[];
     };
     const address = db.addresses.get(Number(body.address_id));
     if (!address || address.user_id !== user.id) {
       return errorEnvelope('address not found', 404);
     }
-    const cartRows = [...db.cartItems.values()].filter(
-      (i) => i.user_id === user.id,
-    );
+    const cartRows = userCartItems(user.id, body.item_ids);
     if (!cartRows.length) return errorEnvelope('cart is empty', 400);
     const own = cartRows.find(
       (i) => db.products.get(i.product_id)?.seller_id === user.id,
