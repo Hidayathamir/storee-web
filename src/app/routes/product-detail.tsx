@@ -337,7 +337,7 @@ const ProductDetail = () => {
                     v.stock === 0 && 'opacity-40 line-through',
                   )}
                 >
-                  {variantName(v, variants.length === 1)}
+                  {variantName(v, variants)}
                   {v.stock === 0 && ' · sold out'}
                 </button>
               ))}

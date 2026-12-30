@@ -233,8 +233,8 @@ export const VariantList = ({ product, onAdd }: VariantListProps) => {
         )}
       {hasNameless && (
         <p role="status" className="mt-2 rounded-md bg-muted p-3 text-sm">
-          A variant has no option yet, so buyers see its code. Choose “Edit
-          variant” and give it one.
+          A variant has no option yet, so buyers do not know what it is. Choose
+          “Edit variant” and give it one.
         </p>
       )}
       {!adding ? (
