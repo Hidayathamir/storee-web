@@ -77,7 +77,7 @@ const CartRoute = () => {
           </EmptyState>
         )}
 
-      <div className="min-h-[calc(100dvh-16rem)] space-y-3 empty:hidden sm:min-h-0">
+      <div className="min-h-[calc(100dvh-13rem)] space-y-3 empty:hidden sm:min-h-0">
         {shops.map((shopItems) => {
           const { seller_id, seller_name } = shopItems[0];
           const forSale = shopItems.filter(canBuy);

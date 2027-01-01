@@ -207,6 +207,8 @@ export const cartHandlers = [
       item_ids?: number[];
     };
     const chosen = userCartItems(user.id, body.item_ids);
+    if (chosen.some((row) => row.quantity > row.stock))
+      return errorEnvelope('insufficient stock', 409);
     const subtotal = cartSubtotal(user.id, body.item_ids);
     const bundle = bundleDiscounts(chosen);
     const goods = subtotal - bundle.total;
@@ -757,6 +759,8 @@ export const orderHandlers = [
     }
     const cartRows = userCartItems(user.id, body.item_ids);
     if (!cartRows.length) return errorEnvelope('cart is empty', 400);
+    if (cartRows.some((row) => row.quantity > row.stock))
+      return errorEnvelope('insufficient stock', 409);
     const own = cartRows.find(
       (i) => db.products.get(i.product_id)?.seller_id === user.id,
     );

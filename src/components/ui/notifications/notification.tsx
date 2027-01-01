@@ -35,13 +35,19 @@ export const Notification = ({
   return (
     <div className="flex w-full flex-col items-center space-y-4 sm:items-end">
       <div className="pointer-events-auto w-full max-w-sm overflow-hidden rounded-lg bg-card shadow-lg ring-1 ring-black/5">
-        <div className="p-4" role="alert" aria-label={title}>
-          <div className="flex items-start">
+        <div
+          className="py-1.5 pl-3 pr-1.5 sm:p-4"
+          role="alert"
+          aria-label={title}
+        >
+          <div className="flex items-center sm:items-start">
             <div className="shrink-0">{icons[type]}</div>
-            <div className="ml-3 w-0 flex-1 pt-0.5">
+            <div className="ml-3 w-0 flex-1 sm:pt-0.5">
               <p className="text-sm font-medium text-foreground">{title}</p>
               {message && (
-                <p className="mt-1 text-sm text-muted-foreground">{message}</p>
+                <p className="text-sm text-muted-foreground sm:mt-1">
+                  {message}
+                </p>
               )}
               {action && (
                 <button
@@ -56,7 +62,7 @@ export const Notification = ({
                 </button>
               )}
             </div>
-            <div className="ml-4 flex shrink-0">
+            <div className="ml-2 flex shrink-0 sm:ml-4">
               <button
                 className="inline-flex size-11 items-center justify-center rounded-md bg-card text-muted-foreground hover:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                 onClick={() => {
