@@ -134,6 +134,43 @@ test('notifications page lists unread items and marks all read', async () => {
   await screen.findByText(/Order paid/);
 });
 
+test.each([
+  ['review_received', 'View review', '/app/seller/reviews'],
+  ['review_replied', 'View reply', '/products/1#reviews'],
+  ['product_removed', 'View product', '/products/1'],
+])('the notification %s opens the right page', async (type, text, href) => {
+  const item = {
+    id: 1,
+    user_id: 1,
+    type,
+    title: 'News',
+    message: 'About a product',
+    order_id: 0,
+    product_id: 1,
+    read_at: null,
+    created_at: now,
+    updated_at: now,
+  };
+  server.use(
+    http.get(apiUrl('/api/notifications'), () =>
+      envelope({
+        items: [item],
+        next_cursor: '',
+        has_more: false,
+        unread_count: 1,
+      }),
+    ),
+  );
+  await renderApp(<NotificationsRoute />, {
+    user: null,
+    path: '/app/notifications',
+    url: '/app/notifications',
+  });
+  expect(
+    await screen.findByRole('link', { name: new RegExp(text) }),
+  ).toHaveAttribute('href', href);
+});
+
 test('orders page lists orders', async () => {
   server.use(
     http.get(apiUrl('/api/orders'), () =>

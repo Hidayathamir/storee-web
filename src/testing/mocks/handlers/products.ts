@@ -361,6 +361,15 @@ export const productHandlers = [
       };
       db.reviews.set(review.id, review);
       refreshProductRating(productId);
+      const product = db.products.get(productId);
+      if (product?.seller_id)
+        emitNotification({
+          user_id: product.seller_id,
+          type: 'review_received',
+          title: 'New review',
+          message: `A buyer gave ${product.name} ${rating} of 5 stars.`,
+          product_id: productId,
+        });
       return envelope(toReview(review));
     },
   ),

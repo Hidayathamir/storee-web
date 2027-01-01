@@ -126,7 +126,16 @@ test('a buyer sends a review with a photo, and the seller replies', async ({
 
   const sellerPage = await (await browser.newContext()).newPage();
   await enterApp(sellerPage, seller.token);
-  await sellerPage.getByRole('link', { name: 'Reviews' }).first().click();
+  await sellerPage
+    .getByRole('link', { name: /notifications/i })
+    .first()
+    .click();
+  const received = sellerPage.getByText(
+    `A buyer gave ${productName} 4 of 5 stars.`,
+  );
+  await expect(received).toHaveCount(1);
+  await received.click();
+  await expect(sellerPage).toHaveURL('/app/seller/reviews');
   const waiting = sellerPage.getByRole('listitem').filter({ hasText: text });
   await expect(waiting).toContainText(productName);
   await waiting.getByRole('button', { name: 'Reply' }).click();
