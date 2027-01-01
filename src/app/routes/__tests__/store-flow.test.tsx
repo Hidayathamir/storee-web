@@ -101,7 +101,8 @@ test('a price that changed during the checkout is shown before the buyer pays', 
   await waitFor(() => expect(button).toBeEnabled());
   const orders = db.orders.size;
   const { variant_id } = db.cartItems.get(1)!;
-  db.variants.get(variant_id)!.price += 1000;
+  const variant = db.variants.get(variant_id)!;
+  db.variants.set(variant_id, { ...variant, price: variant.price + 1000 });
 
   await userEvent.click(button);
   expect(await screen.findByText(/the price changed/i)).toBeInTheDocument();
@@ -161,6 +162,15 @@ test.each([
   expect(search.includes('min_price')).toBe(!!low);
   expect(calls.join(' ')).not.toContain('NaN');
   server.events.removeListener('request:start', note);
+});
+
+test('a search word that is too long gives one message', async () => {
+  await renderApp(<Storefront />, {
+    user: null,
+    url: `/?q=${'a'.repeat(300)}`,
+  });
+  expect(await screen.findByText(/search is too long/i)).toBeInTheDocument();
+  expect(screen.queryByText('No products found')).not.toBeInTheDocument();
 });
 
 test('only one price filter is selected', async () => {

@@ -74,7 +74,7 @@ api.interceptors.response.use(
       url.includes('/_verify_email') ||
       (status === 404 &&
         error.config?.method === 'get' &&
-        /^\/api\/(products\/\d+(\/wishlist\/status)?|orders\/\d+|users\/\d+\/shop|chats\/\d+)$/.test(
+        /^\/api\/(products\/\d+(\/wishlist\/status|\/reviews\/_mine)?|orders\/\d+|users\/\d+\/shop|chats\/\d+)$/.test(
           url,
         )) ||
       (url.includes('/_login') && status === 401);

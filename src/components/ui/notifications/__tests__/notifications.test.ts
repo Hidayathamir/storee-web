@@ -26,3 +26,17 @@ test('should add and remove notifications', () => {
 
   expect(result.current.notifications).not.toContainEqual(notification);
 });
+
+test('a success removes the old errors, and keeps the rest', () => {
+  useNotifications.setState({ notifications: [] });
+  const { addNotification } = useNotifications.getState();
+  addNotification({ type: 'error', title: 'That did not work' });
+  addNotification({ type: 'error', title: 'Wait', group: 'wait' });
+  addNotification({ type: 'warning', title: 'No internet' });
+  addNotification({ type: 'success', title: 'Saved' });
+  const titles = () =>
+    useNotifications.getState().notifications.map((n) => n.title);
+  expect(titles()).toEqual(['No internet', 'Saved']);
+  addNotification({ type: 'error', title: 'That did not work' });
+  expect(titles()).toEqual(['No internet', 'Saved', 'That did not work']);
+});

@@ -504,23 +504,26 @@ const Storefront = () => {
           />
         )
       )}
-      {!active.isLoading && !active.isLoadingError && items.length === 0 && (
-        <EmptyState
-          icon={hasFilters ? SearchX : Store}
-          title={hasFilters ? 'No products found' : 'No products yet'}
-          hint={
-            hasFilters
-              ? 'Try another word, or use fewer filters.'
-              : 'Sellers have not listed anything yet.'
-          }
-        >
-          {hasFilters && (
-            <Button variant="outline" onClick={clearFilters}>
-              Clear filters
-            </Button>
-          )}
-        </EmptyState>
-      )}
+      {!searchTooLong &&
+        !active.isLoading &&
+        !active.isLoadingError &&
+        items.length === 0 && (
+          <EmptyState
+            icon={hasFilters ? SearchX : Store}
+            title={hasFilters ? 'No products found' : 'No products yet'}
+            hint={
+              hasFilters
+                ? 'Try another word, or use fewer filters.'
+                : 'Sellers have not listed anything yet.'
+            }
+          >
+            {hasFilters && (
+              <Button variant="outline" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            )}
+          </EmptyState>
+        )}
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {items.map((product) => (

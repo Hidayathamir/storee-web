@@ -54,6 +54,7 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 
 - All pages share one navy top bar: search, notifications and cart with a count, orders, account. Account, seller and admin pages add a side menu.
 - A wrong link (a product, shop, order or chat that does not exist) says so on the page, without an error message on top.
+- A success message removes the old error messages.
 - Admin pages tell other users that only an admin can open them.
 - A new password ends every login. The page logs this device in again, so only the other devices must log in.
 - The price filter turns a wrong order around, and a wrong number in the address is not used.

@@ -36,18 +36,33 @@ test('an unavailable cart item blocks checkout and can be removed', async () => 
   expect(screen.getByRole('button', { name: /remove/i })).toBeEnabled();
 });
 
-test('an unavailable item blocks an order on the checkout page', async () => {
-  const item = db.cartItems.get(1)!;
-  db.cartItems.set(1, { ...item, unavailable: true, product_name: '' });
-  await renderApp(<CheckoutRoute />);
+test.each(['no longer for sale', 'sold out'])(
+  'an item that is %s blocks an order, with one message',
+  async (why) => {
+    const item = db.cartItems.get(1)!;
+    if (why === 'sold out')
+      db.variants.set(item.variant_id, {
+        ...db.variants.get(item.variant_id)!,
+        stock: 0,
+      });
+    else db.cartItems.set(1, { ...item, unavailable: true, product_name: '' });
+    const calls: string[] = [];
+    const note = ({ request }: { request: Request }) =>
+      void calls.push(request.url);
+    server.events.on('request:start', note);
+    await renderApp(<CheckoutRoute />);
 
-  expect(
-    await screen.findByRole('link', {
-      name: /sold out or no longer for sale/i,
-    }),
-  ).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /place order/i })).toBeDisabled();
-});
+    expect(
+      await screen.findByRole('link', {
+        name: /sold out or no longer for sale/i,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /place order/i })).toBeDisabled();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(calls.join(' ')).not.toContain('/api/cart/preview');
+    server.events.removeListener('request:start', note);
+  },
+);
 
 test.each([
   [false, false],

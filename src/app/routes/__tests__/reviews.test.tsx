@@ -346,6 +346,17 @@ test('a completed order links to the review', async () => {
   ).toHaveAttribute('href', '/products/1#reviews');
 });
 
+test('an order of a product that the buyer reviewed shows that review', async () => {
+  addReview(5, { user_id: 1 });
+  await renderApp(<OrderDetailRoute />, {
+    path: '/app/orders/:orderId',
+    url: '/app/orders/50',
+  });
+  expect(
+    await screen.findByRole('link', { name: 'See your review' }),
+  ).toHaveAttribute('href', '/products/1#reviews');
+});
+
 test('anyone can filter the reviews by stars and by photos', async () => {
   addReview(5, { rating: 5 });
   addReview(6, { rating: 2, user_id: 3 });
