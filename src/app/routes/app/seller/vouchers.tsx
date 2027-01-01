@@ -166,7 +166,11 @@ const VoucherFields = ({
       />
       <MoneyInput
         label="Discount value"
-        hint={VALUE_HINTS[type]}
+        hint={
+          isPlatform && type === 'amount'
+            ? 'Rupiah off the whole cart, for products of every shop.'
+            : VALUE_HINTS[type]
+        }
         registration={register('discount_value')}
         error={formState.errors['discount_value']}
       />
@@ -338,11 +342,12 @@ const SellerVouchersRoute = () => {
   const notify = useNotifications((s) => s.addNotification);
   const [created, setCreated] = useState(0);
   const isPlatform = !!user?.is_admin;
+  const title = isPlatform ? 'Vouchers for every shop' : 'Seller vouchers';
   const vouchers = vouchersQuery.data?.items ?? [];
 
   return (
-    <ContentLayout title="Seller vouchers">
-      <Head title="Seller vouchers" />
+    <ContentLayout title={title}>
+      <Head title={title} />
       <div className="grid gap-6 lg:grid-cols-3">
         <FormPanel key={created} title="Create voucher" openLabel="New voucher">
           <Form
@@ -360,7 +365,9 @@ const SellerVouchersRoute = () => {
                   notify({
                     type: 'success',
                     title: 'Voucher created',
-                    message: 'Buyers see it in your shop and at checkout.',
+                    message: isPlatform
+                      ? 'Buyers of every shop see it at checkout.'
+                      : 'Buyers see it in your shop and at checkout.',
                   });
                   setCreated((n) => n + 1);
                 },
@@ -407,7 +414,11 @@ const SellerVouchersRoute = () => {
               <EmptyState
                 icon={Ticket}
                 title="No vouchers yet"
-                hint="Create a voucher. Buyers with your products in the cart see it at checkout."
+                hint={
+                  isPlatform
+                    ? 'Create a voucher. Buyers of every shop see it at checkout.'
+                    : 'Create a voucher. Buyers with your products in the cart see it at checkout.'
+                }
               />
             )}
         </section>

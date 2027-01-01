@@ -5,6 +5,7 @@ import {
 } from '@tanstack/react-query';
 
 import { apiPatch, apiPost } from '@/lib/api-client';
+import { loginWithUsernameAndPassword, USER_KEY } from '@/lib/auth';
 import { UpdateUserRequest, User } from '@/types/api';
 
 export const updateProfile = (body: UpdateUserRequest) =>
@@ -21,12 +22,34 @@ export function useUpdateProfile({
   return useMutation({
     mutationFn: updateProfile,
     onSuccess: (user) => {
-      queryClient.setQueryData(['user'], user);
-      queryClient.invalidateQueries({ queryKey: ['user'] });
+      queryClient.setQueryData(USER_KEY, user);
     },
     ...mutationConfig,
   });
 }
+
+// The reason this logs in again is because a new password ends every login, also the one of this page.
+export const useChangePassword = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      user,
+      ...passwords
+    }: {
+      user: User;
+      current_password: string;
+      password: string;
+    }) => {
+      await updateProfile({ name: user.name, bio: user.bio, ...passwords });
+      await loginWithUsernameAndPassword({
+        username: user.username,
+        password: passwords.password,
+      });
+    },
+    // The reason the user loads again is because the new login can fail after the old one ended, and then the login page must open.
+    onError: () => queryClient.invalidateQueries({ queryKey: USER_KEY }),
+  });
+};
 
 export const uploadAvatar = (file: File) => {
   const form = new FormData();
@@ -34,7 +57,7 @@ export const uploadAvatar = (file: File) => {
   return apiPost<User>('/api/users/_current/avatar', form);
 };
 
-// The reason the avatar upload caches the returned user is because the profile header and avatar images read from the ['user'] query, so the new photo must appear without a reload.
+// The reason the avatar upload caches the returned user is because the profile header and avatar images read from this query, so the new photo must appear without a reload.
 export function useUploadAvatar({
   mutationConfig,
 }: {
@@ -44,8 +67,7 @@ export function useUploadAvatar({
   return useMutation({
     mutationFn: uploadAvatar,
     onSuccess: (user) => {
-      queryClient.setQueryData(['user'], user);
-      queryClient.invalidateQueries({ queryKey: ['user'] });
+      queryClient.setQueryData(USER_KEY, user);
     },
     ...mutationConfig,
   });

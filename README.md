@@ -53,15 +53,21 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 ### Page rules
 
 - All pages share one navy top bar: search, notifications and cart with a count, orders, account. Account, seller and admin pages add a side menu.
+- A wrong link (a product, shop, order or chat that does not exist) says so on the page, without an error message on top.
+- Admin pages tell other users that only an admin can open them.
+- A new password ends every login. The page logs this device in again, so only the other devices must log in.
+- The price filter turns a wrong order around, and a wrong number in the address is not used.
 - On a phone, only the home, product and shop pages have the product search.
 - A login or a new account opens the shop, or the page where the user came from. "My account" opens a page with links to everything of the user.
 - A user without a product sees "Start selling". The first product opens the shop and the seller menu.
 - "Add to cart" stays on the product page and shows a link to the cart. "Buy now" opens the checkout with only this product; the other products stay in the cart.
 - The cart shows the products per shop. The buyer checks what to buy now; at the start everything is checked. The checkout gets the chosen items in its address (`?items=1,2`).
+- A product that is sold out, or has fewer pieces than the buyer wants, stays in the cart with a red text. It is not in the total and not in the checkout.
 - A buyer without an address sees the address form at once, with their own name in it. A phone number must look like 081234567890.
 - A new page opens at the top. "Back" returns to the old place in the list.
 - A guest who buys logs in first. The chosen product, variant and quantity then go into the cart.
 - The checkout lists the vouchers for the cart, the biggest saving first. A voucher that does not work yet says why. A code can still be typed.
+- The buyer pays only the total that they saw. When a price changes during the checkout, no order is made: the page shows the new total, and the buyer orders again.
 - The buyer chooses card or bank transfer. Both are a test, no real money moves.
 - "Confirm receipt", "Cancel order" and all deletes ask first.
 - A buyer can cancel an order until the seller ships it, and gets the money back when it was paid. An order that ended has "Buy again".

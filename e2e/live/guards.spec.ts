@@ -32,6 +32,36 @@ test('anonymous seller products redirects to login', async ({ page }) => {
   await expect(page).toHaveURL(/\/auth\/login/, { timeout: 15_000 });
 });
 
+test('a buyer sees no admin page', async ({ page }) => {
+  const buyer = await makeUser(makeSuffix());
+  await enterApp(page, buyer.token);
+  for (const path of [
+    '/app/seller/categories',
+    '/app/admin/orders',
+    '/app/admin/banned-users',
+  ]) {
+    await goDirect(page, path);
+    await expect(page).toHaveURL(new RegExp(path));
+    await expect(
+      page.getByText('Only an admin can open this page'),
+    ).toBeVisible();
+  }
+});
+
+test('a wrong link says so, once', async ({ page }) => {
+  const buyer = await makeUser(makeSuffix());
+  await enterApp(page, buyer.token);
+  for (const path of ['/products', '/shops', '/app/orders', '/app/chats'])
+    for (const id of ['99999999', 'abc']) {
+      await goDirect(page, `${path}/${id}`);
+      await expect(page).toHaveURL(new RegExp(`${path}/${id}`));
+      await expect(
+        page.getByText(/we cannot find this|this product is not for sale/i),
+      ).toBeVisible();
+      await expect(page.locator('[data-notifications] > *')).toHaveCount(0);
+    }
+});
+
 test('buyer blocked from seller routes', async ({ page }) => {
   const buyer = await makeUser(makeSuffix());
   await enterApp(page, buyer.token);

@@ -194,6 +194,48 @@ test('the password has its own form', async () => {
   expect(screen.getByText(/^at least 12 characters$/i)).toBeInTheDocument();
 });
 
+test('a new password is saved only with the right old one, and the user reads the result', async () => {
+  signIn();
+  db.users.get(1)!.password = 'old-password-123';
+  await renderApp(<ProfileRoute />);
+  const send = async (current: string) => {
+    for (const [label, text] of [
+      [/current password/i, current],
+      [/new password/i, 'new-password-123'],
+    ] as const) {
+      await userEvent.clear(screen.getByLabelText(label));
+      await userEvent.type(screen.getByLabelText(label), text);
+    }
+    await userEvent.click(
+      screen.getByRole('button', { name: /change password/i }),
+    );
+  };
+  await screen.findByLabelText(/current password/i);
+  await send('wrong-password-1');
+  expect(
+    await screen.findByText(/current password is (wrong|not)/i),
+  ).toBeInTheDocument();
+  expect(db.users.get(1)!.password).toBe('old-password-123');
+
+  let logins = 0;
+  const count = ({ request }: { request: Request }) => {
+    if (request.url.endsWith('/api/users/_login')) logins += 1;
+  };
+  server.events.on('request:start', count);
+  await send('old-password-123');
+  expect(await screen.findByText('Password changed')).toBeInTheDocument();
+  expect(logins).toBe(1);
+  server.events.removeListener('request:start', count);
+});
+
+test('a saved profile says so', async () => {
+  signIn();
+  await renderApp(<ProfileRoute />);
+  await userEvent.type(await screen.findByLabelText(/bio/i), 'Hello');
+  await userEvent.click(screen.getByRole('button', { name: /^save$/i }));
+  expect(await screen.findByText('Profile saved')).toBeInTheDocument();
+});
+
 test('a buyer buys only a part of the cart', async () => {
   signIn();
   const first = db.cartItems.get(1)!;

@@ -1,9 +1,11 @@
+import { SearchX } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
@@ -18,7 +20,9 @@ import { peerName } from '@/features/chat/components/peer-avatar';
 import { ReportButton } from '@/features/chat/components/report-button';
 import { useProduct } from '@/features/products/api/get-products';
 import { usePageVisible } from '@/hooks/use-page-visible';
+import type { ApiError } from '@/lib/api-client';
 import { formatChatDay, isSameDay } from '@/utils/format';
+import { toId } from '@/utils/to-id';
 
 const Thread = ({ peerId }: { peerId: number }) => {
   const query = useThread(peerId);
@@ -76,6 +80,21 @@ const Thread = ({ peerId }: { peerId: number }) => {
       : undefined;
 
   const title = peer ? peerName(peer) : 'Chat';
+  if (!peerId || (query.error as ApiError | null)?.status === 404)
+    return (
+      <ContentLayout title="Chat">
+        <Head title="Chat" />
+        <EmptyState
+          icon={SearchX}
+          title="We cannot find this chat"
+          hint="The link is wrong, or the user is gone."
+        >
+          <Link to={paths.app.chats.getHref()} className={buttonVariants()}>
+            See all chats
+          </Link>
+        </EmptyState>
+      </ContentLayout>
+    );
   return (
     <ContentLayout title={title}>
       <Head title={title} />
@@ -187,7 +206,7 @@ const Thread = ({ peerId }: { peerId: number }) => {
 
 const ChatThreadRoute = () => {
   const { userId } = useParams();
-  return <Thread key={userId} peerId={Number(userId)} />;
+  return <Thread key={userId} peerId={toId(userId)} />;
 };
 
 export default ChatThreadRoute;

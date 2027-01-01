@@ -76,6 +76,48 @@ test('checkout with saved address creates order', async ({ page }) => {
   await expect(page.getByText(productName).first()).toBeVisible();
 });
 
+test('a new price during the checkout is shown before the buyer pays', async ({
+  page,
+}) => {
+  const buyerToken = await seedBuyer(true);
+  const own = makeSuffix();
+  const category = await makeCategory(sellerToken, own);
+  const product = await makeProduct(sellerToken, own, category.id, {
+    price: 50000,
+  });
+  await api(
+    'POST',
+    '/api/cart/items',
+    { variant_id: product.variantId, quantity: 1 },
+    buyerToken,
+  );
+  await openCheckout(page, buyerToken);
+  const button = page.getByRole('button', { name: /place order/i });
+  await expect(button).toBeEnabled({ timeout: 15_000 });
+  await api(
+    'PUT',
+    `/api/variants/${product.variantId}`,
+    {
+      sku: `SKU-${own}`,
+      price: 77000,
+      options: [{ name: 'Size', value: 'M' }],
+    },
+    sellerToken,
+  );
+  await button.click();
+  await expect(page.getByText(/the price changed/i)).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/checkout/);
+  await expect(page.getByText(/77\.000/).first()).toBeVisible();
+  const orders = await api<{ items: unknown[] }>(
+    'GET',
+    '/api/orders',
+    undefined,
+    buyerToken,
+  );
+  expect(orders.items ?? []).toHaveLength(0);
+  await placeOrder(page);
+});
+
 test('checkout without address prompts for address', async ({ page }) => {
   const buyerToken = await seedBuyer(false);
   await openCheckout(page, buyerToken);

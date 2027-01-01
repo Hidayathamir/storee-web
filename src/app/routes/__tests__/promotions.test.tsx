@@ -93,6 +93,19 @@ test('a voucher that makes an order free shows a warning', async () => {
   expect(screen.queryByText(/a small order is free/i)).not.toBeInTheDocument();
 });
 
+test.each([
+  [true, /products of every shop/i],
+  [false, /products of your shop/i],
+])(
+  'the voucher form of an admin (%s) says where the voucher works',
+  async (isAdmin, hint) => {
+    logIn();
+    db.users.set(1, { ...db.users.get(1)!, is_admin: isAdmin });
+    await renderApp(<SellerVouchersRoute />, { user: null });
+    expect(await screen.findByText(hint)).toBeInTheDocument();
+  },
+);
+
 test('a used voucher shows only its limit and its end', async () => {
   logIn();
   db.vouchers.set(1, { ...db.vouchers.get(1)!, used_count: 2 });

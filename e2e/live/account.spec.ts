@@ -133,6 +133,7 @@ test('profile update persists after reload', async ({ page }) => {
   await expect(page).toHaveURL(/\/app\/profile/, { timeout: 15_000 });
   await page.getByLabel(/bio/i).fill(bio);
   await page.getByRole('button', { name: /^save$/i }).click();
+  await expect(page.getByText('Profile saved')).toBeVisible();
   await page.reload();
   await expect(page.getByLabel(/bio/i)).toHaveValue(bio, { timeout: 15_000 });
 });
@@ -150,8 +151,7 @@ test('change password wrong current rejected; correct works', async ({
   await page.getByLabel(/new password/i).fill(newPassword);
   await page.getByLabel(/current password/i).fill('WrongCurrent123!');
   await page.getByRole('button', { name: /^change password$/i }).click();
-  // The reason this gives the save a moment before the API check is because the profile mutation has no visible toast in this flow, so the login probe below is the rejection signal.
-  await page.waitForTimeout(1500);
+  await expect(page.getByText('Your current password is wrong.')).toBeVisible();
   const stillOld = await fetch(`${API}/api/users/_login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -163,7 +163,10 @@ test('change password wrong current rejected; correct works', async ({
   expect(stillOld.status).toBe(200);
   await page.getByLabel(/current password/i).fill(PASSWORD);
   await page.getByRole('button', { name: /^change password$/i }).click();
-  await page.waitForTimeout(1500);
+  await expect(page.getByText('Password changed')).toBeVisible();
+  // The reason the page loads again is because a login that ended shows only then.
+  await page.reload();
+  await expect(page.getByLabel(/new password/i)).toBeVisible();
   const withNew = await fetch(`${API}/api/users/_login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

@@ -49,6 +49,7 @@ import {
 } from '@/utils/pending-cart';
 import { plural } from '@/utils/plural';
 import { percentOff } from '@/utils/sale-price';
+import { toId } from '@/utils/to-id';
 import { variantName } from '@/utils/variant-name';
 
 const SimilarProducts = ({ productId }: { productId: number }) => (
@@ -107,7 +108,7 @@ const ProductDetail = () => {
   const navigate = useNavigate();
   const { productId: pid } = useParams();
   const location = useLocation();
-  const productId = Number(pid ?? location.pathname.split('/').pop());
+  const productId = toId(pid ?? location.pathname.split('/').pop());
   const productQuery = useProduct({ id: productId });
   const [variantId, setVariantId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -119,7 +120,7 @@ const ProductDetail = () => {
   const { mutate: buy, isPending: isBuying } = useBuy();
   const statusQuery = useWishlistStatus({
     productId,
-    queryConfig: { enabled: loggedIn },
+    queryConfig: { enabled: loggedIn && !!productId },
   });
   const addWish = useAddToWishlist();
   const removeWish = useRemoveFromWishlist();
@@ -151,7 +152,7 @@ const ProductDetail = () => {
     variants.find((v) => v.id === variantId) ??
     (variants.length === 1 ? variants[0] : undefined);
 
-  if ((productQuery.error as ApiError | null)?.status === 404)
+  if (!productId || (productQuery.error as ApiError | null)?.status === 404)
     return (
       <StoreLayout>
         <EmptyState

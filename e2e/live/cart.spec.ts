@@ -96,6 +96,47 @@ test('quantity below 1 rejected or clamped', async ({ page }) => {
   });
 });
 
+test('a sold-out item stays in the cart but is not bought', async ({
+  page,
+}) => {
+  const buyerToken = await seedCart(1);
+  const own = makeSuffix();
+  const category = await makeCategory(token, own);
+  const gone = await makeProduct(token, own, category.id, { stock: 5 });
+  await api(
+    'POST',
+    '/api/cart/items',
+    { variant_id: gone.variantId, quantity: 2 },
+    buyerToken,
+  );
+  const setStock = (stock: number, expected_stock: number) =>
+    api(
+      'PUT',
+      `/api/variants/${gone.variantId}`,
+      {
+        sku: `SKU-${own}`,
+        price: 100000,
+        stock,
+        expected_stock,
+        options: [{ name: 'Size', value: 'M' }],
+      },
+      token,
+    );
+  await setStock(1, 5);
+  await openCart(page, buyerToken);
+  await expect(page.getByText(/only 1 left/i)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Checkout (1)' })).toBeVisible();
+  await setStock(0, 1);
+  await page.reload();
+  await expect(page.getByText('Sold out')).toBeVisible();
+  await expect(page.getByText(/total:\s*rp\s?100\.000/i)).toBeVisible();
+  await page.getByRole('link', { name: 'Checkout (1)' }).click();
+  await expect(
+    page.getByRole('button', { name: /place order/i }),
+  ).toBeVisible();
+  await expect(page.getByText(gone.name)).toHaveCount(0);
+});
+
 test('remove item empties cart', async ({ page }) => {
   const buyerToken = await seedCart(1);
   await openCart(page, buyerToken);
@@ -171,7 +212,8 @@ test('a product opens at the top of the page', async ({ page }) => {
   const before = await page.evaluate(() => window.scrollY);
   expect(before).toBeGreaterThan(0);
   await last.click();
-  await expect(page.getByRole('button', { name: /buy now/i })).toBeVisible();
+  // The reason this waits for a part that every product has is because the last product can be sold out by another test.
+  await expect(page.getByRole('heading', { name: 'Reviews' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await page.goBack();
   await expect

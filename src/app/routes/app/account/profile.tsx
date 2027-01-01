@@ -19,6 +19,7 @@ import {
   useUpdateProfile,
   useUploadAvatar,
   useResendVerification,
+  useChangePassword,
 } from '@/features/users/api/update-profile';
 import { useUser } from '@/lib/auth';
 import type { User } from '@/types/api';
@@ -36,7 +37,8 @@ const passwordSchema = z.object({
 
 // The reason this form has its own state is because a loading button must show only on the form that the user sent.
 const PasswordSection = ({ user }: { user: User }) => {
-  const updateProfile = useUpdateProfile();
+  const changePassword = useChangePassword();
+  const notify = useNotifications((s) => s.addNotification);
   const [formKey, setFormKey] = useState(0);
   return (
     <section className="rounded border bg-card p-4">
@@ -45,9 +47,18 @@ const PasswordSection = ({ user }: { user: User }) => {
         key={formKey}
         schema={passwordSchema}
         onSubmit={(values) =>
-          updateProfile.mutate(
-            { name: user.name, bio: user.bio, ...values },
-            { onSuccess: () => setFormKey((key) => key + 1) },
+          changePassword.mutate(
+            { user, ...values },
+            {
+              onSuccess: () => {
+                setFormKey((key) => key + 1);
+                notify({
+                  type: 'success',
+                  title: 'Password changed',
+                  message: 'Your other devices must log in again.',
+                });
+              },
+            },
           )
         }
       >
@@ -68,7 +79,11 @@ const PasswordSection = ({ user }: { user: User }) => {
               registration={register('password')}
               error={formState.errors['password']}
             />
-            <Button type="submit" size="sm" isLoading={updateProfile.isPending}>
+            <Button
+              type="submit"
+              size="sm"
+              isLoading={changePassword.isPending}
+            >
               Change password
             </Button>
           </>
@@ -155,6 +170,7 @@ const ProfileRoute = () => {
   const user = useUser();
   const updateProfile = useUpdateProfile();
   const uploadAvatar = useUploadAvatar();
+  const notify = useNotifications((s) => s.addNotification);
   const [avatarError, setAvatarError] = useState('');
   const u = user.data;
 
@@ -250,10 +266,13 @@ const ProfileRoute = () => {
                 },
               }}
               onSubmit={(values) =>
-                updateProfile.mutate({
-                  name: values.name,
-                  bio: values.bio ?? '',
-                })
+                updateProfile.mutate(
+                  { name: values.name, bio: values.bio ?? '' },
+                  {
+                    onSuccess: () =>
+                      notify({ type: 'success', title: 'Profile saved' }),
+                  },
+                )
               }
             >
               {({ register, formState }) => (

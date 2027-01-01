@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import { useCart, useCartPreview } from '@/features/cart/api/cart';
+import { canBuy } from '@/features/cart/can-buy';
 import { CartCheckbox } from '@/features/cart/components/cart-checkbox';
 import { CartRow } from '@/features/cart/components/cart-row';
 import type { CartItem } from '@/types/api';
@@ -21,7 +22,7 @@ const CartRoute = () => {
   const cart = cartQuery.data;
   const items = cart?.items ?? [];
   const [skipped, setSkipped] = useState<number[]>([]);
-  const free = items.filter((item) => !item.unavailable);
+  const free = items.filter(canBuy);
   const chosen = free.filter((item) => !skipped.includes(item.id));
   const chosenIds = chosen.map((item) => item.id);
   const choose = (list: CartItem[], isChosen: boolean) => {
@@ -32,15 +33,18 @@ const CartRoute = () => {
     ]);
   };
   const isAll = chosen.length === free.length;
+  // The reason this is not the same as all is because the total of the server also counts what is sold out.
+  const isWhole =
+    chosen.length === items.filter((item) => !item.unavailable).length;
   // The reason the server counts a part of the cart is because a bundle deal can need several products.
   const previewQuery = useCartPreview({
     itemIds: chosenIds,
     queryConfig: {
-      enabled: !isAll && chosen.length > 0,
+      enabled: !isWhole && chosen.length > 0,
       placeholderData: keepPreviousData,
     },
   });
-  const price = isAll
+  const price = isWhole
     ? cart
     : chosen.length > 0
       ? previewQuery.data
@@ -76,7 +80,7 @@ const CartRoute = () => {
       <div className="min-h-[calc(100dvh-16rem)] space-y-3 empty:hidden sm:min-h-0">
         {shops.map((shopItems) => {
           const { seller_id, seller_name } = shopItems[0];
-          const canBuy = shopItems.filter((item) => !item.unavailable);
+          const forSale = shopItems.filter(canBuy);
           return (
             <section
               key={seller_id}
@@ -86,11 +90,11 @@ const CartRoute = () => {
                 <CartCheckbox
                   label={`Buy everything from ${seller_name || 'this shop'}`}
                   checked={
-                    canBuy.length > 0 &&
-                    canBuy.every((item) => chosenIds.includes(item.id))
+                    forSale.length > 0 &&
+                    forSale.every((item) => chosenIds.includes(item.id))
                   }
-                  disabled={!canBuy.length}
-                  onChange={(isChosen) => choose(canBuy, isChosen)}
+                  disabled={!forSale.length}
+                  onChange={(isChosen) => choose(forSale, isChosen)}
                 />
                 <Store className="size-4 shrink-0" aria-hidden="true" />
                 {seller_id ? (

@@ -9,11 +9,14 @@ import { clearSession, hasSession } from './session';
 
 export class ApiError extends Error {
   status?: number;
+  reason?: string;
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, reason?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    // The reason the text of the API is kept is because a page can react to one cause, and the message for the user can change.
+    this.reason = reason;
   }
 }
 
@@ -59,22 +62,26 @@ api.interceptors.response.use(
     // The reason guest 401s skip the toast is because AuthLoader calls _current on every mount, so a logged-out visit would otherwise show an unauthorized error on a public page. Login/register attempts keep the toast because the form has no inline error display.
     const isLoginOrRegisterAttempt =
       url.includes('/_login') || url === '/api/users';
+    // The reason only a load of the user counts is because a wrong password on the profile page is a 401 too, and the user must read it.
+    const isUserCheck =
+      url === '/api/users/_current' && error.config?.method === 'get';
     const isGuest401 =
       status === 401 &&
       !isLoginOrRegisterAttempt &&
-      (url.includes('/_current') || !hasSession());
+      (isUserCheck || !hasSession());
     // The reason a wrong email link and a wrong password have no message is because their pages already show the error.
     const isShownOnPage =
       url.includes('/_verify_email') ||
       (status === 404 &&
-        /^\/api\/products\/\d+(\/wishlist\/status)?$/.test(url)) ||
+        error.config?.method === 'get' &&
+        /^\/api\/(products\/\d+(\/wishlist\/status)?|orders\/\d+|users\/\d+\/shop|chats\/\d+)$/.test(
+          url,
+        )) ||
       (url.includes('/_login') && status === 401);
     // The reason a load without internet has no message is because the bar at the top says it already.
     const isOfflineLoad =
       !status && !navigator.onLine && error.config?.method === 'get';
     // The reason a failed check of the user has no message is because the page shows "Try again", and the message would cover that button.
-    const isUserCheck =
-      url === '/api/users/_current' && error.config?.method === 'get';
     if (!isGuest401 && !isShownOnPage && !isOfflineLoad && !isUserCheck) {
       useNotifications.getState().addNotification({
         type: 'error',
@@ -94,7 +101,7 @@ api.interceptors.response.use(
       }
     }
 
-    return Promise.reject(new ApiError(message, status));
+    return Promise.reject(new ApiError(message, status, data?.error_message));
   },
 );
 

@@ -81,6 +81,7 @@ export const createOrder = (body: {
   shipping_voucher_code?: string;
   shipping?: ShippingChoice[];
   item_ids: number[];
+  expected_total?: number;
 }) => apiPost<Checkout>('/api/orders', body);
 export function useCreateOrder({
   mutationConfig,

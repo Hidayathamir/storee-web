@@ -90,7 +90,6 @@ function refreshItem(item: StoredCartItem): StoredCartItem {
   if (variant) {
     item.stock = variant.stock;
     item.price = variant.price;
-    item.quantity = Math.max(1, Math.min(item.quantity, variant.stock));
   }
   item.subtotal = item.quantity * item.price;
   item.updated_at = new Date().toISOString();
@@ -750,6 +749,7 @@ export const orderHandlers = [
       shipping_voucher_code?: string;
       shipping?: ShippingChoice[];
       item_ids?: number[];
+      expected_total?: number;
     };
     const address = db.addresses.get(Number(body.address_id));
     if (!address || address.user_id !== user.id) {
@@ -787,6 +787,9 @@ export const orderHandlers = [
       voucherCode = result.voucher.code;
       result.voucher.used_count += 1;
     }
+    const total = Math.max(0, goods - discount) + shippingCost - free.discount;
+    if (body.expected_total != null && body.expected_total !== total)
+      return errorEnvelope('price changed during checkout', 409);
     const now = new Date().toISOString();
     const items = cartRows.map((i) => {
       const variant = db.variants.get(i.variant_id);
@@ -814,7 +817,7 @@ export const orderHandlers = [
     });
     const checkout = {
       id: nextId('checkouts'),
-      total: Math.max(0, goods - discount) + shippingCost - free.discount,
+      total,
       order_ids: [] as number[],
     };
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();

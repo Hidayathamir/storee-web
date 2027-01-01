@@ -18,8 +18,15 @@ export const every = (ms: number) => (query: { state: { status: string } }) =>
 
 const KEYS = {
   chat: ['chats'],
-  // The reason orders load again is because most notifications tell that an order changed.
-  notification: ['notifications', 'notifications-unread', 'orders', 'order'],
+  // The reason orders and reviews load again is because most notifications tell that one of them changed.
+  notification: [
+    'notifications',
+    'notifications-unread',
+    'orders',
+    'order',
+    'shipment',
+    'reviews',
+  ],
 };
 const ALL_KEYS = Object.values(KEYS).flat();
 
