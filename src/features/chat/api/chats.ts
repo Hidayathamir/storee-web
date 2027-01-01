@@ -32,6 +32,7 @@ export function useThread(peerId: number) {
   return useInfiniteQuery({
     queryKey: ['chats', 'thread', peerId],
     queryFn: ({ pageParam }) => getThread(peerId, pageParam),
+    enabled: !!peerId,
     initialPageParam: 0,
     getNextPageParam: (last) =>
       last.has_more ? last.items.at(-1)?.id : undefined,

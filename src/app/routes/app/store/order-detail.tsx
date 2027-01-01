@@ -34,6 +34,7 @@ import { ApiError } from '@/lib/api-client';
 import { useUser } from '@/lib/auth';
 import { formatPrice, formatDate } from '@/utils/format';
 import { itemName } from '@/utils/item-name';
+import { toId } from '@/utils/to-id';
 
 const REFUND_REASONS: Record<string, string> = {
   late_payment: 'the payment came after the deadline.',
@@ -46,7 +47,7 @@ const REFUND_REASONS: Record<string, string> = {
 const OrderDetailRoute = () => {
   const { orderId: oid } = useParams();
   const location = useLocation();
-  const orderId = Number(oid ?? location.pathname.split('/').pop());
+  const orderId = toId(oid ?? location.pathname.split('/').pop());
   const orderQuery = useOrder({ id: orderId });
   const shipmentQuery = useShipment({
     orderId,
@@ -105,7 +106,7 @@ const OrderDetailRoute = () => {
     }
   };
 
-  if ((orderQuery.error as ApiError | null)?.status === 404)
+  if (!orderId || (orderQuery.error as ApiError | null)?.status === 404)
     return (
       <ContentLayout title="Order">
         <EmptyState

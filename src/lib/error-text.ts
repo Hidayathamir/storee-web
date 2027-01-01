@@ -47,6 +47,8 @@ const TEXTS: Record<string, string> = {
   'token has been revoked': 'Log in again to do this.',
   'duplicate flash sale variant': 'This product is already in the flash sale.',
   'duplicate variant option name': 'Use each option name only one time.',
+  'price changed during checkout':
+    'The price changed. Look at the new total, then order again.',
   'product image url invalid': 'This photo cannot be used. Upload it again.',
   'product images exceed limit': 'This product has too many photos.',
   'only an admin may do this': 'Only an admin can do this.',

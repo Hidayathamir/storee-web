@@ -42,7 +42,7 @@ export const loginInputSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginInputSchema>;
 
-const loginWithUsernameAndPassword = (
+export const loginWithUsernameAndPassword = (
   data: LoginInput,
 ): Promise<UserLoginResponse> => apiPost('/api/users/_login', data);
 
@@ -80,7 +80,10 @@ const toUser = (login: UserLoginResponse): User => ({
   updated_at: login.updated_at,
 });
 
+export const USER_KEY = ['authenticated-user'];
+
 const authConfig = {
+  userKey: USER_KEY,
   userFn: getUser,
   loginFn: async (data: LoginInput) => {
     const response = await loginWithUsernameAndPassword(data);

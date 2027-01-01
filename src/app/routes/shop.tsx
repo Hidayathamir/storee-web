@@ -25,6 +25,7 @@ import { ApiError } from '@/lib/api-client';
 import { useUser } from '@/lib/auth';
 import { Shop } from '@/types/api';
 import { cn } from '@/utils/cn';
+import { toId } from '@/utils/to-id';
 
 const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
   { value: 'newest', label: 'Newest' },
@@ -262,11 +263,12 @@ const ShopProducts = ({ shop }: { shop: Shop }) => {
 };
 
 const ShopRoute = () => {
-  const query = useShop(Number(useParams().sellerId));
+  const sellerId = toId(useParams().sellerId);
+  const query = useShop(sellerId);
   const shop = query.data;
   const title = shop ? shop.name || shop.username : 'Shop';
 
-  if ((query.error as ApiError | null)?.status === 404)
+  if (!sellerId || (query.error as ApiError | null)?.status === 404)
     return (
       <StoreLayout>
         <EmptyState

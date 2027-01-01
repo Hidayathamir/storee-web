@@ -10,5 +10,6 @@ export function useShop(sellerId: number) {
   return useQuery({
     queryKey: ['shop', sellerId],
     queryFn: () => getShop(sellerId),
+    enabled: !!sellerId,
   });
 }

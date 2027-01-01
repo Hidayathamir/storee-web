@@ -10,6 +10,7 @@ import { CartItem } from '@/types/api';
 import { formatPrice } from '@/utils/format';
 
 import { useRemoveCartItem, useUpdateCartItem } from '../api/cart';
+import { canBuy } from '../can-buy';
 
 import { CartCheckbox } from './cart-checkbox';
 
@@ -36,13 +37,15 @@ export const CartRow = ({ item, isChosen, onChoose }: CartRowProps) => {
     item.flash_sale_price != null && item.flash_sale_price < item.price;
 
   const split = isOnSale && splitText(quantity, item);
+  const isSoldOut = !item.unavailable && item.stock < 1;
+  const isTooMany = !item.unavailable && !isSoldOut && quantity > item.stock;
 
   return (
     <li className="flex gap-1 border-t py-3 pr-3 sm:pr-4">
       <CartCheckbox
         label={`Buy ${name}`}
         checked={isChosen}
-        disabled={item.unavailable}
+        disabled={!canBuy(item)}
         onChange={onChoose}
       />
       {item.image_url ? (
@@ -103,13 +106,21 @@ export const CartRow = ({ item, isChosen, onChoose }: CartRowProps) => {
             )}
           </p>
         )}
+        {isSoldOut && (
+          <p className="text-sm font-medium text-destructive">Sold out</p>
+        )}
+        {isTooMany && (
+          <p className="text-sm font-medium text-destructive">
+            Only {item.stock} left. Take fewer to buy it.
+          </p>
+        )}
         {split && <p className="text-xs text-muted-foreground">{split}</p>}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
           <QuantityInput
             label="Quantity"
             value={quantity}
             max={item.stock || undefined}
-            disabled={item.unavailable}
+            disabled={item.unavailable || isSoldOut}
             onChange={(next) => {
               setQuantity(next);
               updateItem.mutate({ id: item.id, quantity: next });

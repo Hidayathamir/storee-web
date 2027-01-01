@@ -9,6 +9,7 @@ import {
 import { RouterProvider } from 'react-router/dom';
 
 import { MainErrorFallback } from '@/components/errors/main';
+import { AdminRoute } from '@/components/layouts/admin-route';
 import { paths } from '@/config/paths';
 import { ProtectedRoute } from '@/lib/auth';
 
@@ -194,25 +195,51 @@ export const createAppRouter = (queryClient: QueryClient) =>
                     ),
                 },
                 {
-                  path: paths.app.adminOrders.path,
-                  lazy: () =>
-                    import('./routes/app/admin/orders').then(
-                      convert(queryClient),
-                    ),
-                },
-                {
-                  path: paths.app.adminProductReports.path,
-                  lazy: () =>
-                    import('./routes/app/admin/product-reports').then(
-                      convert(queryClient),
-                    ),
-                },
-                {
-                  path: paths.app.adminChatReports.path,
-                  lazy: () =>
-                    import('./routes/app/admin/chat-reports').then(
-                      convert(queryClient),
-                    ),
+                  element: <AdminRoute />,
+                  children: [
+                    {
+                      path: paths.app.adminOrders.path,
+                      lazy: () =>
+                        import('./routes/app/admin/orders').then(
+                          convert(queryClient),
+                        ),
+                    },
+                    {
+                      path: paths.app.adminProductReports.path,
+                      lazy: () =>
+                        import('./routes/app/admin/product-reports').then(
+                          convert(queryClient),
+                        ),
+                    },
+                    {
+                      path: paths.app.adminChatReports.path,
+                      lazy: () =>
+                        import('./routes/app/admin/chat-reports').then(
+                          convert(queryClient),
+                        ),
+                    },
+                    {
+                      path: paths.app.adminBannedUsers.path,
+                      lazy: () =>
+                        import('./routes/app/admin/banned-users').then(
+                          convert(queryClient),
+                        ),
+                    },
+                    {
+                      path: paths.app.adminChatReport.path,
+                      lazy: () =>
+                        import('./routes/app/admin/chat-report').then(
+                          convert(queryClient),
+                        ),
+                    },
+                    {
+                      path: paths.app.sellerCategories.path,
+                      lazy: () =>
+                        import('./routes/app/seller/categories').then(
+                          convert(queryClient),
+                        ),
+                    },
+                  ],
                 },
                 {
                   path: paths.app.sellerPayouts.path,
@@ -225,27 +252,6 @@ export const createAppRouter = (queryClient: QueryClient) =>
                   path: paths.app.sellerReviews.path,
                   lazy: () =>
                     import('./routes/app/seller/reviews').then(
-                      convert(queryClient),
-                    ),
-                },
-                {
-                  path: paths.app.adminBannedUsers.path,
-                  lazy: () =>
-                    import('./routes/app/admin/banned-users').then(
-                      convert(queryClient),
-                    ),
-                },
-                {
-                  path: paths.app.adminChatReport.path,
-                  lazy: () =>
-                    import('./routes/app/admin/chat-report').then(
-                      convert(queryClient),
-                    ),
-                },
-                {
-                  path: paths.app.sellerCategories.path,
-                  lazy: () =>
-                    import('./routes/app/seller/categories').then(
                       convert(queryClient),
                     ),
                 },

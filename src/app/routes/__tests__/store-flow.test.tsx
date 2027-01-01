@@ -1,5 +1,6 @@
 import { markSession } from '@/lib/session';
 import { db } from '@/testing/mocks/db';
+import { server } from '@/testing/mocks/server';
 import {
   renderApp,
   screen,
@@ -89,6 +90,77 @@ test('checkout places order, pays, and confirms', async () => {
   await waitFor(() => expect(button).toBeEnabled());
   await userEvent.click(button);
   await screen.findByText(/order placed/i);
+});
+
+test('a price that changed during the checkout is shown before the buyer pays', async () => {
+  document.cookie = 'access_token=test-jwt-token';
+  markSession();
+  db.products.set(1, { ...db.products.get(1)!, seller_id: 2 });
+  await renderApp(<CheckoutRoute />, { user: null });
+  const button = await screen.findByRole('button', { name: /place order/i });
+  await waitFor(() => expect(button).toBeEnabled());
+  const orders = db.orders.size;
+  const { variant_id } = db.cartItems.get(1)!;
+  db.variants.get(variant_id)!.price += 1000;
+
+  await userEvent.click(button);
+  expect(await screen.findByText(/the price changed/i)).toBeInTheDocument();
+  expect(db.orders.size).toBe(orders);
+  await waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+  await screen.findByText(/order placed/i);
+  expect(db.orders.size).toBe(orders + 1);
+});
+
+test('a sold-out item is not counted, and too many items say how many are left', async () => {
+  document.cookie = 'access_token=test-jwt-token';
+  markSession();
+  const item = db.cartItems.get(1)!;
+  const variant = db.variants.get(item.variant_id)!;
+  // The reason each row has its own variant is because the mock reads the stock and the price from there.
+  for (const [id, quantity, stock] of [
+    [1, 1, 0],
+    [2, 5, 3],
+    [3, 1, 3],
+  ]) {
+    const variant_id = 9000 + id;
+    db.variants.set(variant_id, {
+      ...variant,
+      id: variant_id,
+      stock,
+      price: 7000,
+    });
+    db.cartItems.set(id, { ...item, id, quantity, variant_id });
+  }
+  await renderApp(<CartRoute />, { user: null });
+
+  expect(await screen.findByText('Sold out')).toBeInTheDocument();
+  expect(await screen.findByText(/only 3 left/i)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Checkout (1)' })).toHaveAttribute(
+    'href',
+    '/app/checkout?items=3',
+  );
+  await waitFor(() =>
+    expect(screen.getByText(/^total:/i)).toHaveTextContent(/Rp\s?7\.000$/),
+  );
+  expect(screen.getAllByRole('button', { name: 'One more' })[0]).toBeDisabled();
+});
+
+test.each([
+  ['/?min_price=500&max_price=100', 'min_price=100', 'max_price=500'],
+  ['/?min_price=abc&max_price=100&category_id=x', '', 'max_price=100'],
+])('the link %s gives a search that works', async (url, low, high) => {
+  const calls: string[] = [];
+  const note = ({ request }: { request: Request }) =>
+    void calls.push(request.url);
+  server.events.on('request:start', note);
+  await renderApp(<Storefront />, { user: null, url });
+  await waitFor(() => expect(calls.join(' ')).toContain(high));
+  const search = calls.find((call) => call.includes(high))!;
+  expect(search).toContain(low || high);
+  expect(search.includes('min_price')).toBe(!!low);
+  expect(calls.join(' ')).not.toContain('NaN');
+  server.events.removeListener('request:start', note);
 });
 
 test('only one price filter is selected', async () => {

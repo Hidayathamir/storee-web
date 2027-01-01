@@ -57,7 +57,8 @@ test('a signal loads its own data, and polling slows down only while connected',
   expect(reload).toHaveBeenCalledTimes(3);
   expect(isReloaded('chats')).toBe(false);
   expect(isReloaded('notifications-unread')).toBe(true);
-  expect(isReloaded('order')).toBe(true);
+  for (const key of ['order', 'orders', 'shipment', 'reviews'])
+    expect(isReloaded(key)).toBe(true);
   expect(isReloaded('products')).toBe(false);
 
   unmount();

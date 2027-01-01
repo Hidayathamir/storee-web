@@ -24,6 +24,7 @@ import {
   useCartPreview,
   useCartVouchers,
 } from '@/features/cart/api/cart';
+import { canBuy } from '@/features/cart/can-buy';
 import {
   confirmPayment,
   useCreateOrder,
@@ -83,7 +84,7 @@ const CheckoutRoute = () => {
     (item) => !chosenIds || chosenIds.includes(item.id),
   );
   const itemIds = items.map((item) => item.id);
-  const hasUnavailable = items.some((i) => i.unavailable);
+  const hasUnavailable = !items.every(canBuy);
   const hasNoAddress = addressesQuery.isSuccess && addresses.length === 0;
   const isFormOpen = showAddressForm || hasNoAddress;
   const effectiveAddressId =
@@ -165,6 +166,7 @@ const CheckoutRoute = () => {
           code: q.code,
         })),
         item_ids: itemIds,
+        expected_total: previewQuery.data?.total,
       });
       created = true;
       const payment = await payOrder.mutateAsync({
@@ -197,6 +199,16 @@ const CheckoutRoute = () => {
       if (!created && !(error as ApiError).status) {
         // The reason this stops without internet is because nothing was sent, so no order can exist.
         if (wasOnline) await checkLostOrder();
+        return;
+      }
+      // The reason the cart loads again is because it must show what changed: a price, or a product that is sold out.
+      await cartQuery.refetch();
+      // The reason the buyer stays here is because the new total is on this page, and they only need to agree to it.
+      if (
+        !created &&
+        (error as ApiError).reason === 'price changed during checkout'
+      ) {
+        await previewQuery.refetch();
         return;
       }
       // The reason this catch navigates on is because api-client already showed the error toast: a created order waits for payment, and a refused one needs a change in the cart.
@@ -518,7 +530,8 @@ const CheckoutRoute = () => {
                 to={paths.app.cart.getHref()}
                 className="inline-flex min-h-11 items-center text-destructive underline underline-offset-4 hover:no-underline"
               >
-                Remove unavailable items from your cart to continue.
+                Something is sold out or no longer for sale. Change your cart to
+                continue.
               </Link>
             </p>
           )}

@@ -1,13 +1,21 @@
+import { QueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router';
 
+import { createAppRouter } from '@/app/router';
+import ChatThreadRoute from '@/app/routes/app/account/chat-thread';
 import WishlistRoute from '@/app/routes/app/account/wishlist';
 import CartRoute from '@/app/routes/app/store/cart';
 import CheckoutRoute from '@/app/routes/app/store/checkout';
 import OrderDetailRoute from '@/app/routes/app/store/order-detail';
 import ProductDetailRoute from '@/app/routes/product-detail';
+import ShopRoute from '@/app/routes/shop';
+import { AdminRoute } from '@/components/layouts/admin-route';
 import { DashboardLayout } from '@/components/layouts/dashboard-layout';
+import { useNotifications } from '@/components/ui/notifications';
+import { paths } from '@/config/paths';
 import { markSession } from '@/lib/session';
 import { db } from '@/testing/mocks/db';
+import { server } from '@/testing/mocks/server';
 import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 beforeEach(() => {
@@ -34,7 +42,9 @@ test('an unavailable item blocks an order on the checkout page', async () => {
   await renderApp(<CheckoutRoute />);
 
   expect(
-    await screen.findByRole('link', { name: /remove unavailable/i }),
+    await screen.findByRole('link', {
+      name: /sold out or no longer for sale/i,
+    }),
   ).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /place order/i })).toBeDisabled();
 });
@@ -94,6 +104,66 @@ test('a seller gets the address and the ship form, not the buyer buttons', async
   expect(screen.getByText(/deliver to/i)).toBeInTheDocument();
   expect(screen.queryByText(/waiting for the seller/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/paid together/i)).not.toBeInTheDocument();
+});
+
+test.each([
+  ['an order', <OrderDetailRoute key="o" />, '/app/orders/:orderId'],
+  ['a shop', <ShopRoute key="s" />, '/shops/:sellerId'],
+  ['a product', <ProductDetailRoute key="p" />, '/products/:productId'],
+  ['a chat', <ChatThreadRoute key="c" />, '/app/chats/:userId'],
+])('a wrong link to %s says so, once', async (_name, page, path) => {
+  for (const id of ['999999', 'abc', '1.5', '0']) {
+    useNotifications.setState({ notifications: [] });
+    const calls: string[] = [];
+    const note = ({ request }: { request: Request }) =>
+      void calls.push(request.url);
+    server.events.on('request:start', note);
+    const { unmount } = await renderApp(page, {
+      path,
+      url: path.replace(/:.*/, id),
+    });
+    expect(
+      await screen.findByText(
+        /we cannot find this|this product is not for sale/i,
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/try again/i)).not.toBeInTheDocument();
+    expect(useNotifications.getState().notifications).toEqual([]);
+    expect(calls.join(' ')).not.toMatch(/NaN|1\.5|\/0\b/);
+    server.events.removeListener('request:start', note);
+    unmount();
+  }
+});
+
+test.each([true, false])('admin pages for an admin: %s', async (isAdmin) => {
+  db.users.set(1, { ...db.users.get(1)!, is_admin: isAdmin });
+  const routes = createAppRouter(new QueryClient()).routes;
+  const guarded: string[] = [];
+  const walk = (list: typeof routes, isInside: boolean) => {
+    for (const route of list) {
+      const inside =
+        isInside ||
+        (route as { element?: { type?: unknown } }).element?.type ===
+          AdminRoute;
+      if (inside && route.path) guarded.push(route.path);
+      if (route.children) walk(route.children, inside);
+    }
+  };
+  walk(routes, false);
+  expect(guarded.sort()).toEqual(
+    Object.entries(paths.app)
+      .filter(
+        ([name]) => name.startsWith('admin') || name === 'sellerCategories',
+      )
+      .map(([, page]) => page.path)
+      .sort(),
+  );
+  await renderApp(<AdminRoute />);
+  await waitFor(() =>
+    expect(screen.queryAllByText(/only an admin can open/i)).toHaveLength(
+      isAdmin ? 0 : 1,
+    ),
+  );
 });
 
 test('a failed cancel shows the new state of the order', async () => {

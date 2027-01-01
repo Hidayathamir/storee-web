@@ -132,6 +132,7 @@ test('every page of a full shop fits on a phone', async ({ page, browser }) => {
   await enterApp(page, buyer.token);
   await checkPages(page, [
     '/products',
+    `/products?q=${'x'.repeat(150)}`,
     `/products/${product.id}`,
     `/shops/${shopId}`,
     '/app',

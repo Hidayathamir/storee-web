@@ -28,6 +28,7 @@ import { useLoggedIn } from '@/lib/auth';
 import { cn } from '@/utils/cn';
 import { formatPriceShort } from '@/utils/format';
 import { groupDigits, parseMoney } from '@/utils/money';
+import { toId } from '@/utils/to-id';
 
 const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
   { value: 'relevance', label: 'Relevance' },
@@ -83,19 +84,26 @@ const Picks = ({ loggedIn, isWaiting }: PicksProps) => {
   );
 };
 
+// The reason a wrong order is turned around is because the buyer means the prices between the two numbers.
+const inOrder = (low?: number, high?: number) =>
+  low != null && high != null && low > high ? [high, low] : [low, high];
+
 const Storefront = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const q = searchParams.get('q') ?? '';
   const categoryIdParam = searchParams.get('category_id');
-  const categoryId = categoryIdParam ? Number(categoryIdParam) : undefined;
+  const categoryId = toId(categoryIdParam) || undefined;
   const sellerIdParam = searchParams.get('seller_id');
-  const sellerId = sellerIdParam ? Number(sellerIdParam) : undefined;
+  const sellerId = toId(sellerIdParam) || undefined;
   const numParam = (key: string) => {
     const raw = searchParams.get(key);
-    return raw ? Number(raw) : undefined;
+    const value = raw ? Number(raw) : NaN;
+    return value >= 0 ? value : undefined;
   };
-  const minPrice = numParam('min_price');
-  const maxPrice = numParam('max_price');
+  const [minPrice, maxPrice] = inOrder(
+    numParam('min_price'),
+    numParam('max_price'),
+  );
   const minRating = numParam('min_rating');
   const inStock = searchParams.get('in_stock') === 'true';
   const sortParam = searchParams.get('sort') ?? '';
@@ -162,11 +170,14 @@ const Storefront = () => {
 
   const applyPrice = () => {
     const next = new URLSearchParams(searchParams);
-    if (minPriceInput.trim())
-      next.set('min_price', String(parseMoney(minPriceInput)));
+    const typed = (text: string) =>
+      text.trim() ? parseMoney(text) : undefined;
+    const [low, high] = inOrder(typed(minPriceInput), typed(maxPriceInput));
+    setMinPriceInput(low?.toString() ?? '');
+    setMaxPriceInput(high?.toString() ?? '');
+    if (low != null) next.set('min_price', String(low));
     else next.delete('min_price');
-    if (maxPriceInput.trim())
-      next.set('max_price', String(parseMoney(maxPriceInput)));
+    if (high != null) next.set('max_price', String(high));
     else next.delete('max_price');
     setSearchParams(next);
   };
@@ -204,7 +215,7 @@ const Storefront = () => {
       )}
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Title className="text-xl font-bold">
+        <Title className="min-w-0 text-xl font-bold [overflow-wrap:anywhere]">
           {q ? `Results for “${q}”` : 'All products'}
         </Title>
         <div className="flex items-center gap-2">
