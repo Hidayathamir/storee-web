@@ -15,6 +15,7 @@ import {
   userEvent,
   within,
 } from '@/testing/test-utils';
+import { toLocalInput } from '@/utils/local-input';
 
 const create = () =>
   userEvent.click(screen.getByRole('button', { name: /^create$/i }));
@@ -127,6 +128,87 @@ test('a bundle deal starts now by default and shows what buyers see', async () =
   });
   await create();
   expect(await screen.findByText(/must end after it starts/i)).toBeVisible();
+});
+
+const hours = (n: number) =>
+  new Date(Date.now() + n * 3600 * 1000).toISOString();
+
+const openDeal = async (startsIn: number, endsIn: number) => {
+  logIn();
+  db.bundleDeals.clear();
+  const deal = {
+    id: 1,
+    seller_id: 1,
+    name: 'Two',
+    min_quantity: 2,
+    percent: 10,
+    starts_at: hours(startsIn),
+    ends_at: hours(endsIn),
+    product_ids: [1],
+  };
+  db.bundleDeals.set(1, deal);
+  await renderApp(<SellerBundleDealsRoute />, { user: null });
+  await screen.findByText('Buy 2 or more, get 10% off');
+  return deal;
+};
+
+const openEdit = async () => {
+  await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  return within(
+    screen.getByRole('button', { name: 'Save deal' }).closest('form')!,
+  );
+};
+
+const laterInput = (n: number) => ({
+  target: { value: toLocalInput(hours(n)) },
+});
+
+test('a running bundle deal keeps its discount and can only end earlier', async () => {
+  db.products.set(99, { ...db.products.get(1)!, id: 99, name: 'Lamp' });
+  const deal = await openDeal(-1, 5);
+  const row = await openEdit();
+  expect(row.queryByLabelText('Discount in percent')).not.toBeInTheDocument();
+  expect(row.queryByLabelText('Starts at')).not.toBeInTheDocument();
+  const save = () =>
+    userEvent.click(row.getByRole('button', { name: 'Save deal' }));
+  fireEvent.change(row.getByLabelText(/^Ends at/), laterInput(9));
+  await save();
+  expect(await row.findByText(/can only end earlier than/i)).toBeVisible();
+  fireEvent.change(row.getByLabelText(/^Ends at/), laterInput(3));
+  expect(
+    row.getByRole('checkbox', { name: db.products.get(1)!.name }),
+  ).toBeChecked();
+  await userEvent.click(await row.findByRole('checkbox', { name: 'Lamp' }));
+  await userEvent.clear(row.getByLabelText(/^Name/));
+  await userEvent.type(row.getByLabelText(/^Name/), 'Weekend');
+  await save();
+  expect(await screen.findByText('Weekend')).toBeVisible();
+  const saved = db.bundleDeals.get(1)!;
+  expect(saved).toMatchObject({
+    percent: 10,
+    min_quantity: 2,
+    starts_at: deal.starts_at,
+  });
+  expect(saved.ends_at < deal.ends_at).toBe(true);
+  expect(saved.product_ids).toEqual([1, 99]);
+});
+
+test('a planned bundle deal can change completely', async () => {
+  await openDeal(2, 5);
+  const row = await openEdit();
+  await userEvent.clear(row.getByLabelText('Discount in percent'));
+  await userEvent.type(row.getByLabelText('Discount in percent'), '25');
+  fireEvent.change(row.getByLabelText('Ends at'), laterInput(50));
+  await userEvent.click(row.getByRole('button', { name: 'Save deal' }));
+  expect(await screen.findByText('Buy 2 or more, get 25% off')).toBeVisible();
+});
+
+test('an ended bundle deal has no edit button', async () => {
+  await openDeal(-5, -1);
+  expect(
+    screen.queryByRole('button', { name: 'Edit' }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Delete' })).toBeVisible();
 });
 
 test('a product shows the end of its flash sale, the units left and the vouchers', async () => {
