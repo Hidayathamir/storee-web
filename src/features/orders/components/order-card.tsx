@@ -40,7 +40,10 @@ export const OrderCard = ({ order, note, children }: OrderCardProps) => (
       {children}
       <p className="truncate text-xs text-muted-foreground">
         {note}
-        {plural(order.items.length, 'item')}
+        {plural(
+          order.items.reduce((sum, item) => sum + item.quantity, 0),
+          'item',
+        )}
       </p>
       <p className="mt-1 flex items-baseline justify-between gap-3">
         <span className="text-xs text-muted-foreground">

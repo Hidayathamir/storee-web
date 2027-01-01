@@ -194,7 +194,7 @@ test('double cancel/pay blocked; unknown order 404', async ({ page }) => {
   await page.evaluate(() => {
     window.location.assign('/app/orders/999999999');
   });
-  await expect(page.getByText(/could not load this order/i)).toBeVisible({
+  await expect(page.getByText(/we cannot find this order/i)).toBeVisible({
     timeout: 15_000,
   });
 });

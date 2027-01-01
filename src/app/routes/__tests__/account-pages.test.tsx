@@ -1,11 +1,13 @@
 import { http } from 'msw';
 
 import { markSession } from '@/lib/session';
+import { db } from '@/testing/mocks/db';
 import {
   apiUrl,
   envelope,
   listEnvelope,
   mockProduct,
+  mockUser,
 } from '@/testing/mocks/handlers/shared';
 import { server } from '@/testing/mocks/server';
 import {
@@ -24,6 +26,7 @@ import WishlistRoute from '../app/account/wishlist';
 import OrderDetailRoute from '../app/store/order-detail';
 import OrdersRoute from '../app/store/orders';
 import VerifyEmailRoute from '../auth/verify-email';
+import ShopRoute from '../shop';
 
 beforeEach(() => {
   document.cookie = 'access_token=test-jwt-token';
@@ -371,4 +374,61 @@ test('order detail confirms receipt for a shipped order', async () => {
       screen.queryByRole('button', { name: /confirm receipt/i }),
     ).not.toBeInTheDocument(),
   );
+});
+
+test('a wrong link to an order or a shop says so, and does not offer "Try again"', async () => {
+  await renderApp(<OrderDetailRoute />, {
+    user: null,
+    path: '/app/orders/:orderId',
+    url: '/app/orders/424242',
+  });
+  expect(await screen.findByText('We cannot find this order')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'See my orders' })).toBeVisible();
+  expect(
+    screen.queryByRole('button', { name: /try again/i }),
+  ).not.toBeInTheDocument();
+});
+
+test('a wrong link to a shop says so', async () => {
+  await renderApp(<ShopRoute />, {
+    user: null,
+    path: '/shops/:sellerId',
+    url: '/shops/424242',
+  });
+  expect(await screen.findByText('We cannot find this shop')).toBeVisible();
+  expect(
+    screen.queryByRole('button', { name: /try again/i }),
+  ).not.toBeInTheDocument();
+});
+
+test('an order card counts the units, not the products', async () => {
+  const order = [...db.orders.values()][0];
+  db.orders.set(order.id, {
+    ...order,
+    items: [{ ...order.items[0], quantity: 3 }],
+  });
+  await renderApp(<OrdersRoute />, { user: null });
+  expect(await screen.findByText(/3 items/)).toBeVisible();
+});
+
+test('a user without a verified email can send the link again', async () => {
+  const sent: unknown[] = [];
+  server.use(
+    http.get(apiUrl('/api/users/_current'), () =>
+      envelope({ ...mockUser, email_verified_at: null }),
+    ),
+    http.post(apiUrl('/api/users/_resend_verification'), async (req) => {
+      sent.push(await req.request.json());
+      return envelope('ok');
+    }),
+  );
+  await renderApp(<ProfileRoute />, { user: null });
+  const button = await screen.findByRole('button', {
+    name: 'Send the email again',
+  });
+  await userEvent.click(button);
+  expect(
+    await screen.findByText(/open the link that we sent to/i),
+  ).toBeVisible();
+  expect(sent).toEqual([{ email: mockUser.email }]);
 });

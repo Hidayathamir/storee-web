@@ -83,6 +83,8 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - A flash sale can have more than one product. The form asks for the product first, and says at the field when the price or the stock is wrong.
 - The voucher form warns when a small order would be free. A voucher that buyers used shows only its limit and its end.
 - A seller can edit a bundle deal until it ends. A running deal keeps its discount and its start, and it can only end earlier. The form shows only what can change.
+- A price field shows the dots of the rupiah while you type. "25500" and "25.500" are the same price (`MoneyInput` and `money()`).
+- The profile can send the verification link again.
 - The product page shows a clock for the flash sale, the units left, and the vouchers of the shop. The shop page shows the vouchers too.
 - When a buyer takes more than the flash stock, the product page and the cart say how many have which price.
 - The home page shows a "Flash sale" row, also in a small shop.
@@ -96,7 +98,7 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - A chat that starts from an order shows the seller the product. A new variant needs an option name and value; the SKU is optional.
 - On a phone, the buttons that filter a list are one row that scrolls. The main button and the price or total stay at the bottom, and filters and seller forms are closed until the user opens them.
 - An order shows its steps from paid to received. The last finished step is bold. A seller finds the ship form directly below the steps.
-- Seller and admin lists share one row style: photo, title, status, and an action menu. "Photos and stock" opens the photos and variants of a product.
+- Seller and admin lists share one row style: photo, title, status, and an action menu. "Price, stock, photos" opens the photos and variants of a product.
 - An empty page says what to do next. An error shows a "Try again" button.
 - Success and info messages close after 5 seconds; errors and warnings stay.
 - Dates look like `30 Dec 2026, 14:05`.

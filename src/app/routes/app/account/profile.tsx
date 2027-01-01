@@ -8,6 +8,7 @@ import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Form, Input, Textarea } from '@/components/ui/form';
+import { useNotifications } from '@/components/ui/notifications';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
@@ -17,6 +18,7 @@ import {
 import {
   useUpdateProfile,
   useUploadAvatar,
+  useResendVerification,
 } from '@/features/users/api/update-profile';
 import { useUser } from '@/lib/auth';
 import type { User } from '@/types/api';
@@ -123,6 +125,32 @@ const FollowingSection = ({ userId }: { userId: number }) => {
   );
 };
 
+const ResendVerification = ({ email }: { email: string }) => {
+  const notify = useNotifications((s) => s.addNotification);
+  const resend = useResendVerification();
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className="mt-2"
+      isLoading={resend.isPending}
+      disabled={resend.isSuccess}
+      onClick={() =>
+        resend.mutate(email, {
+          onSuccess: () =>
+            notify({
+              type: 'success',
+              title: 'Email sent',
+              message: `Open the link that we sent to ${email}.`,
+            }),
+        })
+      }
+    >
+      {resend.isSuccess ? 'Email sent' : 'Send the email again'}
+    </Button>
+  );
+};
+
 const ProfileRoute = () => {
   const user = useUser();
   const updateProfile = useUpdateProfile();
@@ -203,8 +231,11 @@ const ProfileRoute = () => {
                 <strong>Email verified:</strong>{' '}
                 {u.email_verified_at
                   ? formatDate(u.email_verified_at)
-                  : 'No — check your inbox for the verification link'}
+                  : 'No. Open the link in our email.'}
               </p>
+              {!u.email_verified_at && u.email && (
+                <ResendVerification email={u.email} />
+              )}
             </div>
           </section>
 

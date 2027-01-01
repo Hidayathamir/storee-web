@@ -167,7 +167,7 @@ export const ProductItem = ({ product }: { product: Product }) => {
             aria-controls={detailsId}
             onClick={() => setOpened(!isOpen)}
           >
-            Photos and stock
+            Price, stock, photos
           </Button>
           <ActionMenu
             label={`Actions for ${product.name}`}

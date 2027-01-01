@@ -8,7 +8,14 @@ import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Form, Input, Select, Textarea, FormPanel } from '@/components/ui/form';
+import {
+  Form,
+  Input,
+  Select,
+  Textarea,
+  FormPanel,
+  MoneyInput,
+} from '@/components/ui/form';
 import { List } from '@/components/ui/list-row';
 import { useNotifications } from '@/components/ui/notifications';
 import { QueryState } from '@/components/ui/query-state';
@@ -84,7 +91,7 @@ const SellerProductsRoute = () => {
                         type: 'warning',
                         title: 'Saved as a draft',
                         message:
-                          'The price or a photo is missing. Open “Photos and stock” to add it, then set the product to active.',
+                          'The price or a photo is missing. Open “Price, stock, photos” to add it, then set the product to active.',
                       });
                     else
                       notify({
@@ -120,8 +127,7 @@ const SellerProductsRoute = () => {
                     ]}
                   />
                   <div className="grid grid-cols-2 gap-3">
-                    <Input
-                      type="number"
+                    <MoneyInput
                       label="Price (Rp)"
                       registration={register('price')}
                       error={formState.errors['price']}

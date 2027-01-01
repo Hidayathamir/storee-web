@@ -23,7 +23,7 @@ const chooseAction = async (menu: RegExp, action: string) => {
 };
 const openDetails = async () =>
   userEvent.click(
-    await screen.findByRole('button', { name: 'Photos and stock' }),
+    await screen.findByRole('button', { name: 'Price, stock, photos' }),
   );
 
 beforeEach(() => {
@@ -317,8 +317,11 @@ test('seller orders page lists orders containing their items', async () => {
 
   await userEvent.click(screen.getByRole('button', { name: /^paid$/i }));
   expect(
-    await screen.findByText(/No orders contain your products yet/),
+    await screen.findByText('No orders with this status'),
   ).toBeInTheDocument();
+  expect(
+    screen.queryByText(/contain your products yet/),
+  ).not.toBeInTheDocument();
 });
 
 test('seller sets how often one buyer can use a voucher', async () => {

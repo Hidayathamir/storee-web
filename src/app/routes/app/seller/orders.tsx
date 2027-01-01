@@ -110,8 +110,8 @@ export const OrderList = ({
         orders.length === 0 && (
           <EmptyState
             icon={Package}
-            title={empty}
-            hint="New orders show here."
+            title={status === 'all' ? empty : 'No orders with this status'}
+            hint={status === 'all' ? 'New orders show here.' : undefined}
           />
         )}
       <div className="flex flex-col gap-3">

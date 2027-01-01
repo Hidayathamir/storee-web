@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { formatPrice } from '@/utils/format';
+import { money } from '@/utils/money';
 
 export type VariantInfo = {
   name: string;
@@ -42,7 +43,7 @@ export const flashSaleSchema = (variantMap: Map<number, VariantInfo>) =>
               .union([z.string(), z.number()])
               .refine((id) => Number(id) > 0, 'Choose a product')
               .transform(Number),
-            flash_price: z.coerce.number<number | string>().int().min(1),
+            flash_price: money(),
             flash_stock: z.coerce.number<number | string>().int().min(1),
           }),
         )

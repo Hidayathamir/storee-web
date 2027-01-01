@@ -60,3 +60,18 @@ test('register rejects short password client-side', async () => {
   await screen.findByText(/at least 12 characters/i);
   expect(onSuccess).not.toHaveBeenCalled();
 });
+
+test('register refuses a username that does not work in "@name"', async () => {
+  const onSuccess = vi.fn();
+  await renderApp(<RegisterForm onSuccess={onSuccess} />, { user: null });
+  const field = screen.getByLabelText(/username/i);
+  await userEvent.type(field, 'Rani Buyer');
+  await userEvent.click(screen.getByRole('button', { name: /register/i }));
+  expect(await screen.findByText(/no spaces/i)).toBeVisible();
+  await userEvent.clear(field);
+  await userEvent.type(field, 'rani_b.99');
+  await waitFor(() =>
+    expect(screen.queryByText(/no spaces/i)).not.toBeInTheDocument(),
+  );
+  expect(onSuccess).not.toHaveBeenCalled();
+});

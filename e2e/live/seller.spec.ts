@@ -48,7 +48,7 @@ test('create product via UI appears in public listing', async ({ page }) => {
     .first()
     .fill(name);
   await page.getByLabel(/category/i).selectOption(String(categoryId));
-  await page.getByLabel('Price (Rp)').fill('45000');
+  await page.getByLabel('Price (Rp)').fill('45.000');
   await page.getByLabel('Stock', { exact: true }).fill('7');
   await page.getByRole('combobox', { name: 'Status' }).selectOption('active');
   await page.getByRole('button', { name: /^create$/i }).click();
@@ -120,7 +120,7 @@ test('variant add edit delete reflects on detail', async ({ page }) => {
   });
   await openSeller(page);
   const card = page.locator('li', { hasText: product.name }).first();
-  await card.getByRole('button', { name: 'Photos and stock' }).click();
+  await card.getByRole('button', { name: 'Price, stock, photos' }).click();
   await card.getByRole('button', { name: /add variant/i }).click();
   await card.getByLabel(/^variant sku$/i).fill(`SKU-V-${suffix}`);
   await card.getByLabel(/^option name$/i).fill('Colour');
@@ -130,7 +130,7 @@ test('variant add edit delete reflects on detail', async ({ page }) => {
   await card.getByRole('button', { name: /save variant/i }).click();
   // The reason this reloads the seller page is because the variant list query is not invalidated after create, so the new row only appears on a fresh fetch.
   await page.reload();
-  await card.getByRole('button', { name: 'Photos and stock' }).click();
+  await card.getByRole('button', { name: 'Price, stock, photos' }).click();
   await expect(
     page
       .locator('li', { hasText: product.name })
@@ -144,7 +144,7 @@ test('variant add edit delete reflects on detail', async ({ page }) => {
   });
   await openSeller(page);
   const card2 = page.locator('li', { hasText: product.name }).first();
-  await card2.getByRole('button', { name: 'Photos and stock' }).click();
+  await card2.getByRole('button', { name: 'Price, stock, photos' }).click();
   await chooseAction(
     page,
     card2,
@@ -175,7 +175,7 @@ test('variant add edit delete reflects on detail', async ({ page }) => {
   });
   await openSeller(page);
   const card3 = page.locator('li', { hasText: product.name }).first();
-  await card3.getByRole('button', { name: 'Photos and stock' }).click();
+  await card3.getByRole('button', { name: 'Price, stock, photos' }).click();
   await chooseAction(
     page,
     card3,
@@ -194,7 +194,7 @@ test('variant add edit delete reflects on detail', async ({ page }) => {
     false,
   );
 });
-test('negative variant price rejected', async ({ page }) => {
+test('a variant price is never negative or zero', async ({ page }) => {
   const product = await makeProduct(
     seller.token,
     `${suffix}${Math.floor(Math.random() * 1e6)}`,
@@ -202,15 +202,17 @@ test('negative variant price rejected', async ({ page }) => {
   );
   await openSeller(page);
   const card = page.locator('li', { hasText: product.name }).first();
-  await card.getByRole('button', { name: 'Photos and stock' }).click();
+  await card.getByRole('button', { name: 'Price, stock, photos' }).click();
   await card.getByRole('button', { name: /add variant/i }).click();
   await card.getByLabel(/^variant sku$/i).fill(`SKU-NEG-${suffix}`);
   await card.getByLabel(/^option name$/i).fill('Colour');
   await card.getByLabel(/^option value$/i).fill('White');
   await card.getByLabel(/^variant price$/i).fill('-5');
+  await expect(card.getByLabel(/^variant price$/i)).toHaveValue('5');
+  await card.getByLabel(/^variant price$/i).fill('0');
   await card.getByLabel(/^variant stock$/i).fill('1');
   await card.getByRole('button', { name: /save variant/i }).click();
-  await expect(card.getByText(/at least 1/i).first()).toBeVisible({
+  await expect(card.getByText('Use Rp 1 or more')).toBeVisible({
     timeout: 15_000,
   });
   await expect(card.getByText(`SKU-NEG-${suffix}`)).toHaveCount(0);
@@ -225,7 +227,7 @@ test('product image upload valid ok; oversized and non-image rejected', async ({
   );
   await openSeller(page);
   const card = page.locator('li', { hasText: product.name }).first();
-  await card.getByRole('button', { name: 'Photos and stock' }).click();
+  await card.getByRole('button', { name: 'Price, stock, photos' }).click();
   const upload = card.getByLabel(
     new RegExp(`Upload image for ${product.name}`),
   );
@@ -263,4 +265,27 @@ test('product image upload valid ok; oversized and non-image rejected', async ({
     seller.token,
   );
   expect(stored.images.length).toBeGreaterThan(0);
+
+  await upload.setInputFiles({
+    name: 'second.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  });
+  await expect(card.locator('img')).not.toHaveCount(1);
+  await page.evaluate(
+    (path) => window.location.assign(path),
+    `/products/${product.id}`,
+  );
+  // The reason the space is measured is because a row that scrolls cuts off the frame around the chosen photo.
+  const space = await page
+    .getByRole('button', { name: 'View photo 1 of 2' })
+    .evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const row = button.parentElement!.getBoundingClientRect();
+      return Math.min(box.left - row.left, box.top - row.top);
+    });
+  expect(space).toBeGreaterThanOrEqual(4);
 });

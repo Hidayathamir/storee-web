@@ -7,7 +7,13 @@ import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Form, Input, Select, FormPanel } from '@/components/ui/form';
+import {
+  Form,
+  Input,
+  Select,
+  FormPanel,
+  MoneyInput,
+} from '@/components/ui/form';
 import { List, ListRow } from '@/components/ui/list-row';
 import { useNotifications } from '@/components/ui/notifications';
 import { QueryState } from '@/components/ui/query-state';
@@ -24,6 +30,7 @@ import type { Voucher } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
 import { formatDate } from '@/utils/format';
 import { fromLocalInput, inDays, toLocalInput } from '@/utils/local-input';
+import { money, optionalMoney, parseMoney } from '@/utils/money';
 
 type DiscountType = 'amount' | 'percent' | 'shipping';
 
@@ -44,8 +51,8 @@ const voucherSchema = z
       .max(100)
       .regex(/^[A-Z0-9]*$/, 'Use only letters and digits, without spaces'),
     discount_type: z.enum(['amount', 'percent', 'shipping']),
-    discount_value: z.coerce.number<number | string>().min(1).int(),
-    min_spend: z.coerce.number<number | string>().min(0).int().optional(),
+    discount_value: money(),
+    min_spend: optionalMoney(),
     usage_limit: z.coerce.number<number | string>().min(0).int().optional(),
     // The reason an empty field becomes undefined is because the server then applies its default of one use.
     per_user_limit: z
@@ -53,7 +60,7 @@ const voucherSchema = z
       .optional()
       .transform((v) => (v === '' || v == null ? undefined : Number(v)))
       .pipe(z.number().int().min(1).max(5).optional()),
-    max_discount: z.coerce.number<number | string>().min(0).int().optional(),
+    max_discount: optionalMoney(),
     starts_at: z.string().min(1, 'Required'),
     expires_at: z.string().min(1, 'Required'),
   })
@@ -140,8 +147,8 @@ const VoucherFields = ({
     );
   const canBeFree =
     type === 'amount' &&
-    Number(value) > 0 &&
-    (Number(least) || 0) <= Number(value);
+    parseMoney(value) > 0 &&
+    parseMoney(least) <= parseMoney(value);
   return (
     <>
       <Input
@@ -157,25 +164,22 @@ const VoucherFields = ({
         error={formState.errors['discount_type']}
         options={discountTypes(isPlatform)}
       />
-      <Input
+      <MoneyInput
         label="Discount value"
-        type="number"
         hint={VALUE_HINTS[type]}
         registration={register('discount_value')}
         error={formState.errors['discount_value']}
       />
       {type === 'percent' && (
-        <Input
+        <MoneyInput
           label="Maximum discount"
-          type="number"
           hint="The most rupiah that one order can save. Empty means no maximum."
           registration={register('max_discount')}
           error={formState.errors['max_discount']}
         />
       )}
-      <Input
+      <MoneyInput
         label="Min spend"
-        type="number"
         hint="The buyer must spend this many rupiah. Empty means no minimum."
         registration={register('min_spend')}
         error={formState.errors['min_spend']}
@@ -195,16 +199,16 @@ const VoucherFields = ({
         error={formState.errors['starts_at']}
       />
       {end}
-      {Number(value) > 0 && (
+      {parseMoney(value) > 0 && (
         <div className="space-y-1 rounded-md border border-dashed p-3 text-sm">
           <p>
             Buyers see:{' '}
             <strong>
               {discountText({
                 discount_type: type,
-                discount_value: Number(value),
-                min_spend: Number(least) || 0,
-                max_discount: type === 'percent' ? Number(most) || 0 : 0,
+                discount_value: parseMoney(value),
+                min_spend: parseMoney(least),
+                max_discount: type === 'percent' ? parseMoney(most) : 0,
               })}
             </strong>
           </p>

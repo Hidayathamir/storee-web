@@ -36,6 +36,11 @@ export const authHandlers = [
     if (!body.username || !body.email || !body.password) {
       return errorEnvelope('invalid request', 400);
     }
+    if (!/^[A-Za-z0-9._]{3,30}$/.test(body.username))
+      return errorEnvelope(
+        'use 3 to 30 letters, digits, dots or underscores for the username',
+        400,
+      );
     const duplicate = [...db.users.values()].find(
       (u) => u.email === body.email || u.username === body.username,
     );

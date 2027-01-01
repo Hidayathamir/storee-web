@@ -4,11 +4,12 @@ import { z } from 'zod';
 
 import { ActionMenu } from '@/components/ui/action-menu';
 import { Button } from '@/components/ui/button';
-import { Form, Input } from '@/components/ui/form';
+import { Form, Input, MoneyInput } from '@/components/ui/form';
 import type { Product, ProductVariant } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { confirmDelete } from '@/utils/confirm-delete';
 import { formatPrice } from '@/utils/format';
+import { money } from '@/utils/money';
 import { randomId } from '@/utils/random-id';
 
 import {
@@ -21,7 +22,7 @@ import { makeSku } from '../utils/make-sku';
 
 const variantSchema = z.object({
   sku: z.string().min(1, 'Required').max(100),
-  price: z.coerce.number<number | string>().min(0).int(),
+  price: money(),
   stock: z.coerce.number<number | string>().min(0).int(),
   option_name: z.string().max(50).optional(),
   option_value: z.string().max(50).optional(),
@@ -32,7 +33,7 @@ const variantSchema = z.object({
 const newVariantSchema = z.object({
   option_name: z.string().trim().min(1, 'Required').max(50),
   option_value: z.string().trim().min(1, 'Required').max(50),
-  price: z.coerce.number<number | string>().min(1, 'At least 1').int(),
+  price: money(),
   stock: z.coerce.number<number | string>().min(0).int(),
   sku: z.string().trim().max(100),
 });
@@ -96,9 +97,8 @@ const VariantRow = ({ variant }: { variant: ProductVariant }) => {
                 registration={register('sku')}
                 error={formState.errors['sku']}
               />
-              <Input
+              <MoneyInput
                 label="Price"
-                type="number"
                 registration={register('price')}
                 error={formState.errors['price']}
               />
@@ -295,9 +295,8 @@ export const VariantList = ({ product, onAdd }: VariantListProps) => {
                 registration={register('option_value')}
                 error={formState.errors['option_value']}
               />
-              <Input
+              <MoneyInput
                 label="Variant price"
-                type="number"
                 registration={register('price')}
                 error={formState.errors['price']}
               />
