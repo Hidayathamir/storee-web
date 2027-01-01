@@ -37,7 +37,7 @@ until grep -q "STACK READY" "$log"; do
 done
 
 echo "==> browser tests with the real shop"
-VITE_APP_API_URL=http://localhost:33001 E2E_MAILPIT_URL=http://localhost:38025 E2E_PORT=5199 \
+VITE_APP_API_URL=http://localhost:13001 E2E_MAILPIT_URL=http://localhost:18025 E2E_PORT=5199 \
   npm run -s test:e2e:live -- "$@" || status=1
 
 if [[ $status == 0 ]]; then echo "==> ALL PASSED"; else echo "==> FAILED, see above"; fi
