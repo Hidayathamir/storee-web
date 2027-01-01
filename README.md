@@ -101,6 +101,7 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - Seller and admin lists share one row style: photo, title, status, and an action menu. "Price, stock, photos" opens the photos and variants of a product.
 - An empty page says what to do next. An error shows a "Try again" button.
 - Success and info messages close after 5 seconds; errors and warnings stay.
+- After too many requests, the message says how long to wait, for example "Try again in 45 seconds."
 - Dates look like `30 Dec 2026, 14:05`.
 - The web makes the slug of a product or a category from its name. Users do not see it.
 

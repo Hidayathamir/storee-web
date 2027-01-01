@@ -70,9 +70,24 @@ const BY_STATUS: Record<number, string> = {
 const HTTP_NAMES =
   /^(bad request|unauthorized|forbidden|not found|conflict|request entity too large|too many requests|internal server error|bad gateway|service unavailable|gateway timeout|request failed.*)$/i;
 
-export const errorText = (message?: string, status?: number) => {
+const waitText = (seconds: number) => {
+  const [count, unit] =
+    seconds > 90 ? [Math.ceil(seconds / 60), 'minute'] : [seconds, 'second'];
+  return `Too many tries. Try again in ${count} ${unit}${count === 1 ? '' : 's'}.`;
+};
+
+export const errorText = (
+  message?: string,
+  status?: number,
+  retryAfter?: string,
+) => {
   if (!status) return 'We cannot reach Storee. Check your internet connection.';
   if (status >= 500) return 'Storee has a problem. Try again in a moment.';
+  // The reason the text of the API is not used here is because it does not say how long to wait.
+  if (status === 429) {
+    const seconds = Math.ceil(Number(retryAfter));
+    return seconds > 0 ? waitText(seconds) : BY_STATUS[429];
+  }
   if (!message || HTTP_NAMES.test(message))
     return BY_STATUS[status] ?? 'Try again.';
   const known = TEXTS[message.toLowerCase()];
