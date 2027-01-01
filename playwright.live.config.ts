@@ -6,11 +6,13 @@ const API_URL =
     ? 'http://localhost:8080'
     : (process.env.VITE_APP_API_URL ?? 'http://localhost:23001');
 const PORT = Number(process.env.E2E_PORT ?? 5173);
+const OUT = `node_modules/.cache/e2e-${E2E_MODE}`;
 
 export default defineConfig({
   testDir: './e2e/live',
   fullyParallel: false,
-  workers: 1,
+  // The reason two files run at once is because some tests wait 30 seconds for a check of the server, and the others can use that time.
+  workers: Number(process.env.E2E_WORKERS ?? 2),
   timeout: 120_000,
   expect: { timeout: 15_000 },
   reporter: [['list']],
@@ -25,9 +27,10 @@ export default defineConfig({
   projects: [{ name: 'live-chromium', use: { browserName: 'chromium' } }],
   webServer: [
     {
-      command: `npx vite --port ${PORT} --host localhost`,
+      // The reason the tests open a built website is because the development server sends every source file again to each new browser, which is slow and not what a visitor gets.
+      command: `npx vite build --base=/ --outDir ${OUT} --emptyOutDir && npx vite preview --outDir ${OUT} --port ${PORT} --strictPort --host localhost`,
       url: `http://localhost:${PORT}/`,
-      timeout: 60_000,
+      timeout: 240_000,
       reuseExistingServer: true,
       env: {
         VITE_APP_API_URL: API_URL,
