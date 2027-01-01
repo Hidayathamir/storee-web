@@ -111,6 +111,12 @@ test('a buyer sends a review with stars, text and photos', async () => {
   expect(db.reviews.size).toBe(1);
   const review = [...db.reviews.values()][0];
   expect([review.rating, review.review_text]).toEqual([4, 'Solid']);
+  expect([...db.notifications.values()].at(-1)).toMatchObject({
+    user_id: 2,
+    type: 'review_received',
+    message: `A buyer gave ${db.products.get(1)!.name} 4 of 5 stars.`,
+    product_id: 1,
+  });
   expect(sent).toEqual(Array(4).fill(String(review.id)));
   expect(screen.queryByRole('form')).not.toBeInTheDocument();
 });

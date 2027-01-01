@@ -7,6 +7,7 @@ import {
   Package,
   PackageX,
   RotateCcw,
+  Star,
   Truck,
   Wallet,
 } from 'lucide-react';
@@ -38,12 +39,15 @@ const ICONS: Record<string, React.ElementType> = {
   seller_refunded: RotateCcw,
   seller_return_requested: RotateCcw,
   product_removed: PackageX,
+  review_received: Star,
   review_replied: MessageSquare,
 };
 
 const targetOf = (n: Notification) => {
   if (n.order_id)
     return { to: paths.app.order.getHref(n.order_id), text: 'View order' };
+  if (n.type === 'review_received')
+    return { to: paths.app.sellerReviews.getHref(), text: 'View review' };
   if (!n.product_id) return undefined;
   const product = paths.product.getHref(n.product_id);
   return n.type === 'review_replied'
