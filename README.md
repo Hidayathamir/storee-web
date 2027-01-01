@@ -33,7 +33,7 @@ npm run check-types && npm run lint && npm run build
 npm test                     # vitest run; on Node 26 prefix NODE_OPTIONS=--localstorage-file=/tmp/ls.json
 ```
 
-MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `{data, paging, error_message, error_detail}`. Live e2e (needs the backend, started with `RATELIMIT_ENABLED=false`, because the tests send more requests than the limits allow): `npm run test:e2e:live` — Playwright spec in `e2e/live/`, config `playwright.live.config.ts`. Upstream `test-e2e` mock-server specs are stale demo tests and unused.
+MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `{data, paging, error_message, error_detail}`. Live e2e (needs the backend, started with `RATELIMIT_ENABLED=false`, because the tests send more requests than the limits allow): `npm run test:e2e:live` — Playwright spec in `e2e/live/`, config `playwright.live.config.ts`. The tests build the website and open that build, and two spec files run at the same time (`E2E_WORKERS=1` runs them one by one). During work, run only the related files, for example `npm run test:e2e:live -- cart`. Run all files once before a merge. Upstream `test-e2e` mock-server specs are stale demo tests and unused.
 
 ## Features
 
