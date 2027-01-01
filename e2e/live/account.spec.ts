@@ -164,6 +164,9 @@ test('change password wrong current rejected; correct works', async ({
   await page.getByLabel(/current password/i).fill(PASSWORD);
   await page.getByRole('button', { name: /^change password$/i }).click();
   await expect(page.getByText('Password changed')).toBeVisible();
+  await expect(page.getByText('Your current password is wrong.')).toHaveCount(
+    0,
+  );
   // The reason the page loads again is because a login that ended shows only then.
   await page.reload();
   await expect(page.getByLabel(/new password/i)).toBeVisible();

@@ -110,7 +110,8 @@ const CheckoutRoute = () => {
     })),
     itemIds,
     queryConfig: {
-      enabled: !addressesQuery.isLoading && items.length > 0,
+      // The reason a cart with a sold-out item asks for no total is because the API refuses it, and the page already says what is wrong.
+      enabled: !addressesQuery.isLoading && items.length > 0 && !hasUnavailable,
       placeholderData: keepPreviousData,
     },
   });

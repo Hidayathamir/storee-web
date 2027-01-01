@@ -29,6 +29,7 @@ import {
   PaymentMethods,
 } from '@/features/orders/components/payment-methods';
 import { ShipmentTracking } from '@/features/orders/components/shipment-tracking';
+import { ReviewLink } from '@/features/products/components/review-link';
 import { ShipOrderForm } from '@/features/seller/components/ship-order-form';
 import { ApiError } from '@/lib/api-client';
 import { useUser } from '@/lib/auth';
@@ -360,12 +361,7 @@ const OrderDetailRoute = () => {
                   <span>
                     {itemName(i)} ×&nbsp;{i.quantity}
                     {isBuyer && order.status === 'completed' && (
-                      <Link
-                        to={`${paths.product.getHref(i.product_id)}#reviews`}
-                        className="flex min-h-11 items-center text-primary underline underline-offset-4 hover:no-underline"
-                      >
-                        Write a review
-                      </Link>
+                      <ReviewLink productId={i.product_id} />
                     )}
                   </span>
                 </span>

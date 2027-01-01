@@ -25,6 +25,8 @@ export const useNotifications = create<NotificationsStore>((set) => ({
         ...state.notifications.filter(
           (old) =>
             !(notification.group && old.group === notification.group) &&
+            // The reason a success removes the errors is because the user tried again and it worked, so the old error is no longer true.
+            !(notification.type === 'success' && old.type === 'error') &&
             (old.type !== notification.type ||
               old.title !== notification.title ||
               old.message !== notification.message),
