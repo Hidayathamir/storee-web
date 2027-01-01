@@ -1,4 +1,7 @@
+import { http, HttpResponse } from 'msw';
+
 import { hasSession } from '@/lib/session';
+import { server } from '@/testing/mocks/server';
 import { renderApp, screen, userEvent, waitFor } from '@/testing/test-utils';
 
 import { LoginForm } from '../login-form';
@@ -25,6 +28,28 @@ test('login with wrong password does not call onSuccess', async () => {
   await userEvent.click(screen.getByRole('button', { name: /log in/i }));
 
   await screen.findByText(/password is wrong/i);
+  expect(onSuccess).not.toHaveBeenCalled();
+});
+
+test('a blocked login says how long to wait', async () => {
+  let wait = 45;
+  server.use(
+    http.post('*/api/users/_login', () =>
+      HttpResponse.json(
+        { error_message: 'too many login attempts, try again later' },
+        { status: 429, headers: { 'Retry-After': String(wait--) } },
+      ),
+    ),
+  );
+  const onSuccess = vi.fn();
+  await renderApp(<LoginForm onSuccess={onSuccess} />, { user: null });
+  await userEvent.type(screen.getByLabelText(/username/i), 'rizky_pratama');
+  await userEvent.type(screen.getByLabelText(/password/i), 'password1234');
+  await userEvent.click(screen.getByRole('button', { name: /log in/i }));
+  await screen.findByText('Too many tries. Try again in 45 seconds.');
+  await userEvent.click(screen.getByRole('button', { name: /log in/i }));
+  await screen.findByText('Too many tries. Try again in 44 seconds.');
+  expect(screen.getAllByText(/too many tries/i)).toHaveLength(1);
   expect(onSuccess).not.toHaveBeenCalled();
 });
 

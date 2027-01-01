@@ -41,6 +41,34 @@ test('login with wrong password shows error and stays', async ({ page }) => {
     .toBe(false);
 });
 
+test('a blocked login says how long to wait', async ({ page }) => {
+  // The reason the answer is made here is because the test shop has no request limits.
+  await page.route('**/api/users/_login', (route) =>
+    route.fulfill({
+      status: 429,
+      headers: {
+        'Access-Control-Allow-Origin': new URL(page.url()).origin,
+        'Access-Control-Allow-Credentials': 'true',
+        'Access-Control-Expose-Headers': 'X-Trace-Id, Retry-After',
+        'Retry-After': '240',
+      },
+      json: { error_message: 'too many login attempts, try again later' },
+    }),
+  );
+  await page.goto('/');
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: /^log in$/i })
+    .click();
+  await page.getByLabel(/username/i).fill('rizky_pratama');
+  await page.getByLabel(/^password/i).fill(PASSWORD);
+  await page.getByRole('button', { name: /^log in$/i }).click();
+  await expect(
+    page.getByText('Too many tries. Try again in 4 minutes.'),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/auth\/login/);
+});
+
 test('login with empty fields shows validation error', async ({ page }) => {
   await page.goto('/');
   await page

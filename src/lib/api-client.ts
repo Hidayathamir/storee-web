@@ -45,7 +45,11 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     const data = error.response?.data;
-    const message = errorText(data?.error_message || data?.message, status);
+    const message = errorText(
+      data?.error_message || data?.message,
+      status,
+      error.response?.headers?.['retry-after'],
+    );
 
     const url = error.config?.url ?? '';
     const isAuthEndpoint =
@@ -76,6 +80,8 @@ api.interceptors.response.use(
         type: 'error',
         title: 'That did not work',
         message,
+        // The reason these messages replace each other is because each one has another number of seconds.
+        group: status === 429 ? 'wait' : undefined,
       });
     }
 

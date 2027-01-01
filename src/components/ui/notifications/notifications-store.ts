@@ -6,6 +6,7 @@ export type Notification = {
   type: 'info' | 'warning' | 'success' | 'error';
   title: string;
   message?: string;
+  group?: string;
   action?: { text: string; onClick: () => void };
 };
 
@@ -23,9 +24,10 @@ export const useNotifications = create<NotificationsStore>((set) => ({
         // The reason an equal message is replaced is because a page that asks the server again and again would fill the screen with copies.
         ...state.notifications.filter(
           (old) =>
-            old.type !== notification.type ||
-            old.title !== notification.title ||
-            old.message !== notification.message,
+            !(notification.group && old.group === notification.group) &&
+            (old.type !== notification.type ||
+              old.title !== notification.title ||
+              old.message !== notification.message),
         ),
         { id: nanoid(), ...notification },
       ],
