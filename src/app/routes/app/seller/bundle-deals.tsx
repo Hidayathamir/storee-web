@@ -1,5 +1,6 @@
 import { Gift } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
@@ -16,13 +17,14 @@ import {
   useBundleDeals,
   useCreateBundleDeal,
   useDeleteBundleDeal,
+  useUpdateBundleDeal,
 } from '@/features/bundle-deals/api/bundle-deals';
 import { useProducts } from '@/features/products/api/get-products';
 import { useUser } from '@/lib/auth';
-import type { BundleDeal } from '@/types/api';
+import type { BundleDeal, Product } from '@/types/api';
 import { confirmDelete } from '@/utils/confirm-delete';
 import { formatDate } from '@/utils/format';
-import { inDays, toLocalInput } from '@/utils/local-input';
+import { fromLocalInput, inDays, toLocalInput } from '@/utils/local-input';
 
 const schema = z
   .object({
@@ -42,21 +44,217 @@ const schema = z
     message: 'The deal must end in the future',
   });
 
-const DealRow = ({ deal }: { deal: BundleDeal }) => {
+type DealValues = z.output<typeof schema>;
+
+const toBody = (v: DealValues, saved?: BundleDeal) => ({
+  ...v,
+  starts_at: fromLocalInput(v.starts_at, saved?.starts_at),
+  ends_at: fromLocalInput(v.ends_at, saved?.ends_at),
+  product_ids: v.product_ids.map(Number),
+});
+
+const hasStarted = (deal: BundleDeal) => new Date(deal.starts_at) <= new Date();
+
+type DealFieldsProps = {
+  form: UseFormReturn<z.input<typeof schema>, unknown, DealValues>;
+  products: Product[];
+  isLoading: boolean;
+  running?: BundleDeal;
+};
+
+const DealFields = ({
+  form: {
+    register,
+    watch,
+    formState: { errors },
+  },
+  products,
+  isLoading,
+  running,
+}: DealFieldsProps) => {
+  const deal = {
+    min_quantity: Number(watch('min_quantity')),
+    percent: Number(watch('percent')),
+  };
+  return (
+    <>
+      <Input
+        label="Name"
+        hint="Only you see this name."
+        registration={register('name')}
+        error={errors.name}
+      />
+      {running ? (
+        <p className="text-sm text-muted-foreground">
+          {dealText(running)}. This deal runs now, so its discount and its start
+          stay the same.
+        </p>
+      ) : (
+        <>
+          <Input
+            label="Minimum quantity"
+            type="number"
+            registration={register('min_quantity')}
+            error={errors.min_quantity}
+          />
+          <Input
+            label="Discount in percent"
+            type="number"
+            registration={register('percent')}
+            error={errors.percent}
+          />
+          <Input
+            label="Starts at"
+            type="datetime-local"
+            registration={register('starts_at')}
+            error={errors.starts_at}
+          />
+        </>
+      )}
+      <Input
+        label="Ends at"
+        type="datetime-local"
+        hint={running && 'A running deal can only end earlier.'}
+        registration={register('ends_at')}
+        error={errors.ends_at}
+      />
+      <fieldset>
+        <legend className="text-sm font-medium">Products</legend>
+        <div className="mt-1 max-h-60 overflow-y-auto rounded-md border px-3">
+          {products.map((product) => (
+            <label
+              key={product.id}
+              className="flex min-h-11 items-center gap-2 text-sm"
+            >
+              <input
+                type="checkbox"
+                value={product.id}
+                className="size-4 shrink-0"
+                {...register('product_ids')}
+              />
+              <span className="min-w-0 break-words">{product.name}</span>
+            </label>
+          ))}
+          {products.length === 0 && (
+            <p className="py-3 text-sm text-muted-foreground">
+              {isLoading ? 'Loading products…' : 'Add a product first.'}
+            </p>
+          )}
+        </div>
+        {errors.product_ids && (
+          <p role="alert" className="mt-1 text-sm text-destructive">
+            {errors.product_ids.message}
+          </p>
+        )}
+      </fieldset>
+      {!running && deal.min_quantity > 1 && deal.percent > 0 && (
+        <p className="rounded-md border border-dashed p-3 text-sm">
+          Buyers see: <strong>{dealText(deal)}</strong>
+        </p>
+      )}
+    </>
+  );
+};
+
+type DealRowProps = {
+  deal: BundleDeal;
+  products: Product[];
+  isLoading: boolean;
+};
+
+const DealRow = ({ deal, products, isLoading }: DealRowProps) => {
+  const [editing, setEditing] = useState(false);
+  const update = useUpdateBundleDeal();
   const remove = useDeleteBundleDeal();
+  const notify = useNotifications((s) => s.addNotification);
+  const running = hasStarted(deal) ? deal : undefined;
+  if (editing) {
+    const inDeal = new Set(deal.products.map((product) => product.id));
+    return (
+      <li className="bg-muted/40 p-4">
+        <Form
+          schema={schema.refine(
+            (v) => !running || v.ends_at <= toLocalInput(running.ends_at),
+            {
+              path: ['ends_at'],
+              message: `A running deal can only end earlier than ${formatDate(deal.ends_at)}`,
+            },
+          )}
+          options={{
+            defaultValues: {
+              name: deal.name,
+              min_quantity: String(deal.min_quantity),
+              percent: String(deal.percent),
+              starts_at: toLocalInput(deal.starts_at),
+              ends_at: toLocalInput(deal.ends_at),
+              product_ids: [...inDeal].map(String),
+            },
+          }}
+          onSubmit={(v) =>
+            update.mutate(
+              { id: deal.id, body: toBody(v, deal) },
+              {
+                onSuccess: () => {
+                  notify({ type: 'success', title: 'Bundle deal saved' });
+                  setEditing(false);
+                },
+              },
+            )
+          }
+        >
+          {(form) => (
+            <>
+              <DealFields
+                form={form}
+                // The reason the products of the deal come first is because the seller must see them before all pages of the shop are loaded.
+                products={[
+                  ...deal.products,
+                  ...products.filter((product) => !inDeal.has(product.id)),
+                ]}
+                isLoading={isLoading}
+                running={running}
+              />
+              <Button type="submit" size="sm" isLoading={update.isPending}>
+                Save deal
+              </Button>{' '}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setEditing(false)}
+              >
+                Cancel
+              </Button>
+            </>
+          )}
+        </Form>
+      </li>
+    );
+  }
   return (
     <ListRow
       title={deal.name}
       badge={<PeriodBadge startsAt={deal.starts_at} endsAt={deal.ends_at} />}
       actions={
-        <Button
-          size="sm"
-          variant="danger"
-          isLoading={remove.isPending}
-          onClick={confirmDelete(() => remove.mutate(deal.id))}
-        >
-          Delete
-        </Button>
+        <>
+          {new Date(deal.ends_at) > new Date() && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setEditing(true)}
+            >
+              Edit
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="danger"
+            isLoading={remove.isPending}
+            onClick={confirmDelete(() => remove.mutate(deal.id))}
+          >
+            Delete
+          </Button>
+        </>
       }
     >
       <p>{dealText(deal)}</p>
@@ -111,103 +309,25 @@ const SellerBundleDealsRoute = () => {
               },
             }}
             onSubmit={(v) =>
-              create.mutate(
-                {
-                  ...v,
-                  starts_at: new Date(v.starts_at).toISOString(),
-                  ends_at: new Date(v.ends_at).toISOString(),
-                  product_ids: v.product_ids.map(Number),
+              create.mutate(toBody(v), {
+                onSuccess: () => {
+                  notify({
+                    type: 'success',
+                    title: 'Bundle deal created',
+                    message: 'Buyers see it on the page of each product.',
+                  });
+                  setFormKey((key) => key + 1);
                 },
-                {
-                  onSuccess: () => {
-                    notify({
-                      type: 'success',
-                      title: 'Bundle deal created',
-                      message: 'Buyers see it on the page of each product.',
-                    });
-                    setFormKey((key) => key + 1);
-                  },
-                },
-              )
+              })
             }
           >
-            {({ register, watch, formState: { errors } }) => (
+            {(form) => (
               <>
-                <Input
-                  label="Name"
-                  hint="Only you see this name."
-                  registration={register('name')}
-                  error={errors.name}
+                <DealFields
+                  form={form}
+                  products={products}
+                  isLoading={productsQuery.isLoading}
                 />
-                <Input
-                  label="Minimum quantity"
-                  type="number"
-                  registration={register('min_quantity')}
-                  error={errors.min_quantity}
-                />
-                <Input
-                  label="Discount in percent"
-                  type="number"
-                  registration={register('percent')}
-                  error={errors.percent}
-                />
-                <Input
-                  label="Starts at"
-                  type="datetime-local"
-                  registration={register('starts_at')}
-                  error={errors.starts_at}
-                />
-                <Input
-                  label="Ends at"
-                  type="datetime-local"
-                  registration={register('ends_at')}
-                  error={errors.ends_at}
-                />
-                <fieldset>
-                  <legend className="text-sm font-medium">Products</legend>
-                  <div className="mt-1 max-h-60 overflow-y-auto rounded-md border px-3">
-                    {products.map((product) => (
-                      <label
-                        key={product.id}
-                        className="flex min-h-11 items-center gap-2 text-sm"
-                      >
-                        <input
-                          type="checkbox"
-                          value={product.id}
-                          className="size-4 shrink-0"
-                          {...register('product_ids')}
-                        />
-                        <span className="min-w-0 break-words">
-                          {product.name}
-                        </span>
-                      </label>
-                    ))}
-                    {products.length === 0 && (
-                      <p className="py-3 text-sm text-muted-foreground">
-                        {productsQuery.isLoading
-                          ? 'Loading products…'
-                          : 'Add a product first.'}
-                      </p>
-                    )}
-                  </div>
-                  {errors.product_ids && (
-                    <p role="alert" className="mt-1 text-sm text-destructive">
-                      {errors.product_ids.message}
-                    </p>
-                  )}
-                </fieldset>
-                {Number(watch('min_quantity')) > 1 &&
-                  Number(watch('percent')) > 0 && (
-                    <p className="rounded-md border border-dashed p-3 text-sm">
-                      Buyers see:{' '}
-                      <strong>
-                        {dealText({
-                          min_quantity: Number(watch('min_quantity')),
-                          percent: Number(watch('percent')),
-                        })}
-                      </strong>
-                    </p>
-                  )}
                 <Button type="submit" size="sm" isLoading={create.isPending}>
                   Create
                 </Button>
@@ -218,7 +338,12 @@ const SellerBundleDealsRoute = () => {
         <section className="min-w-0 lg:col-span-2">
           <List label="Bundle deals">
             {deals.map((deal) => (
-              <DealRow key={deal.id} deal={deal} />
+              <DealRow
+                key={deal.id}
+                deal={deal}
+                products={products}
+                isLoading={productsQuery.isLoading}
+              />
             ))}
           </List>
           <QueryState

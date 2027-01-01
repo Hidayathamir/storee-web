@@ -30,6 +30,31 @@ export const bundleDiscounts = (
   return { bySeller, total };
 };
 
+type DealBody = Omit<StoredBundleDeal, 'id' | 'seller_id'>;
+
+const isTaken = (body: DealBody, ownId?: number) =>
+  [...db.bundleDeals.values()].some(
+    (deal) =>
+      deal.id !== ownId &&
+      deal.starts_at < body.ends_at &&
+      deal.ends_at > body.starts_at &&
+      deal.product_ids.some((id) => body.product_ids.includes(id)),
+  );
+
+const changeError = (deal: StoredBundleDeal, body: DealBody) => {
+  const now = new Date().toISOString();
+  if (deal.ends_at <= now) return 'the deal ended, make a new one';
+  if (deal.starts_at > now) return undefined;
+  if (
+    deal.starts_at !== body.starts_at ||
+    deal.min_quantity !== body.min_quantity ||
+    deal.percent !== body.percent
+  )
+    return 'a running deal keeps its start and its discount';
+  if (body.ends_at > deal.ends_at) return 'a running deal can only end earlier';
+  return undefined;
+};
+
 const toDeal = ({ product_ids, ...deal }: StoredBundleDeal) => ({
   ...deal,
   products: product_ids.flatMap((id) => db.products.get(id) ?? []),
@@ -47,20 +72,24 @@ export const bundleDealHandlers = [
   http.post(apiUrl('/api/bundle-deals'), async ({ request }) => {
     const user = findUserByRequest(request);
     if (!user) return errorEnvelope('unauthorized', 401);
-    const body = (await request.json()) as Omit<
-      StoredBundleDeal,
-      'id' | 'seller_id'
-    >;
-    const isTaken = [...db.bundleDeals.values()].some(
-      (deal) =>
-        deal.starts_at < body.ends_at &&
-        deal.ends_at > body.starts_at &&
-        deal.product_ids.some((id) => body.product_ids.includes(id)),
-    );
-    if (isTaken)
+    const body = (await request.json()) as DealBody;
+    if (isTaken(body))
       return errorEnvelope('a product is in another deal at this time', 409);
     const id = nextId('bundleDeals');
     db.bundleDeals.set(id, { ...body, id, seller_id: user.id });
+    return envelope('ok');
+  }),
+  http.put(apiUrl('/api/bundle-deals/:id'), async ({ params, request }) => {
+    const user = findUserByRequest(request);
+    const deal = db.bundleDeals.get(Number(params.id));
+    if (!deal || deal.seller_id !== user?.id)
+      return errorEnvelope('bundle deal not found', 404);
+    const body = (await request.json()) as DealBody;
+    const error = changeError(deal, body);
+    if (error) return errorEnvelope(error, 409);
+    if (isTaken(body, deal.id))
+      return errorEnvelope('a product is in another deal at this time', 409);
+    db.bundleDeals.set(deal.id, { ...deal, ...body });
     return envelope('ok');
   }),
   http.delete(apiUrl('/api/bundle-deals/:id'), ({ params }) => {

@@ -51,6 +51,19 @@ test('a seller makes a bundle deal and a buyer gets the discount', async ({
   await expect(deal).toContainText('Running');
   await expect(deal).toContainText(product.name);
 
+  await deal.getByRole('button', { name: 'Edit' }).click();
+  await expect(deal.getByText(/this deal runs now/i)).toBeVisible();
+  await expect(deal.getByLabel(product.name, { exact: true })).toBeChecked();
+  await deal.getByLabel('Name', { exact: true }).fill('Two, edited');
+  await deal.getByLabel('Ends at').fill(localTime(48));
+  await deal.getByRole('button', { name: 'Save deal' }).click();
+  await expect(deal.getByText(/can only end earlier than/i)).toBeVisible();
+  await deal.getByLabel('Ends at').fill(localTime(12));
+  await deal.getByRole('button', { name: 'Save deal' }).click();
+  await expect(shop.getByText('Bundle deal saved')).toBeVisible();
+  await expect(deal).toContainText('Two, edited');
+  await expect(deal).toContainText(other.name);
+
   const page = await (await browser.newContext()).newPage();
   await enterApp(page, buyer.token);
   await page.goto('/');

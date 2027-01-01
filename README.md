@@ -82,6 +82,7 @@ MSW is the test gate: `src/testing/mocks/handlers/*` mirrors the real envelope `
 - After a seller creates a voucher, a flash sale or a bundle deal, the form closes and gets empty, and a message says that it worked.
 - A flash sale can have more than one product. The form asks for the product first, and says at the field when the price or the stock is wrong.
 - The voucher form warns when a small order would be free. A voucher that buyers used shows only its limit and its end.
+- A seller can edit a bundle deal until it ends. A running deal keeps its discount and its start, and it can only end earlier. The form shows only what can change.
 - The product page shows a clock for the flash sale, the units left, and the vouchers of the shop. The shop page shows the vouchers too.
 - When a buyer takes more than the flash stock, the product page and the cart say how many have which price.
 - The home page shows a "Flash sale" row, also in a small shop.

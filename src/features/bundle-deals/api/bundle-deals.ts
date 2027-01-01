@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { apiDelete, apiGet, apiPost } from '@/lib/api-client';
+import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api-client';
 import { BundleDeal } from '@/types/api';
 
 type BundleDealList = { items: BundleDeal[] };
@@ -22,7 +22,7 @@ export const useProductBundleDeals = (productId: number) =>
     enabled: productId > 0,
   });
 
-export type CreateBundleDeal = {
+export type BundleDealBody = {
   name: string;
   min_quantity: number;
   percent: number;
@@ -39,7 +39,16 @@ const useRefresh = () => {
 export const useCreateBundleDeal = () => {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: (body: CreateBundleDeal) => apiPost('/api/bundle-deals', body),
+    mutationFn: (body: BundleDealBody) => apiPost('/api/bundle-deals', body),
+    onSuccess: () => void refresh(),
+  });
+};
+
+export const useUpdateBundleDeal = () => {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: BundleDealBody }) =>
+      apiPut(`/api/bundle-deals/${id}`, body),
     onSuccess: () => void refresh(),
   });
 };
