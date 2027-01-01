@@ -2,9 +2,10 @@ import { useRef, useState } from 'react';
 import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
-import { Form, Input } from '@/components/ui/form';
+import { Form, Input, MoneyInput } from '@/components/ui/form';
 import { useNotifications } from '@/components/ui/notifications';
 import { formatPrice } from '@/utils/format';
+import { money } from '@/utils/money';
 import { randomId } from '@/utils/random-id';
 
 import { useCreatePayout, usePayouts, useSellerBalance } from '../api/payouts';
@@ -46,11 +47,10 @@ export const PayoutForm = () => {
     );
   }
 
-  const amount = z.coerce
-    .number<number | string>()
-    .int()
-    .min(MIN_AMOUNT, `At least ${formatPrice(MIN_AMOUNT)}`)
-    .max(available, `At most ${formatPrice(available)}`);
+  const amount = money(
+    MIN_AMOUNT,
+    `At least ${formatPrice(MIN_AMOUNT)}`,
+  ).refine((value) => value <= available, `At most ${formatPrice(available)}`);
 
   const pay = (values: PayoutValues) => {
     // The reason the same values keep the same ID is because a second try after a lost answer must not pay out twice.
@@ -84,9 +84,8 @@ export const PayoutForm = () => {
         >
           {({ register, formState }) => (
             <>
-              <Input
+              <MoneyInput
                 label="Amount"
-                type="number"
                 hint={amountHint}
                 registration={register('amount')}
                 error={formState.errors['amount']}
@@ -125,9 +124,8 @@ export const PayoutForm = () => {
         >
           {({ register, formState }) => (
             <>
-              <Input
+              <MoneyInput
                 label="Amount"
-                type="number"
                 hint={amountHint}
                 registration={register('amount')}
                 error={formState.errors['amount']}

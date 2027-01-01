@@ -48,7 +48,13 @@ const loginWithUsernameAndPassword = (
 
 export const registerInputSchema = z.object({
   name: z.string().min(1, 'Required').max(100),
-  username: z.string().min(1, 'Required').max(100),
+  username: z
+    .string()
+    .min(1, 'Required')
+    .regex(
+      /^[A-Za-z0-9._]{3,30}$/,
+      'Use 3 to 30 letters, digits, dots or underscores. No spaces.',
+    ),
   email: z.string().min(1, 'Required').email('Invalid email').max(255),
   password: z.string().min(12, 'At least 12 characters').max(100),
 });

@@ -50,3 +50,9 @@ export function useUploadAvatar({
     ...mutationConfig,
   });
 }
+
+export const useResendVerification = () =>
+  useMutation({
+    mutationFn: (email: string) =>
+      apiPost('/api/users/_resend_verification', { email }),
+  });

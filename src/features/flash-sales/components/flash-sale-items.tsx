@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react';
 import { useFieldArray, UseFormReturn } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/form';
+import { Input, Select, MoneyInput } from '@/components/ui/form';
 import { formatPrice } from '@/utils/format';
 
 import { FlashSaleInput, FlashSaleOutput, VariantInfo } from '../utils/schema';
@@ -55,9 +55,8 @@ export const FlashSaleItems = ({
                 })),
               ]}
             />
-            <Input
+            <MoneyInput
               label="Flash price"
-              type="number"
               hint={info && `The normal price is ${formatPrice(info.price)}.`}
               registration={register(`variants.${i}.flash_price`)}
               error={errors?.flash_price}

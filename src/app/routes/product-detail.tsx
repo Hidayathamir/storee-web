@@ -238,7 +238,7 @@ const ProductDetail = () => {
           </div>
           {(product.images?.length ?? 0) > 1 && (
             <div
-              className="mt-3 flex gap-2 overflow-x-auto pb-1"
+              className="-mx-1 mt-2 flex gap-2 overflow-x-auto p-1"
               role="group"
               aria-label="Product photos"
             >

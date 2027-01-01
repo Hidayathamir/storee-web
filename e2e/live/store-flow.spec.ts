@@ -103,7 +103,10 @@ test('buyer buys a product and seller sees variant manager', async ({
   await page.getByRole('button', { name: /save product/i }).click();
   await expect(page.getByText(`Widget ${suffix} edited`).first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Photos and stock' }).first().click();
+  await page
+    .getByRole('button', { name: 'Price, stock, photos' })
+    .first()
+    .click();
   await expect(
     page.getByRole('button', { name: /add variant/i }).first(),
   ).toBeVisible();

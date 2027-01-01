@@ -4,7 +4,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 
 import { StoreLayout } from '@/components/layouts/store-layout';
 import { Head } from '@/components/seo';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
@@ -21,6 +21,7 @@ import {
 import { useShop } from '@/features/shops/api/get-shop';
 import { BanButton } from '@/features/users/components/ban-button';
 import { ShopVouchers } from '@/features/vouchers/components/shop-vouchers';
+import { ApiError } from '@/lib/api-client';
 import { useUser } from '@/lib/auth';
 import { Shop } from '@/types/api';
 import { cn } from '@/utils/cn';
@@ -264,6 +265,21 @@ const ShopRoute = () => {
   const query = useShop(Number(useParams().sellerId));
   const shop = query.data;
   const title = shop ? shop.name || shop.username : 'Shop';
+
+  if ((query.error as ApiError | null)?.status === 404)
+    return (
+      <StoreLayout>
+        <EmptyState
+          icon={SearchX}
+          title="We cannot find this shop"
+          hint="The link is wrong, or the shop is gone."
+        >
+          <Link to={paths.products.getHref()} className={buttonVariants()}>
+            See all products
+          </Link>
+        </EmptyState>
+      </StoreLayout>
+    );
 
   return (
     <StoreLayout>

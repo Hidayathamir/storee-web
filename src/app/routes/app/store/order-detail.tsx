@@ -1,11 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { SearchX } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams, useLocation } from 'react-router';
 
 import { ContentLayout } from '@/components/layouts/content-layout';
 import { Head } from '@/components/seo';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmationDialog } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/empty-state';
 import { QueryState } from '@/components/ui/query-state';
 import { paths } from '@/config/paths';
 import {
@@ -28,6 +30,7 @@ import {
 } from '@/features/orders/components/payment-methods';
 import { ShipmentTracking } from '@/features/orders/components/shipment-tracking';
 import { ShipOrderForm } from '@/features/seller/components/ship-order-form';
+import { ApiError } from '@/lib/api-client';
 import { useUser } from '@/lib/auth';
 import { formatPrice, formatDate } from '@/utils/format';
 import { itemName } from '@/utils/item-name';
@@ -102,6 +105,20 @@ const OrderDetailRoute = () => {
     }
   };
 
+  if ((orderQuery.error as ApiError | null)?.status === 404)
+    return (
+      <ContentLayout title="Order">
+        <EmptyState
+          icon={SearchX}
+          title="We cannot find this order"
+          hint="The link is wrong, or the order belongs to another account."
+        >
+          <Link to={paths.app.orders.getHref()} className={buttonVariants()}>
+            See my orders
+          </Link>
+        </EmptyState>
+      </ContentLayout>
+    );
   if (orderQuery.isLoading || orderQuery.isLoadingError) {
     return (
       <ContentLayout title="Order">

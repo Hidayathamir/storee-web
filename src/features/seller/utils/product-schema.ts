@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { money } from '@/utils/money';
+
 export const productSchema = z.object({
   name: z.string().min(1, 'Required').max(255),
   category_id: z.coerce.number<number | string>().min(1, 'Required'),
@@ -12,7 +14,7 @@ const MAX_PHOTOS = 5;
 const MAX_BYTES = 10 * 1024 * 1024;
 
 export const newProductSchema = productSchema.extend({
-  price: z.coerce.number<number | string>().int().min(1, 'Required'),
+  price: money(),
   stock: z.coerce.number<number | string>().int().min(1, 'At least 1'),
   photos: z
     .custom<FileList>()

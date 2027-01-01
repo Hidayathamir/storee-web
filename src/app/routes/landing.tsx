@@ -6,6 +6,7 @@ import { StoreLayout } from '@/components/layouts/store-layout';
 import { Head } from '@/components/seo';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { groupField } from '@/components/ui/form/money-input';
 import { QueryState } from '@/components/ui/query-state';
 import {
   flattenCategories,
@@ -26,6 +27,7 @@ import { ProductRow } from '@/features/products/components/product-row';
 import { useLoggedIn } from '@/lib/auth';
 import { cn } from '@/utils/cn';
 import { formatPriceShort } from '@/utils/format';
+import { groupDigits, parseMoney } from '@/utils/money';
 
 const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
   { value: 'relevance', label: 'Relevance' },
@@ -160,9 +162,11 @@ const Storefront = () => {
 
   const applyPrice = () => {
     const next = new URLSearchParams(searchParams);
-    if (minPriceInput.trim()) next.set('min_price', minPriceInput.trim());
+    if (minPriceInput.trim())
+      next.set('min_price', String(parseMoney(minPriceInput)));
     else next.delete('min_price');
-    if (maxPriceInput.trim()) next.set('max_price', maxPriceInput.trim());
+    if (maxPriceInput.trim())
+      next.set('max_price', String(parseMoney(maxPriceInput)));
     else next.delete('max_price');
     setSearchParams(next);
   };
@@ -297,11 +301,14 @@ const Storefront = () => {
               </label>
               <input
                 id="min-price"
-                type="number"
-                min={0}
-                value={minPriceInput}
-                onChange={(e) => setMinPriceInput(e.target.value)}
-                placeholder="100000"
+                inputMode="numeric"
+                autoComplete="off"
+                value={groupDigits(minPriceInput)}
+                onChange={(e) => {
+                  groupField(e.target);
+                  setMinPriceInput(e.target.value);
+                }}
+                placeholder="100.000"
                 className="min-h-11 w-28 rounded-md border px-3 text-sm"
               />
             </div>
@@ -314,11 +321,14 @@ const Storefront = () => {
               </label>
               <input
                 id="max-price"
-                type="number"
-                min={0}
-                value={maxPriceInput}
-                onChange={(e) => setMaxPriceInput(e.target.value)}
-                placeholder="500000"
+                inputMode="numeric"
+                autoComplete="off"
+                value={groupDigits(maxPriceInput)}
+                onChange={(e) => {
+                  groupField(e.target);
+                  setMaxPriceInput(e.target.value);
+                }}
+                placeholder="500.000"
                 className="min-h-11 w-28 rounded-md border px-3 text-sm"
               />
             </div>

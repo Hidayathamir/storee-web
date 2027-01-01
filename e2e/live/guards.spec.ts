@@ -62,7 +62,7 @@ test('other user cannot open my order', async ({ page }) => {
   const other = await makeUser(makeSuffix());
   await enterApp(page, other.token);
   await goDirect(page, `/app/orders/${order.id}`);
-  await expect(page.getByText(/could not load this order/i)).toBeVisible({
+  await expect(page.getByText(/we cannot find this order/i)).toBeVisible({
     timeout: 15_000,
   });
   await expect(page.locator('body')).not.toContainText(`Order #${order.id}`);
